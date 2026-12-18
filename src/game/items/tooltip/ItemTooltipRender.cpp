@@ -211,20 +211,6 @@ int cITEM::DrawItemText() //?????? ???? ????
 	len2 = lstrlen(tooltip_.rightText);
 
 
-/*
-	SetTextColor( hdc, RGB(255,180,100) );
-	dsTextLineOut(hdc,SetTextXposi,ItemBoxPosi.y, "testtest" , 8 );
-
-	SelectObject( hdc, sinFont);
-	SetBkMode( hdc, TRANSPARENT );
-
-	SetTextColor( hdc, RGB(255,180,100) );
-	dsTextLineOut(hdc,SetTextXposi,ItemBoxPosi.y+32, "testtest" , 8 );
-
-
-    renderDevice.ReleaseUiTextDC( hdc );
-	return TRUE;
-*/
 
 	char szInfoBuffBack[5000];
 	char szInfoBuff2Back[5000];

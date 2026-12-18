@@ -116,11 +116,6 @@ void CLANEntity_Notice::Main()
 			//menuPos[0].right  = right;
 			//menuPos[0].bottom = bottom;
 
-			/*
-			if(menuPos[0].left <= pCursorPos.x && pCursorPos.x <= menuPos[0].right)
-				if(menuPos[0].top <= pCursorPos.y && pCursorPos.y <= menuPos[0].bottom)
-					i = 1;
-			*/
 			
 			switch(i) {
 			case 0:
@@ -290,12 +285,6 @@ void CLANEntity_Notice::Draw()
 			nIconPos = 5;
 			if(nHeight_Count[m_nNoticeCount] > HEIGHT_MAX)
 			{
-				/*
-				DrawSprite(menuPos[nIconPos].left,menuPos[nIconPos].top, hScl_Bar,  0, 0, 8, 256, 1);			
-
-				//ktj : 스크롤 아이콘 그리기
-				DrawSprite(scrIconPos.left, scrIconPos.top, hScl_icon,  0, 0, 16, 16, 1);			
-				*/
  
 				//DrawSprite(menuPos[nIconPos].left, menuPos[nIconPos].top, hScl_Bar,   
 				//	0, 0, 8, 160, 1);	
@@ -309,14 +298,6 @@ void CLANEntity_Notice::Draw()
 
 			
 
-			/*
-			for(i = 0; i < nHeight_Count; i++)
-			{
-				if(i > HEIGHT_MAX) break;
-				Draw_C_Text(szNotice[i - nScl_Bar], menuPos[1].left, menuPos[1].top+ nCap);									
-				nCap += 20;
-			}
-			*/
 			for(i = nScl_Bar, nCap = 0 ; i < nScl_Bar+14; i++)
 			{
 				if(i >= nHeight_Count[m_nNoticeCount]) break;
@@ -511,154 +492,3 @@ void CLANEntity_Notice::NoticeCheck(char* buf)
 }
 
 
-/*
-void CLANEntity_Notice::NoticeCheck(char* buf)
-{
-	int nStrlen = 0,i =0,nCount = 0,nCnt =0;///,
-	nHeight_Count = 0;
-		
-	
-	buf = strstr(buf,"Txt=");
-	buf = &buf[lstrlen("Txt=")];
-	nStrlen = lstrlen(buf);
-	
-	
-	ZeroMemory(szNotice,sizeof(szNotice));
-	
-	if(nStrlen>NOTICE_MAX)
-	{
-		nStrlen = NOTICE_MAX;
-	}
-	while(nHeight_Count < NOTICE_HEIGHT )
-	{		
-		if(buf[i] == 0)
-		{
-			break;
-		}
-
-		if(buf[i] == '\r')
-		{
-			i++;
-			continue;
-		}		
-
-		if(buf[i] == '\n')
-		{
-			nCount=0;
-			szNotice[nHeight_Count][nCnt] = buf[i];
-			++nCount;
-			nHeight_Count++;
-			nCnt = 0;
-			i++;
-			continue;
-			
-		}
-		else 
-		{
-			if(IsDBCSLeadByte(buf[i]))
-			{
-				szNotice[nHeight_Count][nCnt] = buf[i];			
-				nCnt+=1;
-				i+=1;
-				szNotice[nHeight_Count][nCnt] = buf[i];			
-				nCount+=2;;
-			}
-			else
-			{
-				if((nCount == 0) && (buf[i] == ' ')) {			
-					i++;
-					continue;
-				}
-				else
-				{
-					szNotice[nHeight_Count][nCnt] = buf[i];			
-					++nCount;
-				}
-				
-			}
-			
-			
-		}
-		if(nCount >= (MAX_CHACOUNT))
-		{
-			nCount = 0;
-			nCnt+=1;
-			szNotice[nHeight_Count][nCnt] = '\n';
-			szNotice[nHeight_Count][nCnt+1] = 0;
-			
-			nHeight_Count++;
-			nCnt = 0;
-			i++;
-			continue;
-		}
-
-		nCnt++;
-		i++;
-		
-	}
-}
-*/
-/*
-void CLANEntity_Notice::NoticeCheck(char* buf)
-{
-	int nStrlen = 0,i =0,nCount = 0,nCnt =0;
-		
-	buf = strstr(buf,"Txt=");
-	buf = &buf[lstrlen("Txt=")];
-	
-	
-	ZeroMemory(szNotice,sizeof(szNotice));
-	nStrlen = lstrlen(buf);
-	if(nStrlen>NOTICE_MAX)
-	{
-		nStrlen = NOTICE_MAX;
-	}
-	while(i < nStrlen )
-	{		
-		if(buf[i] == '\r')
-		{
-			i++;
-			continue;
-		}		
-
-		if(buf[i] == '\n')
-		{
-			nCount=0;
-			szNotice[nCnt] = buf[i];
-			++nCount;
-			
-		}
-		else 
-		{
-			if(IsDBCSLeadByte(buf[i]))
-			{
-				szNotice[nCnt] = buf[i];			
-				nCnt+=1;
-				i+=1;
-				szNotice[nCnt] = buf[i];			
-				nCount+=2;;
-			}
-			else
-			{
-				szNotice[nCnt] = buf[i];			
-				++nCount;
-			}
-			//szNotice[nCnt] = buf[i];			
-			
-		}
-		if(nCount >= (MAX_CHACOUNT))
-		{
-			nCount = 0;
-			nCnt+=1;
-			szNotice[nCnt] = '\n';
-		}
-
-
-
-		nCnt++;
-		i++;
-		
-	}
-}
-
-*/

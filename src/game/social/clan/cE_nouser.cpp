@@ -177,20 +177,6 @@ void CLANEntity_nouser::menuInit(int num)
 			menuPos[0].bottom = menuPos[0].top + by;
 
 
-		/*  #ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-			bx = 32;
-			by = 16;
-			#else
-			GetObject(hCancel_Gray,sizeof(BITMAP),&bit);
-			bx = 32;
-			by = 16;
-			#endif
-
-			menuPos[1].left = BackStartPos.x +BUTTON2_X;		//취소
-			menuPos[1].top = BackStartPos.y +BUTTON2_Y;
-			menuPos[1].right = menuPos[1].left+ bx;
-			menuPos[1].bottom = menuPos[1].top + by;
-			*/
 
 			//텍스트 출력 위치
 			menuPos[2].left	= BackStartPos.x + 55;
@@ -207,20 +193,6 @@ void CLANEntity_nouser::menuInit(int num)
 			menuPos[3].right = menuPos[3].left + bx;
 			menuPos[3].bottom = menuPos[3].top + by;
 
-		/*	#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-			bx = 68;
-			by = 27;
-			#else
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			#endif
-
-			menuPos[4].left = BackStartPos.x + BUTTON2_BOX_X;		//취소 테두리 박스
-			menuPos[4].top = BackStartPos.y + BUTTON2_BOX_Y;
-			menuPos[4].right = menuPos[4].left + bx;
-			menuPos[4].bottom = menuPos[4].top + by;
-		*/	
 			
 			break;
 		case CLAN_NONAME:

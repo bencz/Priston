@@ -125,13 +125,6 @@ int CViewClanInfo::readFILE_ClanInfo(DWORD clanNum)
 	
 	ClanInfo[nCount].dwTime = GetCurrentTime();
 	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,GServer,ClanUnique);
-	/*
-	//ktj : 원본
-	FILE *fp;
-	fp = fopen(szTemp,"rb");
-	fread(&ClanInfo[nCount].ClanInfoHeader,sizeof(CLANINFOHEADER),1,fp);
-	fclose(fp);
-	*/
 
 	//ktj : 고친것
 	HANDLE hFile;
@@ -331,13 +324,6 @@ int CViewClanInfo::Search_Files(char *clanNum)
 
 
 	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,GServer,szClanNum);
-	/*
-	//ktj : 원본
-	fp = fopen(szTemp,"rb");
-	if(fp > 0){
-		fread(&claninfoheader,sizeof(CLANINFOHEADER),1,fp);
-		fclose(fp);
-	*/
 
 
 	//ktj : 고친것
@@ -457,114 +443,13 @@ int CViewClanInfo::SearchClan(DWORD dwClanNum )//char *MarkNum)
 
 
 
-	/*
-	if(i == 100)
-	{
-		SortDelete();
-		ClanInfo_nNum = nLowTime;
-	}
-	*/
 
 
 
-	/*
-
-	wsprintf(szTemp,"%s\\%s\\%c_%s.rep",CLANINFO_DIR,szConnServerName,GServer,szNum);
-	fp = fopen(szTemp,"rb");
-	if(fp > 0){
-		fread(&claninfoheaer,sizeof(CLANINFOHEADER),1,fp);
-		fclose(fp);
-
-		nClanNum = atoi(claninfoheaer.ClanMark_Num);
-		if(nClanNum != dwClanNum){
-			bFlag = FALSE;	
-			return 0;
-		}
-	}
-	else{
-
-		for(i = 0; i < CLAN_MAX; i++)
-		{		
-			//if(strcmp(ClanInfo[i].ClanInfoHeader.ClanMark_Num,   MarkNum) == 0)
-			if(ClanInfo[i].ClanInfoHeader.nClanMark == dwClanNum )
-			{
-				if(ClanInfo[i].nStatus != 1) ClanInfo[i].nStatus = 2;
-				
-				ClanInfo[i].dwTime = GetCurrentTime();
-				//
-				bFlag = TRUE;
-				ClanInfo_nNum = i;
-				ClanInfo[i].nSaveNum = i;
-				break;
-			}
-
-			if((ClanInfo[i].ClanInfoHeader.nClanMark  == 0) &&(ClanInfo[i].nStatus !=1)){
-
-				ClanInfo[i].dwTime = GetCurrentTime();
-				ClanInfo[i].nStatus = 0;			//다운받아야함.
-				ClanInfo_nNum = i;
-				ClanInfo[i].nSaveNum = i;
-				break;
-			}
-			
-		}
-
-
-		return 0;
-	}
-	*/
 
 
 	
 	
-	/*
-	if(!bFlag){
-		
-
-		FILE *fp;
-		
-		ZeroMemory(szTemp,sizeof(szTemp));
-		wsprintf(szTemp,"%s\\%s\\%c_%s.rep",CLANINFO_DIR,szConnServerName,GServer,szNum);
-		fp = fopen(szTemp,"rb");
-		if(fp <= 0) 
-		{
-		}else{
-			fread(&ClanInfo[ClanInfo_nNum].ClanInfoHeader,sizeof(CLANINFOHEADER),1,fp);
-			fclose(fp);
-
-			wsprintf(szTemp,"%s\\%s\\%c_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,szNum,SAVE_EXE);
-
-	#ifdef  USE_PROSTONTALE
-			ClanInfo[ClanInfo_nNum].hClanMark = LoadUiImage(szTemp);
-	#else			
-			ClanInfo[ClanInfo_nNum].hClanMark = (HBITMAP)LoadImage(NULL,szTemp,
-						IMAGE_BITMAP,
-						0,0,LR_LOADFROMFILE);	
-	#endif			
-
-			if(ClanInfo[ClanInfo_nNum].hClanMark  == NULL){
-				ClanInfo[ClanInfo_nNum].nStatus = 0;
-
-				//ZeroMemory(&ClanInfo[ClanInfo_nNum].ClanInfoHeader,sizeof(CLANINFOHEADER));
-
-			}
-			else{
-				ClanInfo[ClanInfo_nNum].dwTime = GetCurrentTime();
-				ClanInfo[ClanInfo_nNum].nStatus = 2;	
-				bFlag = TRUE;
-			}
-		}
-		//fread(&ClanInfoheader,sizeof(CLANINFOHEADER),1,fp);
-		
-		//memcpy(&ClanInfo[ClanInfo_nNum].ClanInfoHeader ,&ClanInfoheader,sizeof(CLANINFOHEADER));
-	}
-
-	if(!bFlag)
-	{
-		strcpy(ClanInfo[ClanInfo_nNum].ClanInfoHeader.ClanMark_Num,ClanMarkNum);
-		ClanInfo[ClanInfo_nNum].ClanInfoHeader.nClanMark = dwClanNum ;
-	}
-	*/
 	return 0;
 }
 
@@ -631,126 +516,6 @@ int clanINFO_Load32X32(int clinfo_n)
 }
 
 
-/*
-int clanINFO_result2(int ret_code, char *marknum,CLANINFO *ci)
-{
-	char szTemp[64];
-	if(ret_code != 1) {
-		goto errorjmp;
-	}
-
-	int i=0; 
-	
-
-	//메모리에 있는지 체크
-	//for(i = 0; i < CLAN_MAX; i++)
-	//{		
-	//	if(strcmp(ClanInfo[i].ClanInfoHeader.ClanMark_Num,   marknum) == 0)
-	//	{
-	ci->dwTime = GetCurrentTime();
-	ci->nStatus = 2;	
-
-			
-
-			//ygy : 비트맵 로드하기
-	wsprintf(szTemp,"%s\\%s\\%c_%s_16.cl",CLANINFO_DIR,szConnServerName,ci->ClanInfoHeader.Gserver,ci->ClanInfoHeader.UniqueClaClanInfo_nNum);
-
-#ifdef  USE_PROSTONTALE
-	if(ci->hClanMark != NULL){
-		ci->hClanMark->Release();
-		ci->hClanMark = NULL;
-	}			
-
-	ci->hClanMark = LoadUiImage(szTemp);
-	
-
-	
-	
-			
-			
-
-
-#else		
-			
-			ClanInfo[i].hClanMark = (HBITMAP)LoadImage(NULL,wsprintf(szTemp,"%s\\%s\\%c_%s.%s",CLANINFO_DIR,szConnServerName,ClanInfo[i].ClanInfoHeader.Gserver,
-				ClanInfo[i].ClanInfoHeader.UniqueClaClanInfo_nNum,SAVE_EXE);szTemp,
-				IMAGE_BITMAP,
-				0,0,LR_LOADFROMFILE);	
-			if(!bcldataclanmark){
-				if(!cldata.hClanMark) cldata.hClanMark = (HBITMAP)LoadImage(NULL,szTemp,
-				IMAGE_BITMAP,
-				0,0,LR_LOADFROMFILE);
-				
-
-				if(!cldata.hClanMark16){
-					wsprintf(szTemp,"%s\\%s\\%c_%s_16.%s",CLANINFO_DIR,szConnServerName,ClanInfo[i].ClanInfoHeader.Gserver,
-						ClanInfo[i].ClanInfoHeader.UniqueClaClanInfo_nNum,SAVE_EXE);
-					cldata.hClanMark16 = (HBITMAP)LoadImage(NULL,szTemp,
-				IMAGE_BITMAP,
-				0,0,LR_LOADFROMFILE);
-				}
-				bcldataclanmark = TRUE;
-			}
-
-			FILE *fp;
-			CLANINFOHEADER claninfoheader;
-			ZeroMemory(szTemp,sizeof(szTemp));
-
-			wsprintf(szTemp,"%s\\%s\\%c_%s.rep",CLANINFO_DIR,szConnServerName,ClanInfo[i].ClanInfoHeader.Gserver,ClanInfo[i].ClanInfoHeader.UniqueClaClanInfo_nNum);
-			fp = fopen(szTemp,"rb");
-			if(fp > 0){
-				fread(&claninfoheader,sizeof(CLANINFOHEADER),1,fp);
-				fclose(fp);
-
-				memcpy(&ClanInfo[i].ClanInfoHeader,&claninfoheader,sizeof(claninfoheader));
-
-
-			}
-			
-#endif			
-
-
-
-
-
-	debug_fd2( "clanINFO_result2 시작====================================00 ");
-	int i2;
-	for(i2=0; i2<100; i2++) {
-		if(ClanInfo[i2].nStatus==0) continue;
-
-		char buf[256];
-		wsprintf(buf, "ClanInfo[%d] %s %s %s ", i2, 
-				ClanInfo[i2].ClanInfoHeader.ClanMark_Num,
-				ClanInfo[i2].ClanInfoHeader.ClanName,
-				ClanInfo[i2].ClanInfoHeader.ClanReport);
-		debug_fd2( buf);
-	}
-	debug_fd2( "clanINFO_result2 끝====================================00 ");
-
-
-
-
-			//ktj : 다운중인 갯수첵크
-			downClanSu--;
-
-			//=======================================================================
-			is_allDown();		//ktj : 임시
-			//=======================================================================
-			return 1;
-		}
-	}
-
-errorjmp:
-
-	//debug_fd2( "clanINFO_result2 이건 에러 ");
-
-
-	//잘못된 데이타가 들어와도 쓰레드는 멈춰야하므로..
-	downClanSu--;
-	is_allDown();
-	return 0;
-}
-*/
 
 BOOL bViewClanInfoDown = FALSE;
 int CViewClanInfo::DownLoadClanInfo(int num,DWORD dwClanNum )
@@ -848,25 +613,6 @@ char* CViewClanInfo::AddClanInfo(char *marknum,char *szInfo,CLANINFO* ci)
 	//nMarkNum1 = atoi(marknum);
 	//ClanNum1 = atoi(&marknum[3]);
 
-	/*for(i = 0; i < CLAN_MAX; i++){
-		if(ci->ClanInfoHeader.ClanMark_Num[0] == 0) {
-			bFlag = TRUE;
-			break;
-		}
-
-		//nMarkNum = atoi(ci[i].ClanInfoHeader.ClanMark_Num);
-		ClanNum = atoi(ci->ClanInfoHeader.UniqueClaClanInfo_nNum);
-
-		if(ClanNum1 == ClanNum)
-		{			
-			bFlag = TRUE;
-			break;			
-		}
-
-		//if(strcmp(ci[i].ClanInfoHeader.ClanMark_Num,marknum) == 0)
-		
-		
-	}*/
 
 	//if(bFlag)
 	//{
@@ -912,21 +658,6 @@ char* CViewClanInfo::AddClanInfo(char *marknum,char *szInfo,CLANINFO* ci)
 	//}
 
 
-	/*
-	debug_fd2( "ViewClanInfo 시작====================================00 ");
-	int i2;
-	for(i2=0; i2<100; i2++) {
-		if(ClanInfo[i2].nStatus==0) continue;
-
-		char buf[256];
-		wsprintf(buf, "ClanInfo[%d] %s %s %s ", i2, 
-				ClanInfo[i2].ClanInfoHeader.ClanMark_Num,
-				ClanInfo[i2].ClanInfoHeader.ClanName,
-				ClanInfo[i2].ClanInfoHeader.ClanReport);
-		debug_fd2( buf);
-	}
-	debug_fd2( "ViewClanInfo 끝====================================00 ");
-	*/
 
 #ifdef CLAN_DEBUG
 		DebugMessage("AddClanInfo()호출 마크번호 : %s",marknum);
@@ -1028,14 +759,6 @@ void CViewClanInfo::MakeDirectory()
 	
 	CreateDirectory(CLANINFO_DIR,NULL);
 
-	/*
-	//ktj : 이게 뭐다냐?????
-	memset(szTemp,0,sizeof(szTemp));
-	wsprintf(szTemp,"%s\\%s",CLANINFO_DIR,".dat");
-	FileWrite = fopen( szTemp , "wb" );
-	fwrite( szTemp, sizeof(szTemp) , 1, FileWrite );
-	fclose(FileWrite);
-	*/
 }
 
 void CViewClanInfo::LoadData()
@@ -1105,13 +828,6 @@ void CViewClanInfo::LoadData()
 
 void CViewClanInfo::ReadToFile(char *file,int count)
 {
-	/*
-	//ktj : 원본
-	FILE *fp;
-	fp = fopen(file,"rb");
-	fread(&ClanInfo[count].ClanInfoHeader,sizeof(CLANINFOHEADER),1,fp);
-	fclose(fp);
-	*/
 
 
 	//ktj : 고친것

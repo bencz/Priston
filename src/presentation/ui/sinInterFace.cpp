@@ -548,24 +548,6 @@ void cINTERFACE::Draw()
 	if(sinBmpLength[0] <= 123 && sinBmpLength[0]  !=0) //라이프 
 		DrawSprite(111+sinBmpLength[0]-4,4 ,lpLIFESpot,0,0, 4,17); //라이프 꼭다리 
 	*/
-/*
-	if(sinChatEnter){
-		dsDrawTexImage( MatChatDoc[0] , 0, 600-32-SubChatHeight, 256, 32 , 255 );    //채팅창내용  
-		dsDrawTexImage( MatChatDoc[1] , 256, 600-32-SubChatHeight, 128, 32 , 255 );  
-	}
-
-	if(ChatFlag){	
-		if(SubChatHeight){
-				dsDrawTexImage( MatChatSmall[0] , 0, 600-152-128-21, 256, 128 , 255 );     //새끼  채팅창 
-				dsDrawTexImage( MatChatSmall[1] , 256, 600-152-128-21, 128, 128 , 255 );   //새끼  채팅창 
-			}
-			else{
-				dsDrawTexImage( MatChatDefault[0] , 0, 600-256, 256, 256 , 255 );   //기본 채팅창 
-				dsDrawTexImage( MatChatDefault[1] , 256, 600-256, 128, 256 , 255 ); //기본 채팅창 
-			}
-		
-	}
-*/ 
 	if(ExitButtonClick){    
 		dsDrawTexImage( MatExitMenu , 698, 504, 128, 64 , 255 );     //나가기 창   
 
@@ -600,14 +582,6 @@ void cINTERFACE::Draw()
 
 	}
 
-	/*
-	//해와달 
-	if(SunandMoonFlag[0]) 
-		DrawSprite(12,62,lpSun,0,0,12,12); //해 
-
-	if(SunandMoonFlag[1])
-		DrawSprite(57,7,lpMoon,0,0,12,12); //달
-	*/
 
 
 	int TempGage = 0;
@@ -624,13 +598,6 @@ void cINTERFACE::Draw()
 
 	}
 
-	/*
-	if(SelectInterSkill){  //인터페이스 스킬 선택 
-		DrawSprite(sLeftRightSkill[SelectInterSkill-1].BoxRect.left-3,
-			sLeftRightSkill[SelectInterSkill-1].BoxRect.top-3,cSkill.lpSelectSkill,0,0,44,44);
-
-	}
-	*/
 
 	
 	//분노 게이지 (임시)
@@ -719,67 +686,6 @@ void cINTERFACE::Draw()
 			}
 		}
 	}
-/*
-
-	switch(MouseButtonPosi){
-	case 1:
-		if(InterButtonDown)
-			DrawSprite(651,567,lpButton2[0],0,0,24,25); //캐릭터 스테이터스
-		else{
-			DrawSprite(651,567,lpButton[0],0,0,24,25); //캐릭터 스테이터스
-			DrawSprite(651-(77-23-1),567-27,lpInfoBox[0],0,0,77,27); //캐릭터 스테이터스
-			
-		}
-	break;
-
-	case 2:
-		if(InterButtonDown)
-			DrawSprite(678+1,576+1,lpButton2[1],0,0,,24,25); //인벤토리 
-		else {
-			DrawSprite(678+1,576+1,lpButton[1],0,0,24,25); //인벤토리 
-			DrawSprite(678+1-(77-23-1),576+1-27,lpInfoBox[1],0,0,77,27); //인벤토리 
-		}
-	break;
-
-	case 3:
-		if(InterButtonDown)
-			DrawSprite(701+1,576+1,lpButton2[2],0,0,24,25); //스킬  
-		else {
-			DrawSprite(701+1,576+1,lpButton[2],0,0,24,25); //스킬  
-			DrawSprite(701+1-(77-23-2),576+1-27,lpInfoBox[2],0,0,77,27); //스킬  
-		}
-	break;
-
-	case 4:
-		if(InterButtonDown)
-			DrawSprite(724+1,576+1,lpButton2[3],0,0,24,25); //파티
-		else{
-			DrawSprite(724+1,576+1,lpButton[3],0,0,24,25); //파티
-			DrawSprite(724+1-(77-23-2),576+1-27,lpInfoBox[3],0,0,77,27); //파티
-		}
-	break;
-
-	case 5:
-		if(InterButtonDown)
-			DrawSprite(747+1,576+1,lpButton2[4],0,0,24,25); //퀘스트
-		else{ 
-			DrawSprite(747+1,576+1,lpButton[4],0,0,24,25); //퀘스트
-			DrawSprite(747+1-(77-23-1),576+1-27,lpInfoBox[4],0,0,77,27); //퀘스트
-		}
-	break;
-
-	case 6:
-		if(InterButtonDown)
-			DrawSprite(770+1,576+1,lpButton2[5],0,0,24,25); //시스템 
-
-		else{
-			DrawSprite(770+1,576+1,lpButton[5],0,0,24,25); //시스템 
-			DrawSprite(770+1-(77-23-1),576+1-27,lpInfoBox[5],0,0,77,27); //시스템 
-		}
-	break;
-
-	}
-*/
 
 	//DrawClockArrow(61,57,1000);                   //시계바늘을 그린다 
 	//DrawCompass(63,52,lpCurPlayer->Angle.y&ANGCLIP);  //나침반을 그린다 
@@ -1089,14 +995,6 @@ void cINTERFACE::Main()
 	/////////////////// 채팅 (이미지 때문에 최상위로 빼다 음하하) 
 	if(sinChatEnter){       
 
-		/*
-		if(SubChatHeight){                 
-			dsDrawTexImage( cInterFace.MatChatDoc[0] , 4, 576-SubChatHeight, 242, 32 , 255 );    //채팅창내용  
-			dsDrawTexImage( cInterFace.MatChatDoc[1] , 246, 576-SubChatHeight, 164, 32 , 255 );    //채팅창내용  
-		}
-		else
-			dsDrawTexImage( cInterFace.MatChatDoc[0] , 4, 576-SubChatHeight, 296, 32 , 255 );    //채팅창내용  
-		*/
 
 	}
 
@@ -1467,19 +1365,6 @@ void cINTERFACE::LButtonDown(int x , int y)
 			//cHelpPet.PetMessage("*Mini_Map",1);
 		break;
 	}
-	/*
-
-	if(sInterFlags.CameraAutoFlag == 0){ //카메라 수동 
-		cHelpPet.PetMessage("*Camera_Hand",1);
-	}
-	if(sInterFlags.CameraAutoFlag == 2){ //카메라 고정 
-		cHelpPet.PetMessage("*Camera_Fix",1);
-	}
-	if(sInterFlags.CameraAutoFlag ==1 ){//카메라 자동 
-		cHelpPet.PetMessage("*Camera_Auto",1);
-	}
-
-	*/
 
 	//Pet 메세지
 	//PetMessage
@@ -2147,17 +2032,6 @@ void cINTERFACE::KeyDown()
 					//cCharStatus.InitCharStatus();				
 					//cInvenTory.SetItemToChar();				
 
-					/*
-					if ( sinChar->Life[1]<sinGetLife() ) {
-						sinSetLife( sinChar->Life[1] );
-						ReformCharForm();//재인증 
-						ResetEnergyGraph(4);
-					}
-					SendChatMessageToServer("이방범: 스탯초기화/(-_-)/ ");
-					memset(sinTestBuff5,0,sizeof(sinTestBuff5));
-					memset(sinTestBuff6,0,sizeof(sinTestBuff6));
-					memset(sinBuff,0,sizeof(sinBuff));
-					*/
 					#endif
 				}
 				if ( lstrcmp( sinTestBuff5 , "/이방범전업" )==0  ||lstrcmp( sinTestBuff5 , "/PassRankUp" )==0)
@@ -2367,22 +2241,6 @@ void cINTERFACE::ShowParaState()
 			InfoMessageBoxPos.y = 500;
 
 	}
-	/*
-	if(pCursorPos.x > 463 && pCursorPos.x < 483 && pCursorPos.y > 498 && pCursorPos.y < 595){//기력
-		wsprintf(szInfoMsgBuff5,sinStateName[1],(int)sinGetMana(),(int)sinChar->Mana[1]);
-		cHelpPet.PetMessage("*Bar_Mana",0);
-		InfoMessageBoxPos.x = 490;
-		InfoMessageBoxPos.y = 498;
-
-	}
-	if(pCursorPos.x > 300 && pCursorPos.x < 313 && pCursorPos.y > 513 && pCursorPos.y < 595){//근력
-		cHelpPet.PetMessage("*Bar_Stamina",0);
-		wsprintf(szInfoMsgBuff5,sinStateName[2],(int)sinGetStamina(),(int)sinChar->Stamina[1]);
-		InfoMessageBoxPos.x = 320;
-		InfoMessageBoxPos.y = 513;
-
-	}
-	*/
 	
 	if(pCursorPos.x > 463 && pCursorPos.x < 483 && pCursorPos.y > 498 && pCursorPos.y < 595){//기력
 		// 박재원 - 부스터 아이템(기력)
@@ -2421,45 +2279,6 @@ void cINTERFACE::ShowParaState()
 	//int ExpNowSize  = 0;
 
 
-	/*
-	if(pCursorPos.x > 570 && pCursorPos.x < 645 && pCursorPos.y > 586 && pCursorPos.y < 594){//경험치 
-		if(sinChar->Level > 79 ){ //sinStateName[4] 는 Mega 표시   
-			//wsprintf(szInfoMsgBuff5,sinStateName[4],cCharStatus.sinGetNowExp(),cCharStatus.sinGetNextExp());
-			ExpSize = (int)(GetNextExp( sinChar->Level )/1000000) - (int)(GetNextExp( sinChar->Level-1 )/1000000);  
-			ExpNowSize = cCharStatus.sinGetNowExp()-(int)(GetNextExp( sinChar->Level-1 )/1000000);
-			ExpPercent = (int)(10000.0f/(float)ExpSize * (float)ExpNowSize); 
-			ExpPercentSpot = (int)(ExpPercent%100);
-			ExpPercent = ExpPercent/100; 
-			if(ExpPercentSpot < 10 ){
-				wsprintf(szInfoMsgBuff5,ExpPercent3,ExpPercent,ExpPercentSpot,"%  ");
-			}
-			else{
-				wsprintf(szInfoMsgBuff5,ExpPercent2,ExpPercent,ExpPercentSpot,"%  ");
-			}
-
-
-		}
-		else{ //sinStateName[3] 은 일반 경험치 표시 
-			//Percent로 표시 
-			ExpSize = (int)GetNextExp( sinChar->Level ) - (int)GetNextExp( sinChar->Level-1 );  
-			ExpNowSize = cCharStatus.sinGetNowExp()-(int)GetNextExp( sinChar->Level-1 );
-			ExpPercent = (int)(10000.0f/(float)ExpSize * (float)ExpNowSize); 
-			ExpPercentSpot = (int)(ExpPercent%100);
-			ExpPercent = ExpPercent/100;
-			if(ExpPercentSpot < 10 ){
-				wsprintf(szInfoMsgBuff5,ExpPercent3,ExpPercent,ExpPercentSpot,"%  ");
-			}
-			else{
-				wsprintf(szInfoMsgBuff5,ExpPercent2,ExpPercent,ExpPercentSpot,"%  ");
-			}
-
-			//wsprintf(szInfoMsgBuff5,sinStateName[3],cCharStatus.sinGetNowExp(),cCharStatus.sinGetNextExp());
-		}
-		InfoMessageBoxPos.x = 488;    
-		InfoMessageBoxPos.y = 537;
-
-	}	
-	*/
 
 }
 
@@ -2483,23 +2302,6 @@ void cINTERFACE::DrawInterText()
 
 	}
 
-	/*
-	SetTextColor( hdc, RGB(255,255,255) );
-	if(ReStartFlag){
-		if(ReStartIndex== 1 && RestartCheckExp ) //경험치기 안되서 필드에서 시작할수없을 경우에는 색을 붉은색으로
-			SetTextColor( hdc, RGB(255,0,0) );
-		else
-			SetTextColor( hdc, RGB(255,255,255) );
-		
-		if(szReStartMsg[0]){
-			dsTextLineOut(hdc,ReStartTextXY.x,ReStartTextXY.y+2 , szReStartMsg,lstrlen(szReStartMsg));
-		}
-		if(szReStartMsg2[0]){
-			dsTextLineOut(hdc,ReStartTextXY.x,ReStartTextXY.y+18 , szReStartMsg2,lstrlen(szReStartMsg2));
-		}
-
-	}
-	*/
 
 	SetTextColor( hdc, RGB(255,255,255) );
 	if(SkillNpcFlag){
@@ -2969,12 +2771,6 @@ int cINTERFACE::DrawClockArrow( int x, int y, int Angle )
 	dx[1] = 8; dy[1] = 32;
 	dx[2] =  -8; dy[2] = 48;
 	dx[3] =  -8; dy[3] = 32;
-/*
-	dx[0] = -8; dy[0] = -8;
-	dx[1] = -8; dy[1] =  8;
-	dx[2] =  8; dy[2] = -8;
-	dx[3] =  8; dy[3] =  8;
-*/
 	for( cnt=0;cnt<4;cnt++) {
 		fx[cnt] = (float) (( dy[cnt]*sinY + dx[cnt]*cosY )>>8);
 		fy[cnt] = (float) (( dy[cnt]*cosY - dx[cnt]*sinY )>>8);
@@ -3025,64 +2821,11 @@ int cINTERFACE::DrawCompass(int x , int y ,int Angle)
 	return TRUE;
 }
 
-/*
-//이미지를 로딩한다 
-void cINTERFACE::LoadReStartImage()
-{
-	lpReStartMain		= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStartMain.bmp"); //다시시작 메인
-	lpReStartButton[0]	= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStart_Field.bmp"); //다시시작 버튼
-	lpReStartButton[1]	= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStart_Town.bmp"); //다시시작 버튼
-	lpReStartButton[2]	= LoadUiImage( "Image\\SinImage\\Inter\\ReStart\\ReStart_Exit.bmp"); //다시시작 버튼
-	
-}
-
-
-void cINTERFACE::ReleaseReStartImage()
-{
-	dwCheckTime = 0;			//시간 초기화 
-	ReStartImageLoadFlag = 0;	//로딩 플랙 초기화 
-	if(lpReStartMain){
-		lpReStartMain->Release();
-		lpReStartMain = 0;
-		
-	}
-	for(int i=0; i < 3 ; i++){	
-		if(lpReStartButton[i]){
-			lpReStartButton[i]->Release();
-			lpReStartButton[i] = 0;
-			
-		}
-	}
-}
-*/
 
 
 //컨트롤 키가 눌렸을때 경험치가 4%미만이면 경험치 바가 깜박거린다 (경험치 테이블 변경으로 잠시 막아둠)
 int cINTERFACE::CheckExpPercentControl()
 {
-	/*
-	int ExpBefore , ExpNext; 
-	float ExpPersent , Result;
-
-	if(sinChar->Level > 1  ){
-		ExpBefore = (int)GetNextExp(sinChar->Level - 1);
-		//ExpBefore ^= CodeXorExp;
-		ExpNext   = (int)GetNextExp(sinChar->Level);
-		//ExpNext   ^= CodeXorExp;
-
-		//ExpPersent = ((float)ExpBefore/(float)ExpNext)*100.0f;
-
-		ExpPersent = (float)(ExpNext - ExpBefore);
-		
-		Result = ((float)((sinChar->Exp^CodeXorExp)-ExpBefore)/(float)ExpPersent)*100.0f;
-
-		//Result = ((float)ExpPersent/(float)sinChar->Exp)*100.0f;
-
-		if(Result < 4.0f)  
-			sinPKWarningExpFlag = 1;
-
-	}
-	*/
 
 	return TRUE;
 }

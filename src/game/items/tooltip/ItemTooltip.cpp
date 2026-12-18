@@ -180,21 +180,6 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 	}
 
 	//TEST
-	/*
-	char szTestLinkCore[32];
-	memcpy(szTestLinkCore,"??? ??? ????????????",32); 
-	szTestLinkCore[9]=0;
-	char szLinkName[24];
-	int len = lstrlen(szTestLinkCore);
-	if(szTestLinkCore[len+1] != NULL){
-		lstrcpy(szLinkName,&szTestLinkCore[len+1]);
-		lstrcpy(szTemp,szLinkName); 
-		lstrcat(szInfoBuff,szTemp);
-		lstrcpy(szTemp2,"\r"); //??? ???? 
-		lstrcat(szInfoBuff2,szTemp2);
-		ItemInfoCol++;
-	}
-	*/
 
 
 	if(pItem->CODE == (sinGP1|sin10) || pItem->CODE == (sinGP1|sin22) ){ //??? ?????? // pluto ????? ?????
@@ -246,43 +231,6 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		}
 	}
 
-	/* ??????? ?????? ?????? -_-
-	if(sInfo.CODE == (sinQT1|sin06)){
-		lstrcpy(szTemp,VampOption[0]);
-		wsprintf(szTemp2,"%d%s\r",50,"%");
-		lstrcat(szInfoBuff,szTemp);
-		lstrcat(szInfoBuff2,szTemp2);
-		ItemInfoCol++;
-
-		lstrcpy(szTemp,VampOption[1]);
-		wsprintf(szTemp2,"%d%s\r",20,"%");
-		lstrcat(szInfoBuff,szTemp);
-		lstrcat(szInfoBuff2,szTemp2);
-		ItemInfoCol++;
-
-		lstrcpy(szTemp,VampOption[2]);
-		wsprintf(szTemp2,"%d%s\r",15,"%");
-		lstrcat(szInfoBuff,szTemp);
-		lstrcat(szInfoBuff2,szTemp2);
-		ItemInfoCol++;
-
-
-		sinRegen = (int)(1.6f*10.001f);
-		sinRightSpot =  sinRegen %10; //????? ???????
-		sinLeftSpot =  (sinRegen - sinRightSpot)/10;
-		lstrcpy(szTemp,VampOption[3]);
-		wsprintf(szTemp2,"%d.%d\r",sinLeftSpot,sinRightSpot);
-		lstrcat(szInfoBuff,szTemp);
-		lstrcat(szInfoBuff2,szTemp2);
-		ItemInfoCol++;
-
-		lstrcpy(szTemp,VampOption[4]);
-		wsprintf(szTemp2,"%d%s\r",3,"%");
-		lstrcat(szInfoBuff,szTemp);
-		lstrcat(szInfoBuff2,szTemp2);
-		ItemInfoCol++;
-	}
-	*/
 	
 	if(tooltip_.info.Damage[0] || tooltip_.info.Damage[1]){ //?????  ????? 
 		Priston::Text::Copy(szTemp,sinAbilityName[0]); 
@@ -347,23 +295,7 @@ int cITEM::ShowItemInfo(sITEM *pItem ,int Flag,int Index)
 		Priston::Text::Append(tooltip_.leftText,szTemp);
 		Priston::Text::Append(tooltip_.rightText,szTemp2);
 		tooltip_.infoLineCount++;
-		/*
-		if((sInfo.ItemKindMask & SIN_ADD_ATTACK_SPEED)!=0){
-			for(cnt = 0; cnt <10; cnt++)
-				if(!MixItemLine[cnt])MixItemLine[cnt] = ItemInfoCol;
-
-
-		}
-		*/
 		//????во ???? 
-		/*
-		if(sInfo.ItemAgingNum[0]){
-			if((sInfo.CODE & sinITEM_MASK2)==sinWS1||
-				(sInfo.CODE & sinITEM_MASK2)==sinWT1)
-				AgingItemLine[AgingCnt++] = ItemInfoCol;
-
-		}
-		*/
 
 
 	}

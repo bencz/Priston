@@ -291,12 +291,6 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 	lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_EXT] = 0;
 	lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_SKIL] = (BYTE)dwDispAppSkill;
 
-/*
-	if ( smCharInfo.State!=smCHAR_STATE_USER ) {
-		//몬스터
-		if ( PlaySlowCount>0 ) lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_SKIL] |= SKILL_APPMASK_ICE;
-	}
-*/
 	//lpCurPlayer->dwDispAppSkill = 0;
 
 //	BYTE	bEventInfo[4];		//모션 이벤트 정보 ( 0-Level 1-Potion사용 2-스킬사용 3-예비 )
@@ -454,12 +448,6 @@ int smCHAR::MakeTransPlayData( char *lpTargetBuff , int SendTime , int pBuffStep
 			lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_EXT] ++;
 			lpEffectItem++;
 		}
-/*
-	if ( smCharInfo.State!=smCHAR_STATE_USER ) {
-		//몬스터
-		if ( PlaySlowCount>0 ) lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_SKIL] |= SKILL_APPMASK_ICE;
-	}
-*/
 		if ( PlaySlowCount>0 && Life>0 ) {
 			if ( smCharInfo.State!=smCHAR_STATE_USER || AttackIce || PlayDistortion ) {
 				lpEffectItem->code =smTRANSCODE_EFFECT_ICE;
@@ -772,58 +760,6 @@ int smCHAR::SendPlayDataSock( smWINSOCK *lpsmsock , char *lpTransBuff , int ex, 
 			}
 		}
 		else {
-			/*
-			//버퍼링 데이타 전송 ( 고품질의 데이타 전송 )
-			SendMode = 0;
-			PlayerBuffCnt = PlayBuffCnt&PLAYBUFF_MASK;
-			StartPosi = ( PlayerBuffCnt - SendTime) & PLAYBUFF_MASK;
-
-			mAction = PlayBuff[ PlayerBuffCnt ].angle[3];
-
-
-			for( cnt=SendTime; cnt>=0; cnt-- ) {
-				BuffPosi = (StartPosi + cnt ) & PLAYBUFF_MASK;
-				if ( PlayBuff[BuffPosi].angle[3]!=mAction ) {
-					SendMode = 1;
-					memcpy( &PlayData3.PlayBuff[2] , &PlayBuff[BuffPosi] , sizeof( smPLAYBUFF ) );
-					PlayData3.BuffCount[2] = cnt;
-					break;
-				}
-			}
-
-			if ( !SendMode ) {
-				memcpy( &PlayData2.PlayBuff[0] , &PlayBuff[ StartPosi ] , sizeof( smPLAYBUFF ) );
-				memcpy( &PlayData2.PlayBuff[1] , &PlayBuff[ PlayerBuffCnt ] , sizeof( smPLAYBUFF ) );
-				PlayData2.code = smTRANSCODE_PLAYDATA2;
-				PlayData2.size = sizeof( smPLAYDATA2 );
-				PlayData2.BuffCount[0] = 0;
-				PlayData2.BuffCount[1] = SendTime;
-				PlayData2.dwObjectSerial = dwObjectSerial;
-
-				if ( lpsmsock->Send( (char *)&PlayData2 , sizeof( smPLAYDATA2 ) ) ) {
-					//TransSendWait = 1;
-					//TransLastSendCnt = PlayCounter;
-					//TransLastSendTime = SendTime;
-					//SetDistSendCnt( player );				//통신 시간차 조절
-				}
-			}
-			else {
-				memcpy( &PlayData3.PlayBuff[0] , &PlayBuff[ StartPosi ] , sizeof( smPLAYBUFF ) );
-				memcpy( &PlayData3.PlayBuff[1] , &PlayBuff[ PlayerBuffCnt ] , sizeof( smPLAYBUFF ) );
-				PlayData3.code = smTRANSCODE_PLAYDATA3;
-				PlayData3.size = sizeof( smPLAYDATA3 );
-				PlayData3.BuffCount[0] = 0;
-				PlayData3.BuffCount[1] = SendTime;
-				PlayData3.dwObjectSerial = dwObjectSerial;
-
-				if ( lpsmsock->Send( (char *)&PlayData3 , sizeof( smPLAYDATA3 ) ) ) {
-					//TransSendWait = 1;
-					//TransLastSendCnt = PlayCounter;
-					//TransLastSendTime = SendTime;
-					//SetDistSendCnt( player );				//통신 시간차 조절
-				}
-			}
-			*/
 
 //					lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_DEAD );
 //					if ( MotionInfo->State==CHRMOTION_STATE_ATTACK )

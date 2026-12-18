@@ -235,15 +235,6 @@ int	ChangeModelSkin( smCHAR *lpChar , int ComicArmor , int ComicHeadNum , char *
 			break;
 		}
 	}
-/*
-	len = lstrlen( lpHeadFile );
-	for( cnt=len-1;cnt>=0;cnt-- ) {
-		if ( lpHeadFile[cnt]=='\\' ) {
-			lstrcpy( szHeadName , &lpHeadFile[cnt+1] );
-			break;
-		}
-	}
-*/
 	Priston::Text::Copy( szHeadName , lpHeadFile );
 
 
@@ -442,30 +433,6 @@ int ChangeJobFace()
 	SkillPlaySound( SKILL_SOUND_LEARN , lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ );			//스킬 효과음
 
 	CheckCharForm();
-/*
-	for( cnt2=0;cnt2<3;cnt2++) {
-		if ( lstrcmpi(	lpCurPlayer->smCharInfo.szModelName2 , szTempPikeFaceName[cnt1][cnt2] )==0 ) {
-			cnt1++;
-			SetJobFace( szTempPikeFaceName[cnt1][cnt2] );
-			return TRUE;
-		}
-		if ( lstrcmpi(	lpCurPlayer->smCharInfo.szModelName2 , szTempArcherFaceName[cnt1][cnt2] )==0 ) {
-			cnt1++;
-			SetJobFace( szTempArcherFaceName[cnt1][cnt2] );
-			return TRUE;
-		}
-		if ( lstrcmpi(	lpCurPlayer->smCharInfo.szModelName2 , szTempMechFaceName[cnt1][cnt2] )==0 ) {
-			cnt1++;
-			SetJobFace( szTempMechFaceName[cnt1][cnt2] );
-			return TRUE;
-		}
-		if ( lstrcmpi(	lpCurPlayer->smCharInfo.szModelName2 , szTempFighterFaceName[cnt1][cnt2] )==0 ) {
-			cnt1++;
-			SetJobFace( szTempFighterFaceName[cnt1][cnt2] );
-			return TRUE;
-		}
-	}
-*/
 
 	ChangeModelSkin( lpCurPlayer , 0 , JobTierFaceRow( lpCurPlayer->smCharInfo.ChangeJob ) , 0 , 0 );			//전업얼굴
 	lpCurPlayer->smCharInfo.bUpdateInfo[0]++;

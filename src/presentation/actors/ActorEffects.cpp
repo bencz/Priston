@@ -154,45 +154,6 @@ int smCHAR::StartHandEffect(int Mode)
 			sinEffect_Ratoo_Aura2(this);
 		}
 	}
-	/*
-	if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_SHADOW ) {
-
-	memcpy( &angle, &Angle , sizeof( POINT3D ) );
-	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
-
-	{
-		if (!this->GetNodeTransform(HvLeftHand.Socket, frame, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE;
-	}
-
-	x = int(sampledWorld(0, 3) * fONE);
-	z = int(sampledWorld(2, 3) * fONE);
-	y = int(sampledWorld(1, 3) * fONE);
-
-	posi.x = x;
-	posi.y = y+5*fONE;
-	posi.z = z;
-	sinEffect_MutentTree_Smoke( &posi );
-
-	//StartEffectMonster( x,y,z, MONSTER_PIGON_POWER2 );
-
-
-	{
-		if (!this->GetNodeTransform(HvRightHand.Socket, frame, POINT3D{angle.x, angle.y, angle.z}, sampledWorld)) return FALSE;
-	}
-
-	x = int(sampledWorld(0, 3) * fONE);
-	z = int(sampledWorld(2, 3) * fONE);
-	y = int(sampledWorld(1, 3) * fONE);
-
-	posi.x = x;
-	posi.y = y+5*fONE;
-	posi.z = z;
-	sinEffect_MutentTree_Smoke( &posi );
-
-	//StartEffectMonster( x,y,z, MONSTER_PIGON_POWER2 );
-
-	}
-	*/
 
 	return TRUE;
 
@@ -372,10 +333,6 @@ int smCHAR::DrawMotionBlurTool( smCHARTOOL *ChrTool )
 	if ( dwActionItemTwoHand ) {
 		cnt = (-ANGLE_45/5)&ANGCLIP;
 		//양손무기는 5도 기울어짐
-		/*
-		pTop.y = (pTop.z*(GetSin[ ANGLE_45/9 ]>>8))>>8;
-		pBot.y = (pBot.z*(GetSin[ ANGLE_45/9 ]>>8))>>8;
-		*/
 		sin = GetSin[cnt]>>8;
 		cos = GetCos[cnt]>>8;
 
@@ -450,13 +407,6 @@ int smCHAR::DrawMotionBlurTool( smCHARTOOL *ChrTool )
 			Priston::Render::projectedGeometry.AddObjectFace( &lpFace[cnt+1] );
 		}
 	}
-/*
-				lpCurPlayer->HvRightHand.ColorBlink = 9;
-				lpCurPlayer->HvRightHand.sColors[0] = 220;
-				lpCurPlayer->HvRightHand.sColors[1] = 80;
-				lpCurPlayer->HvRightHand.sColors[2] = 0;
-				lpCurPlayer->HvRightHand.sColors[3] = 0;
-*/
 
 //		int r,g,b;
 

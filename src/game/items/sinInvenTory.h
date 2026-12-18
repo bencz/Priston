@@ -41,17 +41,6 @@ struct sINVENTORY{
 #define		SIN_EFFECT_SHOW_TRADE		3
 #define		SIN_EFFECT_SHOW_GYUNGFUM	10
 
-/*
-#define   sITEMINFO_BIONIC			0	//생체 
-#define   sITEMINFO_EARTH			1	//대자연 
-#define   sITEMINFO_FIRE			2	//불 
-#define	  sITEMINFO_ICE				3	//냉기 
-#define   sITEMINFO_LIGHTING		4	//번개 
-#define   sITEMINFO_POISON			5	//독 
-#define   sITEMINFO_WATER			6	//물 
-#define   sITEMINFO_WIND			7	//바람 
-#define	  sITEMINFO_NONE			15	//속성 무시
-*/
 
 
 ////////속성 데미지 구조체

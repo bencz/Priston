@@ -74,7 +74,7 @@
         "#endif"
       ],
       "domain_suggestion": "app/config",
-      "loc": 6638,
+      "loc": 6510,
       "path": "src/app/config/fileread.cpp",
       "quoted_includes": [
         {
@@ -282,7 +282,7 @@
           ]
         }
       ],
-      "sha256": "68da650842ce9f00abee77ec984a85f4e277e7697856205cda8d937f49272fae",
+      "sha256": "4207556b26ed0d239017b5aebea2d18282ab4ffecde6bff2c6bc308204acfb0f",
       "target_membership": []
     },
     {
@@ -348,7 +348,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "app",
-      "loc": 566,
+      "loc": 553,
       "path": "src/app/HoLinkHeader.cpp",
       "quoted_includes": [
         {
@@ -382,7 +382,7 @@
           ]
         }
       ],
-      "sha256": "bb5635878f983b6045cf2b8afb325c870b08768d74b40655807e3557a7a4c898",
+      "sha256": "dfc793cfb59c19c244f0c406fcc8b833e7ebe4c75f18a99d6cf0de06cbb4d2bc",
       "target_membership": []
     },
     {
@@ -641,7 +641,7 @@
         "#endif"
       ],
       "domain_suggestion": "app",
-      "loc": 5038,
+      "loc": 4696,
       "path": "src/app/playmain.cpp",
       "quoted_includes": [
         {
@@ -915,7 +915,7 @@
           ]
         }
       ],
-      "sha256": "52159be538e36464d6afc807395a65740f98748ba56476e19d50aea6cdc71559",
+      "sha256": "28ae8c92e264fb2c92503d5ae1e10669ffa3de6eaeaff0643ba98b90c50efde0",
       "target_membership": []
     },
     {
@@ -1347,7 +1347,7 @@
         "#endif"
       ],
       "domain_suggestion": "app",
-      "loc": 545,
+      "loc": 534,
       "path": "src/app/sinMain.cpp",
       "quoted_includes": [
         {
@@ -1363,7 +1363,7 @@
           ]
         }
       ],
-      "sha256": "faf7be815453a6ac5391c4b5c8e2693f58abc80f922beb3742cebdf1dce2f792",
+      "sha256": "888217f924fd23938a5b73953a9966546ffb5623f3dfe0ce0d99fe5d7d2317e8",
       "target_membership": []
     },
     {
@@ -1388,7 +1388,7 @@
         "#endif"
       ],
       "domain_suggestion": "app",
-      "loc": 4552,
+      "loc": 4334,
       "path": "src/app/sinSubMain.cpp",
       "quoted_includes": [
         {
@@ -1452,7 +1452,7 @@
           ]
         }
       ],
-      "sha256": "70a0abc8f15cb16f121d2b388197ec72dd7a5190a1087262723571983d6bffc8",
+      "sha256": "15a951fbdd7c7f5a83c6fc7fa29100c5b9db7179366ea2e5d60c45f34712356c",
       "target_membership": []
     },
     {
@@ -1592,7 +1592,7 @@
         "#endif"
       ],
       "domain_suggestion": "app",
-      "loc": 3298,
+      "loc": 3179,
       "path": "src/app/WinMain.cpp",
       "quoted_includes": [
         {
@@ -1932,7 +1932,7 @@
           ]
         }
       ],
-      "sha256": "fe4039830b33169e3c723ca7b3834c8d208643c28df16e408da3806afaf6c263",
+      "sha256": "cfa506c94697ecdf28a0a22deafee02e358e46c93621f1fa6f3bb4d81fa8894c",
       "target_membership": []
     },
     {
@@ -2344,7 +2344,7 @@
         "#endif"
       ],
       "domain_suggestion": "assets/models",
-      "loc": 413,
+      "loc": 389,
       "path": "src/assets/models/ModelPreload.cpp",
       "quoted_includes": [
         {
@@ -2594,7 +2594,7 @@
           ]
         }
       ],
-      "sha256": "cd2b43845e701c1997a104eed7a5d50014f2840b76566dca1dfff00b9013b326",
+      "sha256": "8e63bc2438f452990cd8e68d22aad03a8c5837f52321f4b00bbf44f36a659466",
       "target_membership": []
     },
     {
@@ -3897,7 +3897,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/actors",
-      "loc": 515,
+      "loc": 482,
       "path": "src/game/actors/ActorAppearance.cpp",
       "quoted_includes": [
         {
@@ -4129,7 +4129,7 @@
           ]
         }
       ],
-      "sha256": "417d20425001bdd8c04b3ff6b090d0b251d1ac9cc3ee3adaad501f8d76ee7453",
+      "sha256": "aa8ddec8bb207dc2be73d26be6fe092f517e0e90f48824041fb2aa5b73e09bc2",
       "target_membership": []
     },
     {
@@ -4397,7 +4397,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/actors",
-      "loc": 377,
+      "loc": 366,
       "path": "src/game/actors/ActorLifecycle.cpp",
       "quoted_includes": [
         {
@@ -4617,7 +4617,7 @@
           ]
         }
       ],
-      "sha256": "8e66abd2c9b4fb8375b66ab6895c7fd831173861b5da7d0020af0cc526efbc60",
+      "sha256": "eafe731ff2668e2f3d46a0d171692d45a5d4cacad03356984ca732b6dbeed23f",
       "target_membership": []
     },
     {
@@ -4632,7 +4632,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/actors",
-      "loc": 326,
+      "loc": 319,
       "path": "src/game/actors/ActorLoading.cpp",
       "quoted_includes": [
         {
@@ -4882,7 +4882,7 @@
           ]
         }
       ],
-      "sha256": "87206a16b3a934782119a9ceb348d4cdc929322dbc49adef44ca23b858c026dc",
+      "sha256": "44c74d8bd8dd3157462e95d9ae2b1230f9f2c079483a27d477250b30d8af0fe6",
       "target_membership": []
     },
     {
@@ -5144,7 +5144,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/actors",
-      "loc": 345,
+      "loc": 334,
       "path": "src/game/actors/ActorMovement.cpp",
       "quoted_includes": [
         {
@@ -5364,7 +5364,7 @@
           ]
         }
       ],
-      "sha256": "c44377b03a624ccfeee7d19e6318aa8a13bf692c5ecdb317a798cdbf5b3855b3",
+      "sha256": "1762b25825f759ff7096bec8ca1bdb7bf91aba00c49b7f1198e37a926434a899",
       "target_membership": []
     },
     {
@@ -5463,7 +5463,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/actors",
-      "loc": 3541,
+      "loc": 3364,
       "path": "src/game/actors/character.cpp",
       "quoted_includes": [
         {
@@ -5713,7 +5713,7 @@
           ]
         }
       ],
-      "sha256": "ae9bbfd67213391eb23922f761a2b75d8e38df8b4119f503e4b2a999290697f7",
+      "sha256": "69098ccfa8965727b9f846137b99c9e42139cad1e2ae2b5d76bf42712ff8be6c",
       "target_membership": []
     },
     {
@@ -5725,7 +5725,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/actors",
-      "loc": 864,
+      "loc": 847,
       "path": "src/game/actors/character.h",
       "quoted_includes": [
         {
@@ -5765,7 +5765,7 @@
           ]
         }
       ],
-      "sha256": "599119b70306c6290e93e0c301b1f190a1e3cd06383fb3fd351ba19ba3b52dc9",
+      "sha256": "287ce07b3395a06269bfd6552ed86262726eb58dba96968636bcb40a0c9e3fe5",
       "target_membership": []
     },
     {
@@ -5774,7 +5774,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/actors/pets",
-      "loc": 1027,
+      "loc": 938,
       "path": "src/game/actors/pets/LowLevelPetSystem.cpp",
       "quoted_includes": [
         {
@@ -5832,7 +5832,7 @@
           ]
         }
       ],
-      "sha256": "a5bb423580bfe0d53365cc17f533815b9501f517aecb02b2680a9a8c3fe8a5ba",
+      "sha256": "ecc4e717daf504bb273a9d07105f014785dd287343216326e848435c857b2ee2",
       "target_membership": []
     },
     {
@@ -6433,7 +6433,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/actors",
-      "loc": 1360,
+      "loc": 1346,
       "path": "src/game/actors/sinCharStatus.cpp",
       "quoted_includes": [
         {
@@ -6473,7 +6473,7 @@
           ]
         }
       ],
-      "sha256": "364cea0725e7f10cb5abc4923ac342596d6e74b3e0f7aca77592ce9cfd0843e0",
+      "sha256": "b03493d208373b7e5f3c018856a2f87e9086d0be0939412d276a5a08cafbe9fb",
       "target_membership": []
     },
     {
@@ -6509,7 +6509,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/combat",
-      "loc": 959,
+      "loc": 912,
       "path": "src/game/combat/ActorAttack.cpp",
       "quoted_includes": [
         {
@@ -6741,7 +6741,7 @@
           ]
         }
       ],
-      "sha256": "55447578b6a36ea5f8fc36fc7a53521d2bca38490fb1926b7ac896dd90867e9b",
+      "sha256": "8c16dcd6a4e803daeb60777b8811b9477be157fe27beb4f7eb8aedb5a1013df6",
       "target_membership": []
     },
     {
@@ -6750,7 +6750,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/combat",
-      "loc": 1169,
+      "loc": 1163,
       "path": "src/game/combat/ActorAttackEvents.cpp",
       "quoted_includes": [
         {
@@ -6982,7 +6982,7 @@
           ]
         }
       ],
-      "sha256": "a0ca9264cf6ea8bf9698e2a1f470467966a83d5501a3072d4a6d12a01f67ddf8",
+      "sha256": "94e1b8b7aa6c608d7b115e2aaa2525ffbef356296dfb22179f17b8247d83ad8e",
       "target_membership": []
     },
     {
@@ -7006,7 +7006,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/combat",
-      "loc": 648,
+      "loc": 637,
       "path": "src/game/combat/ActorAttackMessages.cpp",
       "quoted_includes": [
         {
@@ -7244,7 +7244,7 @@
           ]
         }
       ],
-      "sha256": "a41cb07b40f959cb589910c7314e9085df76d9792fdcfe6ff32a6875ac97f6d8",
+      "sha256": "b56af5abc5a39bf302a74ec81ae4aec7703a855ee4f2f651d73dc4cedc699ec9",
       "target_membership": []
     },
     {
@@ -7272,7 +7272,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/combat",
-      "loc": 1159,
+      "loc": 1038,
       "path": "src/game/combat/Damage.cpp",
       "quoted_includes": [
         {
@@ -7456,7 +7456,7 @@
           ]
         }
       ],
-      "sha256": "62c3b27d838ef01021c9347142a5b509b9ef73b579ba6d71794dac78ab42075e",
+      "sha256": "0e04068dedb9af0b1851b385e158a419b725a27097719ba2f2ea139238d6d713",
       "target_membership": []
     },
     {
@@ -7867,7 +7867,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/items",
-      "loc": 1877,
+      "loc": 1863,
       "path": "src/game/items/HaPremiumItem.cpp",
       "quoted_includes": [
         {
@@ -7895,7 +7895,7 @@
           ]
         }
       ],
-      "sha256": "9092263b3f4279828020270f90497c4f40c62543dbf7bb9b24c38341db39fc42",
+      "sha256": "ebd6177c8b5f4a9779278b9a3887d19bb7760eb951b033f0e5bc42d86f569d7b",
       "target_membership": []
     },
     {
@@ -8131,7 +8131,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/items",
-      "loc": 10918,
+      "loc": 10506,
       "path": "src/game/items/sinInvenTory.cpp",
       "quoted_includes": [
         {
@@ -8189,7 +8189,7 @@
           ]
         }
       ],
-      "sha256": "9e3f2413156f30ce1ed5dc644fb665e6040dbae0064092ba33854b5268d3941f",
+      "sha256": "e28670d4caf161b2098e38eb88b52d5f9771aca0f1cf6172fbe611108173ccad",
       "target_membership": []
     },
     {
@@ -8198,10 +8198,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/items",
-      "loc": 605,
+      "loc": 594,
       "path": "src/game/items/sinInvenTory.h",
       "quoted_includes": [],
-      "sha256": "4ce3ac27dbaf17e8c0901aa9b4467a61ed57b31e03d27b98cf821214168572fc",
+      "sha256": "e12ce2673cdb5971b6db466c34c21b318eea15aa7d266cfb48f48fce40ea095d",
       "target_membership": []
     },
     {
@@ -8210,7 +8210,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/items",
-      "loc": 356,
+      "loc": 309,
       "path": "src/game/items/sinItem.cpp",
       "quoted_includes": [
         {
@@ -8226,7 +8226,7 @@
           ]
         }
       ],
-      "sha256": "ee34a2867e8053c6b2c9c399bd5e3946644a0c097b2b6065e87446cd07df0317",
+      "sha256": "488744224ddd5dfe6ce03fba2dc066b8aa2d1e52a2ef81f5813af56ec8348f3d",
       "target_membership": []
     },
     {
@@ -8303,7 +8303,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/items",
-      "loc": 2644,
+      "loc": 2540,
       "path": "src/game/items/sinShop.cpp",
       "quoted_includes": [
         {
@@ -8337,7 +8337,7 @@
           ]
         }
       ],
-      "sha256": "0f947570147750bfc1e7bff437a39a5de954df8f8c5f6d114da13a2eaea329b5",
+      "sha256": "a237674c7641e4e770cdd675941e1e1d1a2f7d76faf20fd253a065d64e2fb1fc",
       "target_membership": []
     },
     {
@@ -8358,7 +8358,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/items/tooltip",
-      "loc": 1613,
+      "loc": 1545,
       "path": "src/game/items/tooltip/ItemTooltip.cpp",
       "quoted_includes": [
         {
@@ -8392,7 +8392,7 @@
           ]
         }
       ],
-      "sha256": "b69c64f5e3af5495cf29aaf8a93a09c4141994fe8691d6d8a450cadd5510eda1",
+      "sha256": "c94952e9c0b86ebee0b25f029e432efdae6f7a58efaa5ba708b8ccaee3bd3a39",
       "target_membership": []
     },
     {
@@ -8401,7 +8401,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/items/tooltip",
-      "loc": 404,
+      "loc": 390,
       "path": "src/game/items/tooltip/ItemTooltipRender.cpp",
       "quoted_includes": [
         {
@@ -8423,7 +8423,7 @@
           ]
         }
       ],
-      "sha256": "1b5cd5f2cb9d52aa501b9b96d9989f5fb8237a8c769ef75b1ad8802c5e5fa7cb",
+      "sha256": "6e949286a9bce48716f666c5408f2242b0d05d66907589132c5f88d9db8f6653",
       "target_membership": []
     },
     {
@@ -8467,7 +8467,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/items",
-      "loc": 243,
+      "loc": 230,
       "path": "src/game/items/WorldItem.cpp",
       "quoted_includes": [
         {
@@ -8705,7 +8705,7 @@
           ]
         }
       ],
-      "sha256": "8ff77148938a0482b862d33c4d30fe691a31315b9e6fbfc25349b2927ab59b00",
+      "sha256": "260280b9d76215817471a4571e6ec701d4e1c4d67f04b55f967e9e27c8751465",
       "target_membership": []
     },
     {
@@ -9044,10 +9044,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/quests",
-      "loc": 404,
+      "loc": 360,
       "path": "src/game/quests/HaQuestBoard.h",
       "quoted_includes": [],
-      "sha256": "bb701e224ebdb135b530aebbae38f2ac90463365f20a55ca535b5f7233668175",
+      "sha256": "26652d86623bfd374bbbd3b2c98f638c4c926996c921b755059c0b09950e1088",
       "target_membership": []
     },
     {
@@ -9087,7 +9087,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/quests",
-      "loc": 1900,
+      "loc": 1866,
       "path": "src/game/quests/sinQuest.cpp",
       "quoted_includes": [
         {
@@ -9115,7 +9115,7 @@
           ]
         }
       ],
-      "sha256": "7f7da1c9e0707a054174c5b2f37c1f311193c4fdc4c3c5a97712133ee74684de",
+      "sha256": "6689baece22a0907ec23cea37b4e860398776a0154c2181ff1e6b3e18b0d2671",
       "target_membership": []
     },
     {
@@ -9124,7 +9124,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/quests",
-      "loc": 302,
+      "loc": 290,
       "path": "src/game/quests/sinQuest.h",
       "quoted_includes": [
         {
@@ -9140,7 +9140,7 @@
           ]
         }
       ],
-      "sha256": "4dbccc1b4784619d3577acdc1ec88f20f986f23ea7c6fedb63069062266ba6b9",
+      "sha256": "261d3e52e4c8b3a7c8ee7ee03edcf89dd2ff6e97c9cfe69f2aac79b3acffec67",
       "target_membership": []
     },
     {
@@ -9421,7 +9421,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/skills/monsters",
-      "loc": 1130,
+      "loc": 1125,
       "path": "src/game/skills/monsters/MonsterSkillExecution.cpp",
       "quoted_includes": [
         {
@@ -9653,7 +9653,7 @@
           ]
         }
       ],
-      "sha256": "ed25a3dbd13e50b320f4fe12bc2f06404e2c80afd512fced4b1ccfd644bb2c58",
+      "sha256": "4c4b9bd136b0893a5694fdfd8bf83c43fa686a7eb0f75afae416dc9c065c3db3",
       "target_membership": []
     },
     {
@@ -10059,7 +10059,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/skills/shared",
-      "loc": 719,
+      "loc": 702,
       "path": "src/game/skills/shared/ActorSkillActivation.cpp",
       "quoted_includes": [
         {
@@ -10285,7 +10285,7 @@
           ]
         }
       ],
-      "sha256": "931aaa97f55fc00955ea248e4a541aa4c5b5dcedf468db5b6c9789184130a430",
+      "sha256": "fbdc8799c73787981986c2e4d1df14fe6bbcde90104c9c96d68df265b627f484",
       "target_membership": []
     },
     {
@@ -10294,7 +10294,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/skills/shared",
-      "loc": 1811,
+      "loc": 1729,
       "path": "src/game/skills/shared/ActorSkillEvents.cpp",
       "quoted_includes": [
         {
@@ -10520,7 +10520,7 @@
           ]
         }
       ],
-      "sha256": "02e77b11ada2bcc60b5571328894a1742546ce8067770269ddc0ac07a4db1bab",
+      "sha256": "0b5ce7b2120a6b2930315ca2ba0fb226d0610bd96559c30a20e1bead90dfb9d6",
       "target_membership": []
     },
     {
@@ -10541,7 +10541,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/skills/shared",
-      "loc": 375,
+      "loc": 333,
       "path": "src/game/skills/shared/ContinuousSkills.cpp",
       "quoted_includes": [
         {
@@ -10551,7 +10551,7 @@
           ]
         }
       ],
-      "sha256": "95e10a81bbab2a5cb06c6953c1cc430757d79a8f3d70c0cf4c880171010444b6",
+      "sha256": "255c20ae0e3b11811915ad02b81d6778daa296338bf85a08dbf38a97f123d610",
       "target_membership": []
     },
     {
@@ -10560,7 +10560,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/skills/shared",
-      "loc": 315,
+      "loc": 293,
       "path": "src/game/skills/shared/SkillUseState.cpp",
       "quoted_includes": [
         {
@@ -10576,7 +10576,7 @@
           ]
         }
       ],
-      "sha256": "686bceb4533f0ef87fdf7f364b15360cfba2fc9c1d383b9944db7daea2b8994b",
+      "sha256": "16ae439d39603266c0eae1d20f12c80cc069b4a29f673f82401335ab109cd3b5",
       "target_membership": []
     },
     {
@@ -10806,7 +10806,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/skills",
-      "loc": 5688,
+      "loc": 5358,
       "path": "src/game/skills/sinSkill.cpp",
       "quoted_includes": [
         {
@@ -10846,7 +10846,7 @@
           ]
         }
       ],
-      "sha256": "db30cacfcfa9954073412df69f49694efc849ba68f9e65cb0ff00b6739e1d5ac",
+      "sha256": "6359c95c2ca3ebc2279816aeddc62a56d6e2f2d664a8b0727bed2fba0cc17aa2",
       "target_membership": []
     },
     {
@@ -10960,7 +10960,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/skills",
-      "loc": 3593,
+      "loc": 3413,
       "path": "src/game/skills/SkillSub.cpp",
       "quoted_includes": [
         {
@@ -11120,7 +11120,7 @@
           ]
         }
       ],
-      "sha256": "66bdaf1c3f58f184c2148f1ab7dba970e6b68e33c3451fd7a755d2075318285e",
+      "sha256": "edcfba561d1cbcbebfa5b767360809a78a232382e75591c6f3f36818c7afa542",
       "target_membership": []
     },
     {
@@ -11190,7 +11190,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/skills/tempskron/archer",
-      "loc": 421,
+      "loc": 385,
       "path": "src/game/skills/tempskron/archer/ArcherSkills.cpp",
       "quoted_includes": [
         {
@@ -11218,7 +11218,7 @@
           ]
         }
       ],
-      "sha256": "f4191edcad5b05c82c2777ea4b815c85639e9b042eebdc3c4d6622c249c10a1f",
+      "sha256": "c0a22a73166ca4707f76ed03fa7143b739292cf69261b19948266254bc71d103",
       "target_membership": []
     },
     {
@@ -11433,7 +11433,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/skills/tempskron/fighter",
-      "loc": 449,
+      "loc": 413,
       "path": "src/game/skills/tempskron/fighter/FighterSkills.cpp",
       "quoted_includes": [
         {
@@ -11461,7 +11461,7 @@
           ]
         }
       ],
-      "sha256": "31959abfde2c8842341f4d08abc2a8d422ea2f775a2e22d2e95e62b5e5040750",
+      "sha256": "71509d306c53dc05d0c7cd83d6011f973a9e3012e77959890bc25c948648162a",
       "target_membership": []
     },
     {
@@ -11676,7 +11676,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/skills/tempskron/mechanician",
-      "loc": 526,
+      "loc": 484,
       "path": "src/game/skills/tempskron/mechanician/MechanicianSkills.cpp",
       "quoted_includes": [
         {
@@ -11704,7 +11704,7 @@
           ]
         }
       ],
-      "sha256": "b9ec4670833708059dd4bb2f3b8b163fa1283434386e9f774254dd50aeca227f",
+      "sha256": "1e78fad9d47b507c11b61df909cd4566bd351e1312dd2fee1775e53047bccb12",
       "target_membership": []
     },
     {
@@ -11725,7 +11725,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/skills/tempskron/pikeman",
-      "loc": 423,
+      "loc": 387,
       "path": "src/game/skills/tempskron/pikeman/PikemanSkills.cpp",
       "quoted_includes": [
         {
@@ -11753,7 +11753,7 @@
           ]
         }
       ],
-      "sha256": "415a792deda393fcee698a6a2088c3fd292ac08339e90dbbbac0c53a345fa03a",
+      "sha256": "7d1f91f12af7b9b4bfce877601522bba7fd939dd0ced6e8eb52ba54da8791319",
       "target_membership": []
     },
     {
@@ -12070,7 +12070,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/social/clan",
-      "loc": 194,
+      "loc": 184,
       "path": "src/game/social/clan/BMPsmooth.cpp",
       "quoted_includes": [
         {
@@ -12080,7 +12080,7 @@
           ]
         }
       ],
-      "sha256": "9cea432ae27396ec3b8d7fe01dbb86fcc4a0ed4a4e26a1649ca6810b080c99d9",
+      "sha256": "474811cdd3aae0cdfaebe1fd747f40ce75d4e48f9a9b434ddab892af77304d61",
       "target_membership": []
     },
     {
@@ -12105,7 +12105,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/social/clan",
-      "loc": 1878,
+      "loc": 1740,
       "path": "src/game/social/clan/cE_chatlist.cpp",
       "quoted_includes": [
         {
@@ -12187,7 +12187,7 @@
           ]
         }
       ],
-      "sha256": "0fc995d87e1ff05795352183f1e5bcf4b30ec75281e6e1f18f9eafe2d0c9f536",
+      "sha256": "5359ea75c7fc9a525b86e64c887cd2c9630f513d6be8516a658f3f204e822209",
       "target_membership": []
     },
     {
@@ -12346,7 +12346,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/social/clan",
-      "loc": 6351,
+      "loc": 6246,
       "path": "src/game/social/clan/cE_chip.cpp",
       "quoted_includes": [
         {
@@ -12428,7 +12428,7 @@
           ]
         }
       ],
-      "sha256": "4a57bb8e7c11dad7c6c24d049f9fad16a48091aef39947f72d612047440e81bd",
+      "sha256": "20678452b5f04f5b45de121a32af0081deee7f90bd81a69130b6075eca145d47",
       "target_membership": []
     },
     {
@@ -12493,7 +12493,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/social/clan",
-      "loc": 849,
+      "loc": 829,
       "path": "src/game/social/clan/cE_CJoin.cpp",
       "quoted_includes": [
         {
@@ -12569,7 +12569,7 @@
           ]
         }
       ],
-      "sha256": "4137efa9bacbafda476314799b17d96d4bb357bae4b9f488f0a8ccfca9fb7c62",
+      "sha256": "afcf2c936448e438b7bccab5b5e0843e934d19fb1d0a4d63768489e4531df408",
       "target_membership": []
     },
     {
@@ -12603,7 +12603,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/social/clan",
-      "loc": 1728,
+      "loc": 1661,
       "path": "src/game/social/clan/cE_Cmake.cpp",
       "quoted_includes": [
         {
@@ -12685,7 +12685,7 @@
           ]
         }
       ],
-      "sha256": "5df514800e8f40623b7729e5206355f1901ecb1a7915010bfd37ee92ac68754f",
+      "sha256": "3f8fd0a47f075d349dfa6af8186c79ac862706b1ebfdc5033447a7c5266333d7",
       "target_membership": []
     },
     {
@@ -12730,7 +12730,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/social/clan",
-      "loc": 1136,
+      "loc": 852,
       "path": "src/game/social/clan/cE_CViewClanInfo.cpp",
       "quoted_includes": [
         {
@@ -12806,7 +12806,7 @@
           ]
         }
       ],
-      "sha256": "6cc110f10d0b8c76652c3d3ddbdaeefa3099304951ba6d2ffb1095cab379c03d",
+      "sha256": "c03a1022d4a9a1bb1da41703785ae1bbe5dc1b16f0df6980b9348f6cf6b735a8",
       "target_membership": []
     },
     {
@@ -13075,7 +13075,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/social/clan",
-      "loc": 664,
+      "loc": 494,
       "path": "src/game/social/clan/cE_Notice.cpp",
       "quoted_includes": [
         {
@@ -13151,7 +13151,7 @@
           ]
         }
       ],
-      "sha256": "ebc4a05075a54fb5a982621f6e2a14e917ff3fed6dbe5150beca0ba34915bfa8",
+      "sha256": "f952eb3c40b2dc03b64b845d04091395ed1f4e49adefb8e1b18c717b21270752",
       "target_membership": []
     },
     {
@@ -13185,7 +13185,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/social/clan",
-      "loc": 386,
+      "loc": 358,
       "path": "src/game/social/clan/cE_nouser.cpp",
       "quoted_includes": [
         {
@@ -13231,7 +13231,7 @@
           ]
         }
       ],
-      "sha256": "eb12a604bedc91d796da2aa4c8eeae63ea9e7a5efaf28fd62e1ac31b8684bc48",
+      "sha256": "1b706c1ddce7ebe9936d1e739368c59ff2c8aea9b3e261d2f700da0dfa2b1db6",
       "target_membership": []
     },
     {
@@ -13509,7 +13509,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/social/clan",
-      "loc": 2810,
+      "loc": 2716,
       "path": "src/game/social/clan/cE_user.cpp",
       "quoted_includes": [
         {
@@ -13591,7 +13591,7 @@
           ]
         }
       ],
-      "sha256": "c771af26a0b40a0bd3a9302cffdd4faa193ba867c681eab43dd06a0ef3f7b763",
+      "sha256": "8e114b8fbac6b40df160489808a5210c007a93f2fe314142702d7cf1d71f4dff",
       "target_membership": []
     },
     {
@@ -13698,7 +13698,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/social/clan",
-      "loc": 3089,
+      "loc": 2805,
       "path": "src/game/social/clan/clan_Enti.cpp",
       "quoted_includes": [
         {
@@ -13774,7 +13774,7 @@
           ]
         }
       ],
-      "sha256": "bbf4d199f2d803c04e53fc752239e641282ef97668288daaf3f4b3561d473d83",
+      "sha256": "da84e3b371efadfb282ca235b14c87cd5c432b12a31d776d2de08680a3307218",
       "target_membership": []
     },
     {
@@ -13801,7 +13801,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/social/clan",
-      "loc": 2071,
+      "loc": 1831,
       "path": "src/game/social/clan/GuideHelp.cpp",
       "quoted_includes": [
         {
@@ -13865,7 +13865,7 @@
           ]
         }
       ],
-      "sha256": "639e9a64e051743dc7ca8e25ce57b3e08acf8fea62fabe78e31407c5fade49bf",
+      "sha256": "7d234de482c5cb4cecc4753506da62ba2c1cedf26dea67de0c97e19b728fe678",
       "target_membership": []
     },
     {
@@ -13899,7 +13899,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/social/clan",
-      "loc": 1391,
+      "loc": 1163,
       "path": "src/game/social/clan/Help.cpp",
       "quoted_includes": [
         {
@@ -13975,7 +13975,7 @@
           ]
         }
       ],
-      "sha256": "0e20c8295d305cd1581fe8a7ac1a32c50442d0d45194ddc908ec73c6f1a3791e",
+      "sha256": "9c43544e305e01b6596c1f0e10850713bb8cae92271633241afc50b60c125a79",
       "target_membership": []
     },
     {
@@ -14013,7 +14013,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/social/clan/services",
-      "loc": 4528,
+      "loc": 4426,
       "path": "src/game/social/clan/services/auth.cpp",
       "quoted_includes": [
         {
@@ -14089,7 +14089,7 @@
           ]
         }
       ],
-      "sha256": "8518765b7fcf4590e5b8693140e57847348fbb3aaceb28afe1f23974133eef16",
+      "sha256": "2b196721d481245ad34af90ee90ecdc99dbc8a10804ef629aa748903b07ee495",
       "target_membership": []
     },
     {
@@ -14123,7 +14123,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/social/clan/services",
-      "loc": 3791,
+      "loc": 3216,
       "path": "src/game/social/clan/services/isaocheck.cpp",
       "quoted_includes": [
         {
@@ -14199,7 +14199,7 @@
           ]
         }
       ],
-      "sha256": "12fbd8e84aa2135e36f93ae32cc16076586439f9a259bba5e10042d826a4b51e",
+      "sha256": "4b5849bfac844bf83d1e42e14301eb825700952a6aecef81097d7b41a2192de9",
       "target_membership": []
     },
     {
@@ -14239,7 +14239,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/social/clan",
-      "loc": 3182,
+      "loc": 2761,
       "path": "src/game/social/clan/tjclan.cpp",
       "quoted_includes": [
         {
@@ -14381,7 +14381,7 @@
           ]
         }
       ],
-      "sha256": "e4f444fb7e238f4f9f65831bd31671d8ef0ce91294894be3904284438191f4dd",
+      "sha256": "0c7d4b8a22ff35b46def81c3d5aae269633fa2d1d0edc59ccec5ea79f83a951d",
       "target_membership": []
     },
     {
@@ -14396,10 +14396,10 @@
         "#endif"
       ],
       "domain_suggestion": "game/social/clan",
-      "loc": 1268,
+      "loc": 1230,
       "path": "src/game/social/clan/tjclan.h",
       "quoted_includes": [],
-      "sha256": "239f4b369f26872052eca5a390d30a1d515efbfd36d49120de09dfe66b300fd0",
+      "sha256": "1e78936fff37cb51fdfebe53f6d02bc602f472f713d5f7ca8c31db9ddb758070",
       "target_membership": []
     },
     {
@@ -14411,7 +14411,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/social/clan",
-      "loc": 19,
+      "loc": 14,
       "path": "src/game/social/clan/tjclanDEF.h",
       "quoted_includes": [
         {
@@ -14421,7 +14421,7 @@
           ]
         }
       ],
-      "sha256": "5862a26e84ae92c49793ca708e4e37400e8f25c277cef0c773fa6824d72cde18",
+      "sha256": "6b7ca5cbe626ec0fa1c5bad81b67a29b90f02516ba635330b4fea4a9a0c20f32",
       "target_membership": []
     },
     {
@@ -14430,7 +14430,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/social/clan",
-      "loc": 155,
+      "loc": 140,
       "path": "src/game/social/clan/tjScroll.cpp",
       "quoted_includes": [
         {
@@ -14440,7 +14440,7 @@
           ]
         }
       ],
-      "sha256": "9f598ba3b8bebae4376ac85f41c9649d4af3d4f9ac522c78f99abe37f4b7a415",
+      "sha256": "1f42f8cc1d3bc6080d72027cdfc6c552744f2a6e18b87f31f1fca47655df248f",
       "target_membership": []
     },
     {
@@ -14513,7 +14513,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/social/trade",
-      "loc": 8676,
+      "loc": 8381,
       "path": "src/game/social/trade/sinTrade.cpp",
       "quoted_includes": [
         {
@@ -14559,7 +14559,7 @@
           ]
         }
       ],
-      "sha256": "5c3a6fd88b11e90745d303c311633deda0ce0adab6672fce0e007b9c89a9e7f5",
+      "sha256": "f570fe53eb47a65439380b4dc94b3a367fee55902cdf641bd6ec6a80d2becf96",
       "target_membership": []
     },
     {
@@ -14580,7 +14580,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/world/action",
-      "loc": 436,
+      "loc": 424,
       "path": "src/game/world/action/ActionGame.cpp",
       "quoted_includes": [
         {
@@ -14764,7 +14764,7 @@
           ]
         }
       ],
-      "sha256": "4d09ae6d1bdc2efa650ac53b1a2a2aa2aaaea832f3426f76a64efecbb121d178",
+      "sha256": "cf80f8bdef8e7884b897eb2488bc7a3d59b86bb963bb97fb368397b5c862c6f8",
       "target_membership": []
     },
     {
@@ -14820,7 +14820,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/world/events",
-      "loc": 2560,
+      "loc": 2511,
       "path": "src/game/world/events/sinSOD2.cpp",
       "quoted_includes": [
         {
@@ -14878,7 +14878,7 @@
           ]
         }
       ],
-      "sha256": "42531f17e07f2d1ec7f4d44257fb5a31987504c51ba9d502ff7acfafd35074b1",
+      "sha256": "75e65e7577193693727b7929beb88a44f2c639ca88e381fb8ba222310a99384d",
       "target_membership": []
     },
     {
@@ -14905,7 +14905,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/world",
-      "loc": 1100,
+      "loc": 1080,
       "path": "src/game/world/field.cpp",
       "quoted_includes": [
         {
@@ -15395,7 +15395,7 @@
           ]
         }
       ],
-      "sha256": "f0f1fca61fa6f35d9ddf6cd9eab64d54eb64dc32439b92edc9fc88b3399090d7",
+      "sha256": "1746054b23d17807d787eaf433691b7720dcc16f90953be858bcc15cfed33319",
       "target_membership": []
     },
     {
@@ -17134,7 +17134,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/world/fields",
-      "loc": 53,
+      "loc": 47,
       "path": "src/game/world/fields/Ricarten.cpp",
       "quoted_includes": [
         {
@@ -17150,7 +17150,7 @@
           ]
         }
       ],
-      "sha256": "c094235d2abd9dcbdc5cfa938301872314526f43c0503007f96a88947ade7904",
+      "sha256": "4de53b36c67f878db6b3917e9d375fe33928ebded0c8c2189d8254e40883a0b0",
       "target_membership": []
     },
     {
@@ -17618,7 +17618,7 @@
         "#endif"
       ],
       "domain_suggestion": "game/world",
-      "loc": 3789,
+      "loc": 3552,
       "path": "src/game/world/playsub.cpp",
       "quoted_includes": [
         {
@@ -17868,7 +17868,7 @@
           ]
         }
       ],
-      "sha256": "9f1c932ee428a8074ac422f26fa060cb007bd905612be99390e9fd8a214eb450",
+      "sha256": "0ed8dc10a6cdbf8bc510db16f3fcc63eb444cfef1ca98e95bd0212be3b4f363e",
       "target_membership": []
     },
     {
@@ -17896,7 +17896,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "game/world",
-      "loc": 421,
+      "loc": 402,
       "path": "src/game/world/sinWarpGate.cpp",
       "quoted_includes": [
         {
@@ -17924,7 +17924,7 @@
           ]
         }
       ],
-      "sha256": "d355cbcd17618cd356881094d941cfcee28316a73c7152828c6aaa9d1723cccc",
+      "sha256": "8f657c5e987e98a1699133b5b5817acec891896fb10c16a2c4dd1da27647bd56",
       "target_membership": []
     },
     {
@@ -18233,7 +18233,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "network/dispatch",
-      "loc": 776,
+      "loc": 625,
       "path": "src/network/dispatch/ActorPlayReceive.cpp",
       "quoted_includes": [
         {
@@ -18465,7 +18465,7 @@
           ]
         }
       ],
-      "sha256": "efe696623890885522b8c8c223901a84a1e5ee0aeae6cee1c48aade7c6a6e41d",
+      "sha256": "df1a72d0d248f9d10bc67a810d8d1282b0b4b7bd65df8691498304d747f1ebec",
       "target_membership": []
     },
     {
@@ -18493,7 +18493,7 @@
         "#endif"
       ],
       "domain_suggestion": "network/dispatch",
-      "loc": 11753,
+      "loc": 11275,
       "path": "src/network/dispatch/netplay.cpp",
       "quoted_includes": [
         {
@@ -18725,7 +18725,7 @@
           ]
         }
       ],
-      "sha256": "50130cd2cb03dc6a37bd317778361ba35601dda671fdcb2b99e4594641a4bf9a",
+      "sha256": "9c5983f1a9a529618597b0ab610505bc391394e0a371b850da0c839c4fc82428",
       "target_membership": []
     },
     {
@@ -19009,7 +19009,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "network/protocol",
-      "loc": 358,
+      "loc": 353,
       "path": "src/network/protocol/ActorPlayBuffers.cpp",
       "quoted_includes": [
         {
@@ -19235,7 +19235,7 @@
           ]
         }
       ],
-      "sha256": "f5d2e6a90207bea2e3d7c6bdf41d31ddd42c9e07a2d049e57f6206440fdb3f10",
+      "sha256": "72b9a4a583594a7b7160af9deba4bae30ba83ac77e374fefae09b67cd9e08c1f",
       "target_membership": []
     },
     {
@@ -19249,7 +19249,7 @@
         "#endif"
       ],
       "domain_suggestion": "network/protocol",
-      "loc": 844,
+      "loc": 780,
       "path": "src/network/protocol/ActorPlaySend.cpp",
       "quoted_includes": [
         {
@@ -19475,7 +19475,7 @@
           ]
         }
       ],
-      "sha256": "a56fdb10d0e0523ebb99ab1215c004a403df7abc36155906ca5054c83398523d",
+      "sha256": "d4ccf9305e83aed99145b29c2a4b2a118646250b9f7564bdb99104518f485ff5",
       "target_membership": []
     },
     {
@@ -19487,7 +19487,7 @@
         "#endif"
       ],
       "domain_suggestion": "network/protocol",
-      "loc": 2666,
+      "loc": 2640,
       "path": "src/network/protocol/smPacket.h",
       "quoted_includes": [
         {
@@ -19521,7 +19521,7 @@
           ]
         }
       ],
-      "sha256": "61bc54c78226b78d281932551351c03e2517d0e9979ef3efde8827c557b6f924",
+      "sha256": "cac4ec95c78764744cdcf2e3290d0df7ed26e588bfac574fbaacebccbca9eaa2",
       "target_membership": []
     },
     {
@@ -19568,7 +19568,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "network/transport",
-      "loc": 345,
+      "loc": 332,
       "path": "src/network/transport/AreaServer.cpp",
       "quoted_includes": [
         {
@@ -19740,7 +19740,7 @@
           ]
         }
       ],
-      "sha256": "560b1dfe7b15bc076c45fafb62f8d1a67930641f189c6065702d3bdbb02bde51",
+      "sha256": "d66c6187ea8742a4ca135b1be7559973f6ba203d7eecef184d73378654a271e4",
       "target_membership": []
     },
     {
@@ -19820,7 +19820,7 @@
         "#endif"
       ],
       "domain_suggestion": "network/transport",
-      "loc": 3126,
+      "loc": 2847,
       "path": "src/network/transport/smwsock.cpp",
       "quoted_includes": [
         {
@@ -19926,7 +19926,7 @@
           ]
         }
       ],
-      "sha256": "cde373df1a1ecedd1f1b97165ffb68feeeb74f2629ed8811ed0eafb43cd271fa",
+      "sha256": "59ebbec093c495701f06a00a8acdb3cb6775c763c7ddf29da3c2f77472434991",
       "target_membership": []
     },
     {
@@ -19977,7 +19977,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "legacy/unassigned-review",
-      "loc": 2877,
+      "loc": 2857,
       "path": "src/Park/HoMessageBox.cpp",
       "quoted_includes": [
         {
@@ -20011,7 +20011,7 @@
           ]
         }
       ],
-      "sha256": "82a9ec8275455f911383c462c75ef1379e9f003caafca99813f31e15e07fb205",
+      "sha256": "6c664226169d72dc5d1df4ec0ea7eeb0efc8f0a0181328a59e85632492112a41",
       "target_membership": []
     },
     {
@@ -20280,7 +20280,7 @@
         "#endif"
       ],
       "domain_suggestion": "persistence/characters",
-      "loc": 5827,
+      "loc": 5101,
       "path": "src/persistence/characters/record.cpp",
       "quoted_includes": [
         {
@@ -20500,7 +20500,7 @@
           ]
         }
       ],
-      "sha256": "c2123284b2b8c28c03396940ac5905165afb009f9cdc38a19176aebf93feae5d",
+      "sha256": "34443b238ac654b6affd0cbf0fbfdb1f5401559afb90ac236e52a890f6364f92",
       "target_membership": []
     },
     {
@@ -20806,7 +20806,7 @@
         "#endif"
       ],
       "domain_suggestion": "platform/input",
-      "loc": 385,
+      "loc": 312,
       "path": "src/platform/input/Ime.cpp",
       "quoted_includes": [
         {
@@ -20816,7 +20816,7 @@
           ]
         }
       ],
-      "sha256": "e66188e0bcb6107f7989a9755d5a3b15323b5138c566d08e116c20fc9f7ba499",
+      "sha256": "70bae94325be2793241e7be32a3e6fd55b9db7aa4f5ff1dbdb0124e50fe6d853",
       "target_membership": []
     },
     {
@@ -21825,7 +21825,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/actors",
-      "loc": 629,
+      "loc": 579,
       "path": "src/presentation/actors/ActorEffects.cpp",
       "quoted_includes": [
         {
@@ -22051,7 +22051,7 @@
           ]
         }
       ],
-      "sha256": "6507cb78b2e6e42be62eddfcc5632234f802d3dcf36a76c8a1fdc9e831c50dc9",
+      "sha256": "b37176b9d8318f0b2753736d8eb0d2e87f68934dcef86cb8e949db9bb1bc03b2",
       "target_membership": []
     },
     {
@@ -22128,7 +22128,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/actors",
-      "loc": 1049,
+      "loc": 1034,
       "path": "src/presentation/actors/ActorRender.cpp",
       "quoted_includes": [
         {
@@ -22378,7 +22378,7 @@
           ]
         }
       ],
-      "sha256": "8f43967ebb105f0ba99102e3ab56b3aa28eb11c0c9fa03c5edc9c301dee321fc",
+      "sha256": "943495074dc0dbb75a9e7db5be27ac4383c2b174f6b70e92e88f7b4b5ee01dd4",
       "target_membership": []
     },
     {
@@ -22399,7 +22399,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/audio",
-      "loc": 1979,
+      "loc": 1960,
       "path": "src/presentation/audio/effectsnd.cpp",
       "quoted_includes": [
         {
@@ -22547,7 +22547,7 @@
           ]
         }
       ],
-      "sha256": "6325c78d648d01896723d939f5c2dcc6ca7cd439014d6d7207fecd81f2392a40",
+      "sha256": "790265d734347d9a84001fc1621281733dda78f686624bf12367d58008705e1d",
       "target_membership": []
     },
     {
@@ -22731,7 +22731,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 712,
+      "loc": 702,
       "path": "src/presentation/effects/AssaEffect.cpp",
       "quoted_includes": [
         {
@@ -22771,7 +22771,7 @@
           ]
         }
       ],
-      "sha256": "284b3d9f19b7bc55a79193e4bbe0c8b0f2553bc82cd6346db8d844534cbb3dd2",
+      "sha256": "a7c54ae3779f83f93728901163b972161c54881db31f996dfaf905caa7fab383",
       "target_membership": []
     },
     {
@@ -22795,7 +22795,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 9555,
+      "loc": 9354,
       "path": "src/presentation/effects/AssaParticle.cpp",
       "quoted_includes": [
         {
@@ -22865,7 +22865,7 @@
           ]
         }
       ],
-      "sha256": "69f30dd948ed196e62fdd6ea57e65d49c575abeae965d31dd265ac0e69011fe4",
+      "sha256": "d8132868693c5c27481f4809d3806f4c77124c90d91b1d9dcdf2b7cdb8ddc6ed",
       "target_membership": []
     },
     {
@@ -22877,7 +22877,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/effects",
-      "loc": 1407,
+      "loc": 1372,
       "path": "src/presentation/effects/AssaParticle.h",
       "quoted_includes": [
         {
@@ -22887,7 +22887,7 @@
           ]
         }
       ],
-      "sha256": "078cb3cf69ef9afd1e16658450eae969b75a5a4b8b5c4955592c28e4704aa8e4",
+      "sha256": "3441127263000f515cbc7c9ffea3492362fa4f4f8ab48627791d6ab5fe4ad937",
       "target_membership": []
     },
     {
@@ -22896,7 +22896,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 79,
+      "loc": 70,
       "path": "src/presentation/effects/AssaTestParticle.cpp",
       "quoted_includes": [
         {
@@ -22906,7 +22906,7 @@
           ]
         }
       ],
-      "sha256": "6e44a7bdf54ae37ef71216a18f511ef08d19a2b6988f40b6a4930c4e412fdfbc",
+      "sha256": "5d01bbd768e493ac7243cee80477d67db9a2ad8b9fe354997c756ae6015d2564",
       "target_membership": []
     },
     {
@@ -24109,7 +24109,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects/controllers",
-      "loc": 910,
+      "loc": 869,
       "path": "src/presentation/effects/controllers/HoNewEffectFunction.cpp",
       "quoted_includes": [
         {
@@ -24179,7 +24179,7 @@
           ]
         }
       ],
-      "sha256": "6b6457e38a9d2d8f3616c4bd298f6db0ff8f4580a2abd75d528aab049acfc5c6",
+      "sha256": "b86f468d57ab15f91edbd6ed986581759d73bd70b3d489bc7de3346cb0ef6daf",
       "target_membership": []
     },
     {
@@ -24370,7 +24370,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 6246,
+      "loc": 6100,
       "path": "src/presentation/effects/hoAssaParticleEffect.cpp",
       "quoted_includes": [
         {
@@ -24422,7 +24422,7 @@
           ]
         }
       ],
-      "sha256": "e3b0c1ddb77627bb02811be0ff4e41dc558f0e8cb7a21f883bffe0998d8326f1",
+      "sha256": "129c91f9d8f6ca79022d88248e7230f9b58cb5bb095dae9cb3f64bcd71036ba4",
       "target_membership": []
     },
     {
@@ -24449,7 +24449,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/effects",
-      "loc": 13036,
+      "loc": 12114,
       "path": "src/presentation/effects/HoEffect.cpp",
       "quoted_includes": [
         {
@@ -24549,7 +24549,7 @@
           ]
         }
       ],
-      "sha256": "2b90ac28b7d5046e037660508dcde175628051a7c616754250b64df109f3c37c",
+      "sha256": "e4c04ecc453dec03b1e473c3ee1334b31e86c51f9644662b7a9af5367e2e5fd6",
       "target_membership": []
     },
     {
@@ -24561,7 +24561,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/effects",
-      "loc": 943,
+      "loc": 911,
       "path": "src/presentation/effects/HoEffect.h",
       "quoted_includes": [
         {
@@ -24571,7 +24571,7 @@
           ]
         }
       ],
-      "sha256": "059d1206a38b3a26f017f4ec24e72e29bbdffd348d88d80ff6a56c8666d2c669",
+      "sha256": "b69a639cc31c3a4473f076c6ad5994ddac107f7d053141ee32b4702e4435323c",
       "target_membership": []
     },
     {
@@ -24580,7 +24580,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 2856,
+      "loc": 2140,
       "path": "src/presentation/effects/HoLogic.cpp",
       "quoted_includes": [
         {
@@ -24620,7 +24620,7 @@
           ]
         }
       ],
-      "sha256": "ab9b88927ed752e4fc04d303dd51c42251f04bd1f4d339f89a6810509b1fdd6d",
+      "sha256": "4e6c84f136c5fbf7f1b08de16cd3d3bc060804c4589d4e49613fb5bbeec25f75",
       "target_membership": []
     },
     {
@@ -24632,10 +24632,10 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/effects",
-      "loc": 328,
+      "loc": 271,
       "path": "src/presentation/effects/HoLogic.h",
       "quoted_includes": [],
-      "sha256": "21181be126e8b9a65c984c115aaa41ac8078f916cc972e997ced5fc7a1a50cd4",
+      "sha256": "f67370cc5b5b3a3ef81340f011dbc98163b123bfcee3bfadd763949a0e396c69",
       "target_membership": []
     },
     {
@@ -24680,7 +24680,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/effects",
-      "loc": 118,
+      "loc": 73,
       "path": "src/presentation/effects/HoMinMax.h",
       "quoted_includes": [
         {
@@ -24690,7 +24690,7 @@
           ]
         }
       ],
-      "sha256": "6406813cca8a2b61bc1b8ea1807908c85e94d245fddcb09b0dc1d6c8364c086c",
+      "sha256": "b204984b0362757d02621710af81cfbc2db49d30d7517cfb1e9aa1b8cea53ab2",
       "target_membership": []
     },
     {
@@ -24699,7 +24699,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 3246,
+      "loc": 3091,
       "path": "src/presentation/effects/HoNewParticle.cpp",
       "quoted_includes": [
         {
@@ -24715,7 +24715,7 @@
           ]
         }
       ],
-      "sha256": "45f687e163011b8cbabcf1083b8cf8c74ea09d779d4ef014a34c656dac8233d3",
+      "sha256": "280efcd77d8a0b9c6a254749034e32e482dab4025bcf3a0ed269733235aa5b39",
       "target_membership": []
     },
     {
@@ -24737,7 +24737,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/effects",
-      "loc": 1624,
+      "loc": 1553,
       "path": "src/presentation/effects/HoNewParticle.h",
       "quoted_includes": [
         {
@@ -24747,7 +24747,7 @@
           ]
         }
       ],
-      "sha256": "bbbc847279c1895b05420a781f4ed471aece9ced529e1ac2c21858f471ac4031",
+      "sha256": "258c03ef557f54021a1aa9cc1f243ee02021387dfb019f9c264a749338aefcbe",
       "target_membership": []
     },
     {
@@ -24793,7 +24793,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/effects",
-      "loc": 299,
+      "loc": 285,
       "path": "src/presentation/effects/HoNewParticleMgr.cpp",
       "quoted_includes": [
         {
@@ -24809,7 +24809,7 @@
           ]
         }
       ],
-      "sha256": "44c9bdde82b171d0b597f9aec127c1d41f73f9ae5e1ed58d8851a457a9f0c757",
+      "sha256": "346ce7e8deace8279cd8f9e5ba864a6489ffa1e91ff33e1b480cb288c9b08fd7",
       "target_membership": []
     },
     {
@@ -24833,7 +24833,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 2280,
+      "loc": 1929,
       "path": "src/presentation/effects/HoParticle.cpp",
       "quoted_includes": [
         {
@@ -24855,7 +24855,7 @@
           ]
         }
       ],
-      "sha256": "c1f55a5d9b4417d58fd7361e8f7ed631743f6d7512c833dde6bb7995c933be24",
+      "sha256": "ae408ddccf8450c8b1af38c7ed33316f2352d6ff8be267387aa8e7f1a8ca32e4",
       "target_membership": []
     },
     {
@@ -25419,7 +25419,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 503,
+      "loc": 492,
       "path": "src/presentation/effects/Particle.cpp",
       "quoted_includes": [
         {
@@ -25501,7 +25501,7 @@
           ]
         }
       ],
-      "sha256": "ce519e639f2dbb1811825c3037f66c3e554c6e3f0e5818d7c1feface64b4cd30",
+      "sha256": "c994ab31c9b5c8a239aa0039410a7ba52f90c696c4fa554c451a844ffd729c84",
       "target_membership": []
     },
     {
@@ -25729,7 +25729,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/effects",
-      "loc": 302,
+      "loc": 286,
       "path": "src/presentation/effects/sin3D.cpp",
       "quoted_includes": [
         {
@@ -25745,7 +25745,7 @@
           ]
         }
       ],
-      "sha256": "be4a2e6dfc8bb47a332dc764611ae606b0fb135903e7f8246081f78f96d3bf88",
+      "sha256": "7309112234b878a60371fdffa13c19c5e5c39aa18de65e1560bb65a2fb3c004f",
       "target_membership": []
     },
     {
@@ -25773,7 +25773,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 1322,
+      "loc": 1189,
       "path": "src/presentation/effects/sinAssaParticle.cpp",
       "quoted_includes": [
         {
@@ -25795,7 +25795,7 @@
           ]
         }
       ],
-      "sha256": "ee244af78871343677d0d21988bbf2d054df4505b9408d435846f1f9a64c8b9c",
+      "sha256": "21da1d2f541d451f20558345bd7ca9793d33ecc2f37c9ba55216418c95a93f60",
       "target_membership": []
     },
     {
@@ -25819,7 +25819,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 1181,
+      "loc": 826,
       "path": "src/presentation/effects/sinAssaSkillEffect.cpp",
       "quoted_includes": [
         {
@@ -25841,7 +25841,7 @@
           ]
         }
       ],
-      "sha256": "f03f8854f211d246cc122689e744bb94d6192053c0e577b3145af429f62253bd",
+      "sha256": "2d513dfa0f2ce68a88d9672a6795d24a9cb54cd6ea8b9d6e2ba57cac586bb01a",
       "target_membership": []
     },
     {
@@ -25862,7 +25862,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 649,
+      "loc": 622,
       "path": "src/presentation/effects/sinEffect.cpp",
       "quoted_includes": [
         {
@@ -25890,7 +25890,7 @@
           ]
         }
       ],
-      "sha256": "7cdedd2a10e84e752e3cb3b1016dc539de2fd594ef1a06b3d4a3d17ecf55cfd0",
+      "sha256": "63c463548215514754109e86754a58e54fcbceaaa4270347fa6711ca948cec1b",
       "target_membership": []
     },
     {
@@ -25911,7 +25911,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 1537,
+      "loc": 1463,
       "path": "src/presentation/effects/sinEffect2.cpp",
       "quoted_includes": [
         {
@@ -25963,7 +25963,7 @@
           ]
         }
       ],
-      "sha256": "d30c5e79a74da5432c915d8afac07b6aab39945e5762d04ec08d098e9da9cc9d",
+      "sha256": "bb4142f7a9e2c19ea0de86d613b5bcf4d28680bcba5da5d2c3f828cb073ac940",
       "target_membership": []
     },
     {
@@ -25991,7 +25991,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 1273,
+      "loc": 1179,
       "path": "src/presentation/effects/sinParticle.cpp",
       "quoted_includes": [
         {
@@ -26013,7 +26013,7 @@
           ]
         }
       ],
-      "sha256": "fbc6db4e04690400a1dcd8ece0913eed9178552419036a1444437558191024ba",
+      "sha256": "5926fc61a85473344e0e41bf4c56da68782695574174b8412c4550a475faf98e",
       "target_membership": []
     },
     {
@@ -26034,7 +26034,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 1291,
+      "loc": 1170,
       "path": "src/presentation/effects/sinPublicEffect.cpp",
       "quoted_includes": [
         {
@@ -26056,7 +26056,7 @@
           ]
         }
       ],
-      "sha256": "bc49fe57f8cfbc0a8b7cc49eb4fe4ee0fdc50ed55f5606ad5e0be83fb2f51a14",
+      "sha256": "400d255309b66cc68cc9a98f85c84e04c82591f315a6156c3597f3d6eebe0292",
       "target_membership": []
     },
     {
@@ -26077,7 +26077,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/effects",
-      "loc": 2221,
+      "loc": 1934,
       "path": "src/presentation/effects/sinSkillEffect.cpp",
       "quoted_includes": [
         {
@@ -26105,7 +26105,7 @@
           ]
         }
       ],
-      "sha256": "b1638a2ad9c6a74a8c40cfb4c6cb9a80544bcce716e01cf8b6d82eea83a79373",
+      "sha256": "b081fd52d7e3888112180c76d27d8e5869033913d769a90cb91e66a564efe46b",
       "target_membership": []
     },
     {
@@ -26187,7 +26187,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/environment",
-      "loc": 1317,
+      "loc": 1282,
       "path": "src/presentation/environment/HoSky.cpp",
       "quoted_includes": [
         {
@@ -26263,7 +26263,7 @@
           ]
         }
       ],
-      "sha256": "6485a7e113d910320fe19bf78d149e06bf619b2bef1bb642c6b60c372ea806d1",
+      "sha256": "077916207979cd9f7fb10419d3e6ce54c9153b474884bf1559159e53f1ce3b9a",
       "target_membership": []
     },
     {
@@ -26294,7 +26294,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/environment",
-      "loc": 327,
+      "loc": 310,
       "path": "src/presentation/environment/pbackground.cpp",
       "quoted_includes": [
         {
@@ -26388,7 +26388,7 @@
           ]
         }
       ],
-      "sha256": "37bd5a36ff648f1301e8d0be8cf73dba3228d8730689923ab00531ed9ccf7e95",
+      "sha256": "3a8789ad2fb535a7a60cbb21a1366bb73ea986c594f3f72a15ba64340905de3b",
       "target_membership": []
     },
     {
@@ -26612,7 +26612,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/ui",
-      "loc": 188,
+      "loc": 162,
       "path": "src/presentation/ui/ActorHud.cpp",
       "quoted_includes": [
         {
@@ -26832,7 +26832,7 @@
           ]
         }
       ],
-      "sha256": "1f0a32c25ab209bcf72f73be6e5d97630981e9d4a2c39628795e0cbed2101de1",
+      "sha256": "5d6e7ccf8a59245359c9d859941ac1406eec7abdf2e06804b98d12490c0dc7ba",
       "target_membership": []
     },
     {
@@ -26953,7 +26953,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/ui/drawing",
-      "loc": 296,
+      "loc": 275,
       "path": "src/presentation/ui/drawing/TextureDrawing.cpp",
       "quoted_includes": [
         {
@@ -27173,7 +27173,7 @@
           ]
         }
       ],
-      "sha256": "3f4b51cc7d23b8d5dc1a06d972814bd92ad325779d79e150a5623ca733a1eb86",
+      "sha256": "8239c03963da55caad64f61ecea5820adcffa0195eb99cafbfefed3f7e24ceba",
       "target_membership": []
     },
     {
@@ -27614,7 +27614,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/ui/help",
-      "loc": 2966,
+      "loc": 2745,
       "path": "src/presentation/ui/help/sinHelp.cpp",
       "quoted_includes": [
         {
@@ -27672,7 +27672,7 @@
           ]
         }
       ],
-      "sha256": "add4b96f040e4ff26ab2f16149a84535e4bccca09de933f7692c9ec958984002",
+      "sha256": "cd8630a3af2a9f8aee2c7bdf6d51a35c263427f12b3ad2945c2a184651311e16",
       "target_membership": []
     },
     {
@@ -27757,7 +27757,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/ui/help",
-      "loc": 605,
+      "loc": 294,
       "path": "src/presentation/ui/help/sinParkPcBangPet.cpp",
       "quoted_includes": [
         {
@@ -27779,7 +27779,7 @@
           ]
         }
       ],
-      "sha256": "eee5f8e80a97aaab612140949774cad177eb4c2ac0dc44cda728ba13752aac14",
+      "sha256": "c87ac65ee32cd8b1d77304c17e57b9913d7552bc4530c396b5a594c06a43f821",
       "target_membership": []
     },
     {
@@ -28056,7 +28056,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/ui/login",
-      "loc": 3005,
+      "loc": 2980,
       "path": "src/presentation/ui/login/HoLogin.cpp",
       "quoted_includes": [
         {
@@ -28144,7 +28144,7 @@
           ]
         }
       ],
-      "sha256": "f9f8ecc0f91f35475c459bb33d6d179a9b89394c65652bad9b10be1f074fa36a",
+      "sha256": "4e9507c09e43bc2c4b02edcabd9347c6bbf463a935368913ec2b817ee73f1d1f",
       "target_membership": []
     },
     {
@@ -28153,7 +28153,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/ui/login",
-      "loc": 270,
+      "loc": 264,
       "path": "src/presentation/ui/login/HoLogin.h",
       "quoted_includes": [
         {
@@ -28163,7 +28163,7 @@
           ]
         }
       ],
-      "sha256": "6794487eac578c79aaf33fbd8a14b29aba637ca1fe99d4721e74c76a91d9f18c",
+      "sha256": "73f5364fe3e55f05c1880b42469fcc58a0b3ab4a34c8e321e88d99b8d83390bd",
       "target_membership": []
     },
     {
@@ -28175,7 +28175,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/ui/login",
-      "loc": 1902,
+      "loc": 1850,
       "path": "src/presentation/ui/login/HoOpening.cpp",
       "quoted_includes": [
         {
@@ -28263,7 +28263,7 @@
           ]
         }
       ],
-      "sha256": "6fb05e55937e40dceb160935fb2448a335fc2d812682083e5d894e57bb558e0d",
+      "sha256": "e7c7a3658f874723e063cb2a19a5e794ab017685cdb7f83d0cf890598d2d392a",
       "target_membership": []
     },
     {
@@ -28297,7 +28297,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/ui/maps",
-      "loc": 1379,
+      "loc": 1364,
       "path": "src/presentation/ui/maps/FullZoomMap.cpp",
       "quoted_includes": [
         {
@@ -28409,7 +28409,7 @@
           ]
         }
       ],
-      "sha256": "f57832563d7ae0437ff25b50b532da1dcfe633d596ec8b11e28527e747f99e1e",
+      "sha256": "17b7ad9e539fb654afc2e1dafa12882781bd2d7738f72a2880d4d25b60195793",
       "target_membership": []
     },
     {
@@ -28430,7 +28430,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "presentation/ui/maps",
-      "loc": 497,
+      "loc": 477,
       "path": "src/presentation/ui/maps/Minimap.cpp",
       "quoted_includes": [
         {
@@ -28656,7 +28656,7 @@
           ]
         }
       ],
-      "sha256": "6c1fad17922f8f6e0c19f3bab6baee4ccaa04a727ca2d17aa51f297112de7039",
+      "sha256": "b66d32abfac6267b69ccaebf557202d69a0a9fdd2c8d9b04d04e483ea24fb6e3",
       "target_membership": []
     },
     {
@@ -28675,7 +28675,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/ui/party",
-      "loc": 4831,
+      "loc": 4320,
       "path": "src/presentation/ui/party/HoParty.cpp",
       "quoted_includes": [
         {
@@ -28721,7 +28721,7 @@
           ]
         }
       ],
-      "sha256": "99a21a32fa0ceaff6df1f0851bd67a34bed0cee6b43746cf1a3b2ff0fecbf303",
+      "sha256": "c8b601c956877f85977a0b6cd6b7eabadb56ff0852eecbf5841113085e1a850f",
       "target_membership": []
     },
     {
@@ -28854,7 +28854,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/ui",
-      "loc": 3146,
+      "loc": 2889,
       "path": "src/presentation/ui/sinInterFace.cpp",
       "quoted_includes": [
         {
@@ -28900,7 +28900,7 @@
           ]
         }
       ],
-      "sha256": "2acbe8f14611a1fb15454a7eb61946dad42fc88bb5c0322fddeb66c64323faa2",
+      "sha256": "34f7d4359cf57388a695af931931e8fc543d99d8fe7bcb5c22b80241ccffcc99",
       "target_membership": []
     },
     {
@@ -28925,7 +28925,7 @@
         "#endif"
       ],
       "domain_suggestion": "presentation/ui",
-      "loc": 2604,
+      "loc": 2480,
       "path": "src/presentation/ui/sinMessageBox.cpp",
       "quoted_includes": [
         {
@@ -28971,7 +28971,7 @@
           ]
         }
       ],
-      "sha256": "5c5becb5f29044e56996e3aa9b8a09d8f9a25fc75481f41d68bbb7f609132e0f",
+      "sha256": "8d78d08ee826c50ca75dee2aaa569b98cde29c3947c00dcaa87e3059a9b5a6d7",
       "target_membership": []
     },
     {
@@ -32080,7 +32080,7 @@
         "#endif"
       ],
       "domain_suggestion": "render/scene",
-      "loc": 4169,
+      "loc": 3959,
       "path": "src/render/scene/ProjectedGeometry.cpp",
       "quoted_includes": [
         {
@@ -32132,7 +32132,7 @@
           ]
         }
       ],
-      "sha256": "432924945b732632b07e1d24a2d222520a79ce870c0410499e992e8ce27aa3b3",
+      "sha256": "0f637be0a3649e1704176fc7d48f0491bac0ec670c20ace9c36f2becb1afc6ba",
       "target_membership": []
     },
     {
@@ -34741,7 +34741,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "persistence",
-      "loc": 133,
+      "loc": 126,
       "path": "src/Server/database/AccountRepository.cpp",
       "quoted_includes": [
         {
@@ -34751,7 +34751,7 @@
           ]
         }
       ],
-      "sha256": "13d17515e89e7e688ed622d7f7bf099c73a9cb903ad81392a5c41a2fdd3c8028",
+      "sha256": "c5461139cd9aca0819f5d50d0902e9cb190feba6a6a37911a3c263e6f8af28d2",
       "target_membership": []
     },
     {
@@ -34848,7 +34848,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "persistence",
-      "loc": 198,
+      "loc": 189,
       "path": "src/Server/database/GameDatabase.cpp",
       "quoted_includes": [
         {
@@ -34870,7 +34870,7 @@
           ]
         }
       ],
-      "sha256": "3b35baf7f14a2e11c9b7ce3f65f956946efa52c695b07f4fc20fb83776dc771c",
+      "sha256": "05f71eee6eab6ae4f1cf3cdb5374ea43fd32e5dd2d30333ee3ae12445efd0b6c",
       "target_membership": []
     },
     {
@@ -35075,7 +35075,7 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "persistence-review",
-      "loc": 173,
+      "loc": 139,
       "path": "src/Server/DllServer.h",
       "quoted_includes": [
         {
@@ -35085,7 +35085,7 @@
           ]
         }
       ],
-      "sha256": "a7774c98e5719bf25d4d3a0a073f066f8cea6dcda593eae814f7a25b5c58e828",
+      "sha256": "4779e05259e01d135cc19c564ad35813f25193251920d6a43e8c8596392614c1",
       "target_membership": []
     },
     {
@@ -35317,10 +35317,10 @@
       "compile_conditionals": [],
       "conditional_directives": [],
       "domain_suggestion": "legacy/Server-mixed-review",
-      "loc": 62,
+      "loc": 55,
       "path": "src/Server/HackTrap.h",
       "quoted_includes": [],
-      "sha256": "c247c9be4ff0e6f3a01ac55f246c1e69bab90d34c64ab3df112f20a40e3e92af",
+      "sha256": "b724656a6549a41b188dd180549cac0f71a7173f18654b5b9c8d4ef7076b274b",
       "target_membership": []
     },
     {
@@ -35531,7 +35531,7 @@
         "#endif"
       ],
       "domain_suggestion": "legacy/Server-mixed-review",
-      "loc": 34282,
+      "loc": 32473,
       "path": "src/Server/OnSever.cpp",
       "quoted_includes": [
         {
@@ -35889,7 +35889,7 @@
           ]
         }
       ],
-      "sha256": "c090790b3ad0ae137f644a3028781818a930096131be11576b1dbfe79bed6c5d",
+      "sha256": "9ddab25ab2c841810097327c87ffec380573d90c15bbf4a7a7427f2506881b1f",
       "target_membership": []
     },
     {
@@ -35903,7 +35903,7 @@
         "#endif"
       ],
       "domain_suggestion": "legacy/Server-mixed-review",
-      "loc": 1076,
+      "loc": 1014,
       "path": "src/Server/PartySever.cpp",
       "quoted_includes": [
         {
@@ -36039,7 +36039,7 @@
           ]
         }
       ],
-      "sha256": "b49eda7139dfa838a7ef64169dc0d17c2e48216ee3756ae6ff840a94d221ee44",
+      "sha256": "e549e5ba4721684388a7c574ad8ba9ac39536f1d5d1c96c39e00f00c1ee460d2",
       "target_membership": []
     },
     {
@@ -36328,7 +36328,7 @@
         "#endif"
       ],
       "domain_suggestion": "legacy/Server-mixed-review",
-      "loc": 6116,
+      "loc": 5945,
       "path": "src/Server/Svr_Damge.cpp",
       "quoted_includes": [
         {
@@ -36500,7 +36500,7 @@
           ]
         }
       ],
-      "sha256": "1302675c1143ed81930c87eb9705015216f0200ed35353af896be60f436ab0fe",
+      "sha256": "246962056dafa4fdcb827c08612e4fdf041723878cc7326a577931ea7fcd772e",
       "target_membership": []
     },
     {

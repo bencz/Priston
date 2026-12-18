@@ -10,26 +10,26 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | Arquivo | Linhas | Build/artefato | Maior função candidata | DX7/8 / SIMD / aloc. | Triagem |
 | --- | ---: | --- | --- | ---: | --- |
 | [src/app/ApplicationFrameState.h](../../src/app/ApplicationFrameState.h) | 22 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/app/config/fileread.cpp](../../src/app/config/fileread.cpp) | 6638 | unknown | SetServerConfig @ 1191 (1100) | 0 / 0 / 1 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/app/config/fileread.cpp](../../src/app/config/fileread.cpp) | 6510 | unknown | SetServerConfig @ 1166 (1100) | 0 / 0 / 1 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/app/config/fileread.h](../../src/app/config/fileread.h) | 199 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/app/config/GameConfig.h](../../src/app/config/GameConfig.h) | 48 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/app/config/NetType.h](../../src/app/config/NetType.h) | 26 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/app/HoLinkHeader.cpp](../../src/app/HoLinkHeader.cpp) | 566 | unknown | hoDrawTexImageFloat @ 372 (102) | 0 / 0 / 2 | manter-ate-evidencia |
+| [src/app/HoLinkHeader.cpp](../../src/app/HoLinkHeader.cpp) | 553 | unknown | hoDrawTexImageFloat @ 359 (102) | 0 / 0 / 2 | manter-ate-evidencia |
 | [src/app/HoLinkHeader.h](../../src/app/HoLinkHeader.h) | 195 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/app/playmain.cpp](../../src/app/playmain.cpp) | 5038 | unknown | DrawEachPlayer @ 4422 (511) | 0 / 0 / 5 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/app/playmain.cpp](../../src/app/playmain.cpp) | 4696 | unknown | DrawEachPlayer @ 4113 (478) | 0 / 0 / 5 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/app/playmain.h](../../src/app/playmain.h) | 301 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/app/PresentationPacing.cpp](../../src/app/PresentationPacing.cpp) | 44 | unknown | PacePresentation @ 25 (19) | 0 / 1 / 0 | manter-ate-evidencia |
 | [src/app/PresentationPacing.h](../../src/app/PresentationPacing.h) | 12 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/app/sinLinkHeader.h](../../src/app/sinLinkHeader.h) | 86 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/app/sinMain.cpp](../../src/app/sinMain.cpp) | 545 | unknown | sinProc @ 326 (191) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/app/sinMain.cpp](../../src/app/sinMain.cpp) | 534 | unknown | sinProc @ 315 (191) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/app/sinMain.h](../../src/app/sinMain.h) | 88 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/app/sinSubMain.cpp](../../src/app/sinSubMain.cpp) | 4552 | unknown | sinWingItemQuestServer @ 3617 (615) | 0 / 0 / 1 | candidato-a-extracao |
+| [src/app/sinSubMain.cpp](../../src/app/sinSubMain.cpp) | 4334 | unknown | sinWingItemQuestServer @ 3423 (591) | 0 / 0 / 1 | candidato-a-extracao |
 | [src/app/sinSubMain.h](../../src/app/sinSubMain.h) | 312 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/app/sinUtil.cpp](../../src/app/sinUtil.cpp) | 141 | unknown | haStringCenter @ 122 (20) | 0 / 0 / 3 | manter-ate-evidencia |
 | [src/app/sinUtil.h](../../src/app/sinUtil.h) | 43 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/app/timer.cpp](../../src/app/timer.cpp) | 29 | unknown | GetSkipFrame @ 20 (9) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/app/timer.h](../../src/app/timer.h) | 15 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/app/WinMain.cpp](../../src/app/WinMain.cpp) | 3298 | unknown | WndProc @ 694 (775) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/app/WinMain.cpp](../../src/app/WinMain.cpp) | 3179 | unknown | WndProc @ 689 (686) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/app/WorldPresentation.cpp](../../src/app/WorldPresentation.cpp) | 507 | unknown | smPlayD3D @ 126 (382) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/app/WorldPresentation.h](../../src/app/WorldPresentation.h) | 5 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/assets/animation/HoAnimData.cpp](../../src/assets/animation/HoAnimData.cpp) | 447 | unknown | HoAnimSequenceData::Load @ 49 (197) | 0 / 0 / 1 | manter-ate-evidencia |
@@ -40,7 +40,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/assets/models/ModelIndex.cpp](../../src/assets/models/ModelIndex.cpp) | 269 | unknown | ConvertLegacy @ 194 (34) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/assets/models/ModelIndex.h](../../src/assets/models/ModelIndex.h) | 20 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/assets/models/ModelMetadata.h](../../src/assets/models/ModelMetadata.h) | 113 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/assets/models/ModelPreload.cpp](../../src/assets/models/ModelPreload.cpp) | 413 | unknown | LoadOftenFullPattern @ 99 (76) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
+| [src/assets/models/ModelPreload.cpp](../../src/assets/models/ModelPreload.cpp) | 389 | unknown | LoadOftenFullPattern @ 99 (76) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
 | [src/assets/models/PatternCache.cpp](../../src/assets/models/PatternCache.cpp) | 504 | unknown | BuildCharacter @ 330 (85) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/assets/models/PatternCache.h](../../src/assets/models/PatternCache.h) | 61 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/assets/textures/BlockCompression.cpp](../../src/assets/textures/BlockCompression.cpp) | 273 | unknown | DecompressBlocks @ 238 (34) | 0 / 0 / 0 | manter-ate-evidencia |
@@ -91,21 +91,21 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/core/text/STRCLASS.CPP](../../src/core/text/STRCLASS.CPP) | 919 | unknown | CStrClass::Format @ 591 (196) | 0 / 0 / 1 | manter-ate-evidencia |
 | [src/core/text/STRCLASS.H](../../src/core/text/STRCLASS.H) | 161 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/ActorAnimation.cpp](../../src/game/actors/ActorAnimation.cpp) | 507 | unknown | smCHAR::SetMotionFromCode @ 301 (190) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/actors/ActorAppearance.cpp](../../src/game/actors/ActorAppearance.cpp) | 515 | unknown | ChangeModelSkin @ 199 (116) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
+| [src/game/actors/ActorAppearance.cpp](../../src/game/actors/ActorAppearance.cpp) | 482 | unknown | ChangeModelSkin @ 199 (107) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
 | [src/game/actors/ActorEquipment.cpp](../../src/game/actors/ActorEquipment.cpp) | 333 | unknown | smCHAR::SetTool @ 159 (174) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/ActorGameplayState.h](../../src/game/actors/ActorGameplayState.h) | 33 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/ActorInternalState.h](../../src/game/actors/ActorInternalState.h) | 23 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/actors/ActorLifecycle.cpp](../../src/game/actors/ActorLifecycle.cpp) | 377 | unknown | smCHAR::Init @ 62 (281) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/actors/ActorLoading.cpp](../../src/game/actors/ActorLoading.cpp) | 326 | unknown | smLoaderThreadProc @ 140 (97) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/actors/ActorLifecycle.cpp](../../src/game/actors/ActorLifecycle.cpp) | 366 | unknown | smCHAR::Init @ 62 (270) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/actors/ActorLoading.cpp](../../src/game/actors/ActorLoading.cpp) | 319 | unknown | smLoaderThreadProc @ 140 (97) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/ActorLoadingState.h](../../src/game/actors/ActorLoadingState.h) | 31 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/ActorModelCatalog.cpp](../../src/game/actors/ActorModelCatalog.cpp) | 1731 | unknown | GetJobFaceTable @ 1372 (18) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
-| [src/game/actors/ActorMovement.cpp](../../src/game/actors/ActorMovement.cpp) | 345 | unknown | smCHAR::MoveAngle2 @ 130 (183) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/actors/ActorMovement.cpp](../../src/game/actors/ActorMovement.cpp) | 334 | unknown | smCHAR::MoveAngle2 @ 130 (183) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/ActorSlots.h](../../src/game/actors/ActorSlots.h) | 196 | unknown | Mark @ 89 (17) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/AnimationItems.cpp](../../src/game/actors/AnimationItems.cpp) | 197 | unknown | WeaponIndices @ 95 (38) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/AnimationItems.h](../../src/game/actors/AnimationItems.h) | 28 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/actors/character.cpp](../../src/game/actors/character.cpp) | 3541 | unknown | smCHAR::Main @ 417 (2961) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
-| [src/game/actors/character.h](../../src/game/actors/character.h) | 864 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/actors/pets/LowLevelPetSystem.cpp](../../src/game/actors/pets/LowLevelPetSystem.cpp) | 1027 | unknown | HoLowLevelPet::OnEvent @ 139 (551) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/actors/character.cpp](../../src/game/actors/character.cpp) | 3364 | unknown | smCHAR::Main @ 417 (2784) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/game/actors/character.h](../../src/game/actors/character.h) | 847 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/actors/pets/LowLevelPetSystem.cpp](../../src/game/actors/pets/LowLevelPetSystem.cpp) | 938 | unknown | HoLowLevelPet::OnEvent @ 139 (462) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/actors/pets/LowLevelPetSystem.h](../../src/game/actors/pets/LowLevelPetSystem.h) | 176 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/pets/PCBangPetSystem.cpp](../../src/game/actors/pets/PCBangPetSystem.cpp) | 971 | unknown | HoPCBangPet::OnEvent @ 149 (462) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/actors/pets/PCBangPetSystem.h](../../src/game/actors/pets/PCBangPetSystem.h) | 199 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
@@ -115,14 +115,14 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/game/actors/progression/LevelTable.h](../../src/game/actors/progression/LevelTable.h) | 181 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/RemotePlayback.cpp](../../src/game/actors/RemotePlayback.cpp) | 49 | unknown | RemotePlaybackPace::Entries @ 28 (16) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/RemotePlayback.h](../../src/game/actors/RemotePlayback.h) | 42 | unknown | Margin @ 35 (1) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/actors/sinCharStatus.cpp](../../src/game/actors/sinCharStatus.cpp) | 1360 | unknown | cCHARSTATUS::Main @ 344 (96) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/actors/sinCharStatus.cpp](../../src/game/actors/sinCharStatus.cpp) | 1346 | unknown | cCHARSTATUS::Main @ 338 (96) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/sinCharStatus.h](../../src/game/actors/sinCharStatus.h) | 120 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/actors/sinMonster.h](../../src/game/actors/sinMonster.h) | 24 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/combat/ActorAttack.cpp](../../src/game/combat/ActorAttack.cpp) | 959 | unknown | smCHAR::PlayAttack @ 351 (553) | 0 / 0 / 0 | candidato-a-extracao |
-| [src/game/combat/ActorAttackEvents.cpp](../../src/game/combat/ActorAttackEvents.cpp) | 1169 | unknown | smCHAR::EventAttack @ 49 (1120) | 0 / 0 / 0 | candidato-a-extracao |
-| [src/game/combat/ActorAttackMessages.cpp](../../src/game/combat/ActorAttackMessages.cpp) | 648 | unknown | smCHAR::SendTransAttack @ 85 (518) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/combat/ActorAttack.cpp](../../src/game/combat/ActorAttack.cpp) | 912 | unknown | smCHAR::PlayAttack @ 333 (524) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/combat/ActorAttackEvents.cpp](../../src/game/combat/ActorAttackEvents.cpp) | 1163 | unknown | smCHAR::EventAttack @ 49 (1114) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/combat/ActorAttackMessages.cpp](../../src/game/combat/ActorAttackMessages.cpp) | 637 | unknown | smCHAR::SendTransAttack @ 85 (507) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/combat/CombatRules.h](../../src/game/combat/CombatRules.h) | 53 | unknown | WeaponCanCritical @ 17 (5) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/combat/Damage.cpp](../../src/game/combat/Damage.cpp) | 1159 | unknown | dm_SendTransDamage @ 233 (147) | 0 / 0 / 1 | manter-ate-evidencia |
+| [src/game/combat/Damage.cpp](../../src/game/combat/Damage.cpp) | 1038 | unknown | dm_SendTransDamage @ 183 (147) | 0 / 0 / 1 | manter-ate-evidencia |
 | [src/game/combat/damage.h](../../src/game/combat/damage.h) | 54 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/economy/Fees.h](../../src/game/economy/Fees.h) | 90 | unknown | ForceOrbFee @ 42 (10) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/items/catalog/Accessories.cpp](../../src/game/items/catalog/Accessories.cpp) | 302 | unknown | Accessories @ 298 (4) | 0 / 0 / 0 | manter-ate-evidencia |
@@ -144,7 +144,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/game/items/catalog/SpecialItems.h](../../src/game/items/catalog/SpecialItems.h) | 8 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/items/catalog/Weapons.cpp](../../src/game/items/catalog/Weapons.cpp) | 495 | unknown | Weapons @ 491 (4) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/items/catalog/Weapons.h](../../src/game/items/catalog/Weapons.h) | 8 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/items/HaPremiumItem.cpp](../../src/game/items/HaPremiumItem.cpp) | 1877 | unknown | cHaPremiumItem::UsePremiumItem @ 665 (679) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/items/HaPremiumItem.cpp](../../src/game/items/HaPremiumItem.cpp) | 1863 | unknown | cHaPremiumItem::UsePremiumItem @ 651 (679) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/items/HaPremiumItem.h](../../src/game/items/HaPremiumItem.h) | 165 | unknown | SetThirdEyesTime @ 135 (1) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/items/ItemConstants.h](../../src/game/items/ItemConstants.h) | 392 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/items/ItemController.h](../../src/game/items/ItemController.h) | 91 | unknown | SetTooltipDisplay @ 32 (1) | 0 / 0 / 0 | manter-ate-evidencia |
@@ -155,17 +155,17 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/game/items/ItemTypes.h](../../src/game/items/ItemTypes.h) | 247 | unknown | ClearItemImages @ 216 (5) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/items/sinCraftItem_Client.h](../../src/game/items/sinCraftItem_Client.h) | 27 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/items/sinCraftItem_Server.h](../../src/game/items/sinCraftItem_Server.h) | 27 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/items/sinInvenTory.cpp](../../src/game/items/sinInvenTory.cpp) | 10918 | unknown | cINVENTORY::SetItemToChar @ 5247 (1338) | 0 / 0 / 1 | candidato-a-extracao + análise dirigida (JSON) |
-| [src/game/items/sinInvenTory.h](../../src/game/items/sinInvenTory.h) | 605 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/items/sinItem.cpp](../../src/game/items/sinItem.cpp) | 356 | unknown | cITEM::Init @ 67 (80) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
+| [src/game/items/sinInvenTory.cpp](../../src/game/items/sinInvenTory.cpp) | 10506 | unknown | cINVENTORY::RButtonDown @ 1309 (1314) | 0 / 0 / 1 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/game/items/sinInvenTory.h](../../src/game/items/sinInvenTory.h) | 594 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/items/sinItem.cpp](../../src/game/items/sinItem.cpp) | 309 | unknown | cITEM::Init @ 67 (80) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
 | [src/game/items/sinItem.h](../../src/game/items/sinItem.h) | 55 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/items/sinMakeItem.h](../../src/game/items/sinMakeItem.h) | 10 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/items/sinShop.cpp](../../src/game/items/sinShop.cpp) | 2644 | unknown | cSHOP::Draw @ 415 (386) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/items/sinShop.cpp](../../src/game/items/sinShop.cpp) | 2540 | unknown | cSHOP::Draw @ 415 (350) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/items/sinShop.h](../../src/game/items/sinShop.h) | 313 | unknown | HasPendingPotionSale @ 198 (1) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/items/tooltip/ItemTooltip.cpp](../../src/game/items/tooltip/ItemTooltip.cpp) | 1613 | unknown | cITEM::ShowItemInfo @ 8 (1578) | 0 / 0 / 0 | candidato-a-extracao |
-| [src/game/items/tooltip/ItemTooltipRender.cpp](../../src/game/items/tooltip/ItemTooltipRender.cpp) | 404 | unknown | cITEM::DrawItemText @ 163 (240) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/items/tooltip/ItemTooltip.cpp](../../src/game/items/tooltip/ItemTooltip.cpp) | 1545 | unknown | cITEM::ShowItemInfo @ 8 (1510) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/items/tooltip/ItemTooltipRender.cpp](../../src/game/items/tooltip/ItemTooltipRender.cpp) | 390 | unknown | cITEM::DrawItemText @ 163 (226) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/items/tooltip/ItemTooltipSpecial.cpp](../../src/game/items/tooltip/ItemTooltipSpecial.cpp) | 478 | unknown | cITEM::ShowItemInfo2 @ 6 (471) | 0 / 0 / 0 | candidato-a-extracao |
-| [src/game/items/WorldItem.cpp](../../src/game/items/WorldItem.cpp) | 243 | unknown | scITEM::Draw @ 162 (82) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/items/WorldItem.cpp](../../src/game/items/WorldItem.cpp) | 230 | unknown | scITEM::Draw @ 149 (82) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/quests/ChangeJob3Quest.h](../../src/game/quests/ChangeJob3Quest.h) | 75 | unknown | Weapon @ 33 (17) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/quests/ChangeJob5Quest.cpp](../../src/game/quests/ChangeJob5Quest.cpp) | 72 | unknown | Restore @ 54 (18) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/quests/ChangeJob5Quest.h](../../src/game/quests/ChangeJob5Quest.h) | 122 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
@@ -178,16 +178,16 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/game/quests/FuryOfPhantomQuest.h](../../src/game/quests/FuryOfPhantomQuest.h) | 20 | unknown | Weapon @ 12 (8) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/quests/HaQuest.cpp](../../src/game/quests/HaQuest.cpp) | 809 | unknown | cHaQuest::HaCheckQuestElementary @ 110 (88) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/quests/HaQuest.h](../../src/game/quests/HaQuest.h) | 121 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/quests/HaQuestBoard.h](../../src/game/quests/HaQuestBoard.h) | 404 | unknown | SetQuestBoard @ 8 (395) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/quests/HaQuestBoard.h](../../src/game/quests/HaQuestBoard.h) | 360 | unknown | SetQuestBoard @ 8 (351) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/quests/sinHaQuest.cpp](../../src/game/quests/sinHaQuest.cpp) | 9 | unknown | sinHaQuest::sinHaQuest @ 3 (3) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/quests/sinHaQuest.h](../../src/game/quests/sinHaQuest.h) | 8 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/quests/sinQuest.cpp](../../src/game/quests/sinQuest.cpp) | 1900 | unknown | CheckChangeJob3QuestItem @ 720 (332) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/quests/sinQuest.h](../../src/game/quests/sinQuest.h) | 302 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/quests/sinQuest.cpp](../../src/game/quests/sinQuest.cpp) | 1866 | unknown | CheckChangeJob3QuestItem @ 720 (332) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/quests/sinQuest.h](../../src/game/quests/sinQuest.h) | 290 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/AnimationSkillCatalog.cpp](../../src/game/skills/AnimationSkillCatalog.cpp) | 370 | unknown | IsImportedCatalog @ 312 (26) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/AnimationSkillCatalog.h](../../src/game/skills/AnimationSkillCatalog.h) | 14 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/CompanionSkills.cpp](../../src/game/skills/CompanionSkills.cpp) | 169 | unknown | FindNearMonster @ 25 (47) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/CompanionSkills.h](../../src/game/skills/CompanionSkills.h) | 76 | unknown | AdvanceReturn @ 42 (15) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/skills/monsters/MonsterSkillExecution.cpp](../../src/game/skills/monsters/MonsterSkillExecution.cpp) | 1130 | unknown | smCHAR::EventSkill_Monster @ 231 (899) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/skills/monsters/MonsterSkillExecution.cpp](../../src/game/skills/monsters/MonsterSkillExecution.cpp) | 1125 | unknown | smCHAR::EventSkill_Monster @ 231 (894) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/skills/morion/atalanta/AtalantaSkills.cpp](../../src/game/skills/morion/atalanta/AtalantaSkills.cpp) | 149 | unknown | F_T_Of_Valhalla @ 66 (13) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/morion/atalanta/AtalantaSkills.h](../../src/game/skills/morion/atalanta/AtalantaSkills.h) | 22 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/morion/knight/KnightSkills.cpp](../../src/game/skills/morion/knight/KnightSkills.cpp) | 148 | unknown | F_Holy_Valor @ 33 (9) | 0 / 0 / 0 | manter-ate-evidencia |
@@ -199,89 +199,89 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/game/skills/morion/priestess/PriestessSkills.h](../../src/game/skills/morion/priestess/PriestessSkills.h) | 22 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/morion/shaman/ShamanSkills.cpp](../../src/game/skills/morion/shaman/ShamanSkills.cpp) | 466 | unknown | EventShamanSkill @ 348 (76) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/morion/shaman/ShamanSkills.h](../../src/game/skills/morion/shaman/ShamanSkills.h) | 42 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/skills/shared/ActorSkillActivation.cpp](../../src/game/skills/shared/ActorSkillActivation.cpp) | 719 | unknown | smCHAR::BeginSkill @ 80 (600) | 0 / 0 / 0 | candidato-a-extracao |
-| [src/game/skills/shared/ActorSkillEvents.cpp](../../src/game/skills/shared/ActorSkillEvents.cpp) | 1811 | unknown | smCHAR::EventSkill @ 48 (1763) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/skills/shared/ActorSkillActivation.cpp](../../src/game/skills/shared/ActorSkillActivation.cpp) | 702 | unknown | smCHAR::BeginSkill @ 80 (583) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/skills/shared/ActorSkillEvents.cpp](../../src/game/skills/shared/ActorSkillEvents.cpp) | 1729 | unknown | smCHAR::EventSkill @ 48 (1681) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/skills/shared/ClassSkillTable.h](../../src/game/skills/shared/ClassSkillTable.h) | 34 | unknown | FindByCode @ 20 (6) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/skills/shared/ContinuousSkills.cpp](../../src/game/skills/shared/ContinuousSkills.cpp) | 375 | unknown | sinCheckSkillUseOk @ 142 (100) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/skills/shared/SkillUseState.cpp](../../src/game/skills/shared/SkillUseState.cpp) | 315 | unknown | CheckContinueSkill @ 121 (151) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/skills/shared/ContinuousSkills.cpp](../../src/game/skills/shared/ContinuousSkills.cpp) | 333 | unknown | sinCheckSkillUseOk @ 142 (100) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/skills/shared/SkillUseState.cpp](../../src/game/skills/shared/SkillUseState.cpp) | 293 | unknown | CheckContinueSkill @ 121 (129) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/shared/SkillUseState.h](../../src/game/skills/shared/SkillUseState.h) | 9 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/shared/TierFiveSkills.cpp](../../src/game/skills/shared/TierFiveSkills.cpp) | 844 | unknown | EventTierFiveSkill @ 489 (315) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/shared/TierFiveSkills.h](../../src/game/skills/shared/TierFiveSkills.h) | 20 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/skills/sinSkill.cpp](../../src/game/skills/sinSkill.cpp) | 5688 | unknown | cSKILL::ShowSkillInfo @ 2083 (2343) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/game/skills/sinSkill.cpp](../../src/game/skills/sinSkill.cpp) | 5358 | unknown | cSKILL::ShowSkillInfo @ 1999 (2177) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/game/skills/sinSkill.h](../../src/game/skills/sinSkill.h) | 408 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/sinSkill_Info.h](../../src/game/skills/sinSkill_Info.h) | 6 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/sinTable.h](../../src/game/skills/sinTable.h) | 48 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/SkillCodes.h](../../src/game/skills/SkillCodes.h) | 547 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/SkillPlays.h](../../src/game/skills/SkillPlays.h) | 216 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/SkillSlots.h](../../src/game/skills/SkillSlots.h) | 35 | unknown | IsEliteSkillSlot @ 20 (4) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/skills/SkillSub.cpp](../../src/game/skills/SkillSub.cpp) | 3593 | unknown | PlaySkillAttack @ 1303 (1971) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/game/skills/SkillSub.cpp](../../src/game/skills/SkillSub.cpp) | 3413 | unknown | PlaySkillAttack @ 1238 (1856) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/game/skills/SkillSub.h](../../src/game/skills/SkillSub.h) | 19 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/SkillTable.h](../../src/game/skills/SkillTable.h) | 1388 | unknown | SkillRowIndex @ 1344 (6) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/SpellDamage.h](../../src/game/skills/SpellDamage.h) | 10 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/skills/tempskron/archer/ArcherSkills.cpp](../../src/game/skills/tempskron/archer/ArcherSkills.cpp) | 421 | unknown | F_Scout_Hawk @ 6 (57) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/skills/tempskron/archer/ArcherSkills.cpp](../../src/game/skills/tempskron/archer/ArcherSkills.cpp) | 385 | unknown | F_Scout_Hawk @ 6 (51) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/tempskron/archer/ArcherSkills.h](../../src/game/skills/tempskron/archer/ArcherSkills.h) | 22 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/tempskron/assassin/AssassinSkills.cpp](../../src/game/skills/tempskron/assassin/AssassinSkills.cpp) | 396 | unknown | EventAssassinSkill @ 292 (74) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/tempskron/assassin/AssassinSkills.h](../../src/game/skills/tempskron/assassin/AssassinSkills.h) | 45 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/skills/tempskron/fighter/FighterSkills.cpp](../../src/game/skills/tempskron/fighter/FighterSkills.cpp) | 449 | unknown | F_Raving @ 22 (60) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/skills/tempskron/fighter/FighterSkills.cpp](../../src/game/skills/tempskron/fighter/FighterSkills.cpp) | 413 | unknown | F_Raving @ 22 (54) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/tempskron/fighter/FighterSkills.h](../../src/game/skills/tempskron/fighter/FighterSkills.h) | 25 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/tempskron/martialartist/MartialArtistSkills.cpp](../../src/game/skills/tempskron/martialartist/MartialArtistSkills.cpp) | 477 | unknown | EventMartialArtistSkill @ 371 (70) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/tempskron/martialartist/MartialArtistSkills.h](../../src/game/skills/tempskron/martialartist/MartialArtistSkills.h) | 43 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/skills/tempskron/mechanician/MechanicianSkills.cpp](../../src/game/skills/tempskron/mechanician/MechanicianSkills.cpp) | 526 | unknown | F_Physical_Absorption @ 123 (64) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/skills/tempskron/mechanician/MechanicianSkills.cpp](../../src/game/skills/tempskron/mechanician/MechanicianSkills.cpp) | 484 | unknown | F_Physical_Absorption @ 111 (58) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/tempskron/mechanician/MechanicianSkills.h](../../src/game/skills/tempskron/mechanician/MechanicianSkills.h) | 22 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/skills/tempskron/pikeman/PikemanSkills.cpp](../../src/game/skills/tempskron/pikeman/PikemanSkills.cpp) | 423 | unknown | F_Jumping_Crash @ 119 (55) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/skills/tempskron/pikeman/PikemanSkills.cpp](../../src/game/skills/tempskron/pikeman/PikemanSkills.cpp) | 387 | unknown | F_Jumping_Crash @ 107 (49) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/tempskron/pikeman/PikemanSkills.h](../../src/game/skills/tempskron/pikeman/PikemanSkills.h) | 22 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/skills/tempskron/TempskronSkills.h](../../src/game/skills/tempskron/TempskronSkills.h) | 38 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/ActorClan.cpp](../../src/game/social/clan/ActorClan.cpp) | 76 | unknown | UpdateCastleMasterClan @ 48 (17) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/BMPsmooth.cpp](../../src/game/social/clan/BMPsmooth.cpp) | 194 | unknown | bmpSAVE @ 93 (102) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/social/clan/BMPsmooth.cpp](../../src/game/social/clan/BMPsmooth.cpp) | 184 | unknown | bmpSAVE @ 93 (92) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/BMPsmooth.h](../../src/game/social/clan/BMPsmooth.h) | 9 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/cE_chatlist.cpp](../../src/game/social/clan/cE_chatlist.cpp) | 1878 | unknown | CLANEntity_chatting::Main @ 337 (517) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/social/clan/cE_chatlist.cpp](../../src/game/social/clan/cE_chatlist.cpp) | 1740 | unknown | CLANEntity_chatting::Main @ 337 (491) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/social/clan/cE_chatlist.h](../../src/game/social/clan/cE_chatlist.h) | 177 | unknown | SetBoxDraw @ 110 (1) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/cE_chip.cpp](../../src/game/social/clan/cE_chip.cpp) | 6351 | unknown | CLANEntity_chip::Main @ 62 (3471) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/game/social/clan/cE_chip.cpp](../../src/game/social/clan/cE_chip.cpp) | 6246 | unknown | CLANEntity_chip::Main @ 62 (3447) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/game/social/clan/cE_chip.h](../../src/game/social/clan/cE_chip.h) | 74 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/cE_CJoin.cpp](../../src/game/social/clan/cE_CJoin.cpp) | 849 | unknown | CLANEntity_JOIN::Main @ 50 (486) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/social/clan/cE_CJoin.cpp](../../src/game/social/clan/cE_CJoin.cpp) | 829 | unknown | CLANEntity_JOIN::Main @ 50 (486) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/social/clan/cE_CJoin.h](../../src/game/social/clan/cE_CJoin.h) | 52 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/cE_Cmake.cpp](../../src/game/social/clan/cE_Cmake.cpp) | 1728 | unknown | CLANEntity_make::Main @ 59 (994) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/social/clan/cE_Cmake.cpp](../../src/game/social/clan/cE_Cmake.cpp) | 1661 | unknown | CLANEntity_make::Main @ 59 (947) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/social/clan/cE_Cmake.h](../../src/game/social/clan/cE_Cmake.h) | 43 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/cE_CViewClanInfo.cpp](../../src/game/social/clan/cE_CViewClanInfo.cpp) | 1136 | unknown | CViewClanInfo::SearchClan @ 378 (192) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/social/clan/cE_CViewClanInfo.cpp](../../src/game/social/clan/cE_CViewClanInfo.cpp) | 852 | unknown | CViewClanInfo::Search_Memory @ 171 (114) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/cE_CViewClanInfo.h](../../src/game/social/clan/cE_CViewClanInfo.h) | 121 | unknown | GetFlag @ 59 (1) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/cE_deletecha.cpp](../../src/game/social/clan/cE_deletecha.cpp) | 700 | unknown | CLANEntity_deletecha::Main @ 57 (451) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/social/clan/cE_deletecha.h](../../src/game/social/clan/cE_deletecha.h) | 65 | unknown | GetHowDeleteChaFlag @ 39 (1) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/cE_isclanmember.cpp](../../src/game/social/clan/cE_isclanmember.cpp) | 318 | unknown | CLANEntity_IsClanMember::Main @ 55 (241) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/cE_isclanmember.h](../../src/game/social/clan/cE_isclanmember.h) | 41 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/cE_Notice.cpp](../../src/game/social/clan/cE_Notice.cpp) | 664 | unknown | CLANEntity_Notice::Main @ 52 (207) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/social/clan/cE_Notice.cpp](../../src/game/social/clan/cE_Notice.cpp) | 494 | unknown | CLANEntity_Notice::Main @ 52 (202) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/cE_Notice.h](../../src/game/social/clan/cE_Notice.h) | 63 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/cE_nouser.cpp](../../src/game/social/clan/cE_nouser.cpp) | 386 | unknown | CLANEntity_nouser::menuInit @ 67 (315) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/social/clan/cE_nouser.cpp](../../src/game/social/clan/cE_nouser.cpp) | 358 | unknown | CLANEntity_nouser::menuInit @ 67 (287) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/cE_nouser.h](../../src/game/social/clan/cE_nouser.h) | 40 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/cE_report.cpp](../../src/game/social/clan/cE_report.cpp) | 161 | unknown | CLANEntity_report::Main @ 46 (48) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/cE_report.h](../../src/game/social/clan/cE_report.h) | 52 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/cE_Updatecldata.cpp](../../src/game/social/clan/cE_Updatecldata.cpp) | 66 | unknown | g_UpdateCldata_Close @ 49 (10) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/cE_Updatecldata.h](../../src/game/social/clan/cE_Updatecldata.h) | 21 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/cE_user.cpp](../../src/game/social/clan/cE_user.cpp) | 2810 | unknown | CLANEntity_user::Main @ 57 (1616) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/game/social/clan/cE_user.cpp](../../src/game/social/clan/cE_user.cpp) | 2716 | unknown | CLANEntity_user::Main @ 57 (1536) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/game/social/clan/cE_user.h](../../src/game/social/clan/cE_user.h) | 55 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/clan_Enti.cpp](../../src/game/social/clan/clan_Enti.cpp) | 3089 | unknown | CLANEntity::Main @ 129 (1077) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/game/social/clan/clan_Enti.cpp](../../src/game/social/clan/clan_Enti.cpp) | 2805 | unknown | CLANEntity::Main @ 129 (995) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/game/social/clan/clan_Enti.h](../../src/game/social/clan/clan_Enti.h) | 180 | unknown | setParent @ 27 (1) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/GuideHelp.cpp](../../src/game/social/clan/GuideHelp.cpp) | 2071 | unknown | CGuideHelp::Main @ 151 (427) | 0 / 0 / 2 | candidato-a-extracao |
+| [src/game/social/clan/GuideHelp.cpp](../../src/game/social/clan/GuideHelp.cpp) | 1831 | unknown | CGuideHelp::Main @ 151 (366) | 0 / 0 / 2 | manter-ate-evidencia |
 | [src/game/social/clan/GuideHelp.h](../../src/game/social/clan/GuideHelp.h) | 138 | unknown | GetHelpN @ 72 (1) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/Help.cpp](../../src/game/social/clan/Help.cpp) | 1391 | unknown | CHelp::dsDrawTexImageFloat @ 973 (193) | 0 / 0 / 2 | manter-ate-evidencia |
+| [src/game/social/clan/Help.cpp](../../src/game/social/clan/Help.cpp) | 1163 | unknown | CHelp::CheckLevel @ 573 (158) | 0 / 0 / 2 | manter-ate-evidencia |
 | [src/game/social/clan/Help.h](../../src/game/social/clan/Help.h) | 102 | unknown | GetHelpN @ 43 (1) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/services/auth.cpp](../../src/game/social/clan/services/auth.cpp) | 4528 | unknown | WebDB_Thread::AUTH_proc_Updatcldata_Result @ 2872 (96) | 0 / 0 / 1 | candidato-a-extracao |
+| [src/game/social/clan/services/auth.cpp](../../src/game/social/clan/services/auth.cpp) | 4426 | unknown | WebDB_Thread::AUTH_proc_Updatcldata_Result @ 2850 (96) | 0 / 0 / 1 | candidato-a-extracao |
 | [src/game/social/clan/services/auth.h](../../src/game/social/clan/services/auth.h) | 368 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/services/isaocheck.cpp](../../src/game/social/clan/services/isaocheck.cpp) | 3791 | unknown | ISAOCHECK::read_ClanImage @ 3158 (119) | 0 / 0 / 4 | candidato-a-extracao |
+| [src/game/social/clan/services/isaocheck.cpp](../../src/game/social/clan/services/isaocheck.cpp) | 3216 | unknown | ISAOCHECK::read_ClanImage @ 2619 (110) | 0 / 0 / 4 | candidato-a-extracao |
 | [src/game/social/clan/services/isaocheck.h](../../src/game/social/clan/services/isaocheck.h) | 196 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/tjclan.cpp](../../src/game/social/clan/tjclan.cpp) | 3182 | unknown | CLAN_MENU::Draw @ 1576 (412) | 0 / 0 / 1 | candidato-a-extracao |
-| [src/game/social/clan/tjclan.h](../../src/game/social/clan/tjclan.h) | 1268 | unknown | setReturnValue @ 419 (3) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/tjclanDEF.h](../../src/game/social/clan/tjclanDEF.h) | 19 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/clan/tjScroll.cpp](../../src/game/social/clan/tjScroll.cpp) | 155 | unknown | TJBscrollWheel @ 23 (20) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/social/clan/tjclan.cpp](../../src/game/social/clan/tjclan.cpp) | 2761 | unknown | CLAN_MENU::Draw @ 1374 (403) | 0 / 0 / 1 | candidato-a-extracao |
+| [src/game/social/clan/tjclan.h](../../src/game/social/clan/tjclan.h) | 1230 | unknown | setReturnValue @ 419 (3) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/social/clan/tjclanDEF.h](../../src/game/social/clan/tjclanDEF.h) | 14 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/social/clan/tjScroll.cpp](../../src/game/social/clan/tjScroll.cpp) | 140 | unknown | TJBscrollWheel @ 23 (20) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/social/clan/tjScroll.h](../../src/game/social/clan/tjScroll.h) | 44 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/social/trade/sinTrade.cpp](../../src/game/social/trade/sinTrade.cpp) | 8676 | unknown | cTRADE::LButtonDown @ 1236 (887) | 0 / 0 / 3 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/game/social/trade/sinTrade.cpp](../../src/game/social/trade/sinTrade.cpp) | 8381 | unknown | cTRADE::LButtonDown @ 1199 (883) | 0 / 0 / 3 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/game/social/trade/sinTrade.h](../../src/game/social/trade/sinTrade.h) | 624 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/world/action/ActionGame.cpp](../../src/game/world/action/ActionGame.cpp) | 436 | unknown | ActionGameMain @ 59 (236) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/world/action/ActionGame.cpp](../../src/game/world/action/ActionGame.cpp) | 424 | unknown | ActionGameMain @ 59 (224) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/world/action/ActionGame.h](../../src/game/world/action/ActionGame.h) | 6 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/world/events/sinEvent.cpp](../../src/game/world/events/sinEvent.cpp) | 71 | unknown | sinSendEventItem @ 30 (41) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/world/events/sinEvent.h](../../src/game/world/events/sinEvent.h) | 23 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/world/events/sinSOD2.cpp](../../src/game/world/events/sinSOD2.cpp) | 2560 | unknown | cHASIEGE::DrawText @ 2205 (309) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/game/world/events/sinSOD2.cpp](../../src/game/world/events/sinSOD2.cpp) | 2511 | unknown | cHASIEGE::DrawText @ 2156 (309) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/game/world/events/sinSOD2.h](../../src/game/world/events/sinSOD2.h) | 301 | unknown | cSINSIEGE @ 60 (1) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/world/field.cpp](../../src/game/world/field.cpp) | 1100 | unknown | InitField @ 555 (135) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/world/field.cpp](../../src/game/world/field.cpp) | 1080 | unknown | InitField @ 535 (135) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/world/field.h](../../src/game/world/field.h) | 266 | unknown | IsSnowSky @ 86 (5) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/world/FieldLevelTable.h](../../src/game/world/FieldLevelTable.h) | 55 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/world/fields/AncientW.cpp](../../src/game/world/fields/AncientW.cpp) | 33 | unknown | ConfigureAncientW @ 5 (28) | 0 / 0 / 0 | manter-definicao-de-field |
@@ -369,7 +369,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/game/world/fields/Pilai.h](../../src/game/world/fields/Pilai.h) | 5 | unknown | — | 0 / 0 / 0 | manter-definicao-de-field |
 | [src/game/world/fields/QuestIV.cpp](../../src/game/world/fields/QuestIV.cpp) | 21 | unknown | ConfigureQuestIV @ 5 (16) | 0 / 0 / 0 | manter-definicao-de-field |
 | [src/game/world/fields/QuestIV.h](../../src/game/world/fields/QuestIV.h) | 5 | unknown | — | 0 / 0 / 0 | manter-definicao-de-field |
-| [src/game/world/fields/Ricarten.cpp](../../src/game/world/fields/Ricarten.cpp) | 53 | unknown | ConfigureRicarten @ 5 (48) | 0 / 0 / 0 | manter-definicao-de-field |
+| [src/game/world/fields/Ricarten.cpp](../../src/game/world/fields/Ricarten.cpp) | 47 | unknown | ConfigureRicarten @ 5 (42) | 0 / 0 / 0 | manter-definicao-de-field |
 | [src/game/world/fields/Ricarten.h](../../src/game/world/fields/Ricarten.h) | 5 | unknown | — | 0 / 0 / 0 | manter-definicao-de-field |
 | [src/game/world/fields/Ruin1.cpp](../../src/game/world/fields/Ruin1.cpp) | 27 | unknown | ConfigureRuin1 @ 5 (22) | 0 / 0 / 0 | manter-definicao-de-field |
 | [src/game/world/fields/Ruin1.h](../../src/game/world/fields/Ruin1.h) | 5 | unknown | — | 0 / 0 / 0 | manter-definicao-de-field |
@@ -394,9 +394,9 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/game/world/fields/TempskronCave.cpp](../../src/game/world/fields/TempskronCave.cpp) | 46 | unknown | ConfigureTempskronCave @ 5 (41) | 0 / 0 / 0 | manter-definicao-de-field |
 | [src/game/world/fields/TempskronCave.h](../../src/game/world/fields/TempskronCave.h) | 5 | unknown | — | 0 / 0 / 0 | manter-definicao-de-field |
 | [src/game/world/GameTime.h](../../src/game/world/GameTime.h) | 53 | unknown | TimeOfDayMinutes @ 22 (6) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/world/playsub.cpp](../../src/game/world/playsub.cpp) | 3789 | unknown | GetItemAbsorb @ 1612 (388) | 0 / 0 / 1 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/game/world/playsub.cpp](../../src/game/world/playsub.cpp) | 3552 | unknown | GetItemAbsorb @ 1434 (348) | 0 / 0 / 1 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/game/world/playsub.h](../../src/game/world/playsub.h) | 318 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/game/world/sinWarpGate.cpp](../../src/game/world/sinWarpGate.cpp) | 421 | unknown | cSINWARPGATE::LButtonDown @ 212 (87) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/game/world/sinWarpGate.cpp](../../src/game/world/sinWarpGate.cpp) | 402 | unknown | cSINWARPGATE::LButtonDown @ 204 (87) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/world/sinWarpGate.h](../../src/game/world/sinWarpGate.h) | 84 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/world/Stage.cpp](../../src/game/world/Stage.cpp) | 1032 | unknown | Stage::CheckNextMove @ 458 (146) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/game/world/Stage.h](../../src/game/world/Stage.h) | 106 | unknown | Ready @ 32 (1) | 0 / 0 / 0 | manter-ate-evidencia |
@@ -415,23 +415,23 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/Language/English/e_TextMessage.h](../../src/Language/English/e_TextMessage.h) | 101 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Language/English/e_TimeLimit.h](../../src/Language/English/e_TimeLimit.h) | 7 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Language/language.h](../../src/Language/language.h) | 12 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/network/dispatch/ActorPlayReceive.cpp](../../src/network/dispatch/ActorPlayReceive.cpp) | 776 | unknown | smCHAR::RecvPlayData2 @ 50 (448) | 0 / 0 / 0 | candidato-a-extracao |
-| [src/network/dispatch/netplay.cpp](../../src/network/dispatch/netplay.cpp) | 11753 | unknown | ThrowItemToServer @ 5937 (507) | 0 / 0 / 3 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/network/dispatch/ActorPlayReceive.cpp](../../src/network/dispatch/ActorPlayReceive.cpp) | 625 | unknown | smCHAR::RecvPlayData2 @ 50 (383) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/network/dispatch/netplay.cpp](../../src/network/dispatch/netplay.cpp) | 11275 | unknown | ThrowItemToServer @ 5635 (507) | 0 / 0 / 3 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/network/dispatch/netplay.h](../../src/network/dispatch/netplay.h) | 482 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/network/protocol/ActorInfoMessages.cpp](../../src/network/protocol/ActorInfoMessages.cpp) | 377 | unknown | smCHAR::FormSetPlayerInfo @ 51 (245) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/network/protocol/ActorPlayBuffers.cpp](../../src/network/protocol/ActorPlayBuffers.cpp) | 358 | unknown | smCHAR::MakePlayBuffFromRecvData @ 197 (131) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/network/protocol/ActorPlaySend.cpp](../../src/network/protocol/ActorPlaySend.cpp) | 844 | unknown | smCHAR::MakeTransPlayData @ 208 (507) | 0 / 0 / 0 | candidato-a-extracao |
-| [src/network/protocol/smPacket.h](../../src/network/protocol/smPacket.h) | 2666 | unknown | GetAddExpProtectCode @ 2147 (5) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/network/protocol/ActorPlayBuffers.cpp](../../src/network/protocol/ActorPlayBuffers.cpp) | 353 | unknown | smCHAR::MakePlayBuffFromRecvData @ 197 (126) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/network/protocol/ActorPlaySend.cpp](../../src/network/protocol/ActorPlaySend.cpp) | 780 | unknown | smCHAR::MakeTransPlayData @ 208 (495) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/network/protocol/smPacket.h](../../src/network/protocol/smPacket.h) | 2640 | unknown | GetAddExpProtectCode @ 2121 (5) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/network/protocol/TranscodeNames.cpp](../../src/network/protocol/TranscodeNames.cpp) | 768 | unknown | GetTranscodeNameByOpcode @ 496 (273) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/network/protocol/TranscodeNames.h](../../src/network/protocol/TranscodeNames.h) | 5 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/network/transport/AreaServer.cpp](../../src/network/transport/AreaServer.cpp) | 345 | unknown | AreaServer_ControlThread @ 80 (234) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/network/transport/AreaServer.cpp](../../src/network/transport/AreaServer.cpp) | 332 | unknown | AreaServer_ControlThread @ 80 (234) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/network/transport/AreaServer.h](../../src/network/transport/AreaServer.h) | 11 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/network/transport/smwsock.cpp](../../src/network/transport/smwsock.cpp) | 3126 | unknown | smTransRecvThreadProc @ 411 (290) | 0 / 0 / 2 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/network/transport/smwsock.cpp](../../src/network/transport/smwsock.cpp) | 2847 | unknown | smTransRecvThreadProc @ 411 (255) | 0 / 0 / 2 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/network/transport/smwsock.h](../../src/network/transport/smwsock.h) | 306 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
-| [src/Park/HoMessageBox.cpp](../../src/Park/HoMessageBox.cpp) | 2877 | unknown | HoMessage::DrawCharacterMessage @ 1339 (199) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/Park/HoMessageBox.cpp](../../src/Park/HoMessageBox.cpp) | 2857 | unknown | HoMessage::DrawCharacterMessage @ 1319 (199) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/Park/HoMessageBox.h](../../src/Park/HoMessageBox.h) | 180 | unknown | SetMessageFrameSelect @ 90 (4) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/persistence/characters/PotionRecordDecode.cpp](../../src/persistence/characters/PotionRecordDecode.cpp) | 131 | unknown | DecodeCompress_ItemPotion @ 58 (74) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
-| [src/persistence/characters/record.cpp](../../src/persistence/characters/record.cpp) | 5827 | unknown | rsRECORD_DBASE::ResotrRecordData @ 1356 (884) | 0 / 0 / 3 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/persistence/characters/record.cpp](../../src/persistence/characters/record.cpp) | 5101 | unknown | rsRECORD_DBASE::ResotrRecordData @ 1211 (688) | 0 / 0 / 3 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/persistence/characters/record.h](../../src/persistence/characters/record.h) | 408 | unknown | SetSaveTotalExp @ 158 (9) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/persistence/FileWriteQueue.cpp](../../src/persistence/FileWriteQueue.cpp) | 91 | unknown | FileWriteQueue::Run @ 49 (20) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/persistence/FileWriteQueue.h](../../src/persistence/FileWriteQueue.h) | 48 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
@@ -446,7 +446,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/platform/Directory.h](../../src/platform/Directory.h) | 11 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/platform/FileSystem.h](../../src/platform/FileSystem.h) | 27 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/platform/Http.h](../../src/platform/Http.h) | 29 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/platform/input/Ime.cpp](../../src/platform/input/Ime.cpp) | 385 | unknown | ImeClass::OnButtonChangemode @ 300 (86) | 0 / 0 / 1 | manter-ate-evidencia |
+| [src/platform/input/Ime.cpp](../../src/platform/input/Ime.cpp) | 312 | unknown | ImeClass::GetCompositionStringInfo @ 69 (80) | 0 / 0 / 1 | manter-ate-evidencia |
 | [src/platform/input/Ime.h](../../src/platform/input/Ime.h) | 72 | unknown | SetHWND @ 40 (1) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/platform/Input.h](../../src/platform/Input.h) | 16 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/platform/linux/Crypto.cpp](../../src/platform/linux/Crypto.cpp) | 31 | unknown | DerivePasswordKey @ 15 (8) | 0 / 0 / 0 | manter-ate-evidencia |
@@ -495,22 +495,22 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/platform/windows/LegacyHeaders.h](../../src/platform/windows/LegacyHeaders.h) | 9 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/platform/windows/Network.cpp](../../src/platform/windows/Network.cpp) | 117 | unknown | WaitForSocket @ 47 (34) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/platform/windows/System.cpp](../../src/platform/windows/System.cpp) | 85 | unknown | WaitMessageUntil @ 67 (17) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/actors/ActorEffects.cpp](../../src/presentation/actors/ActorEffects.cpp) | 629 | unknown | smCHAR::DrawMotionBlurTool @ 318 (175) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/actors/ActorEffects.cpp](../../src/presentation/actors/ActorEffects.cpp) | 579 | unknown | smCHAR::DrawMotionBlurTool @ 279 (164) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/actors/ActorInterpolation.cpp](../../src/presentation/actors/ActorInterpolation.cpp) | 159 | unknown | InterpolatedActors::InterpolatedActors @ 119 (25) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/actors/ActorInterpolation.h](../../src/presentation/actors/ActorInterpolation.h) | 57 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/actors/ActorRender.cpp](../../src/presentation/actors/ActorRender.cpp) | 1049 | unknown | smCHAR::Draw @ 450 (420) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/presentation/actors/ActorRender.cpp](../../src/presentation/actors/ActorRender.cpp) | 1034 | unknown | smCHAR::Draw @ 450 (405) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/presentation/actors/ActorRenderSupport.h](../../src/presentation/actors/ActorRenderSupport.h) | 27 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/audio/effectsnd.cpp](../../src/presentation/audio/effectsnd.cpp) | 1979 | unknown | WeaponPlaySound @ 1537 (187) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/audio/effectsnd.cpp](../../src/presentation/audio/effectsnd.cpp) | 1960 | unknown | WeaponPlaySound @ 1522 (187) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/audio/effectsnd.h](../../src/presentation/audio/effectsnd.h) | 763 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/camera/CAutoCamera.cpp](../../src/presentation/camera/CAutoCamera.cpp) | 845 | unknown | CAutoCamera::ReadASE_AutoCamera @ 143 (290) | 0 / 0 / 8 | manter-ate-evidencia |
 | [src/presentation/camera/CAutoCamera.h](../../src/presentation/camera/CAutoCamera.h) | 90 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/ActorRef.cpp](../../src/presentation/effects/ActorRef.cpp) | 25 | unknown | ActorRef::Resolve @ 12 (7) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/ActorRef.h](../../src/presentation/effects/ActorRef.h) | 21 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/AssaEffect.cpp](../../src/presentation/effects/AssaEffect.cpp) | 712 | unknown | MoveAssaEffect @ 209 (193) | 0 / 0 / 3 | manter-ate-evidencia |
+| [src/presentation/effects/AssaEffect.cpp](../../src/presentation/effects/AssaEffect.cpp) | 702 | unknown | MoveAssaEffect @ 199 (193) | 0 / 0 / 3 | manter-ate-evidencia |
 | [src/presentation/effects/AssaEffect.h](../../src/presentation/effects/AssaEffect.h) | 539 | unknown | Main @ 204 (92) | 0 / 0 / 1 | manter-ate-evidencia |
-| [src/presentation/effects/AssaParticle.cpp](../../src/presentation/effects/AssaParticle.cpp) | 9555 | unknown | cASSAPARTSHOT::Main @ 233 (362) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
-| [src/presentation/effects/AssaParticle.h](../../src/presentation/effects/AssaParticle.h) | 1407 | unknown | AssaRayShot @ 34 (5) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/AssaTestParticle.cpp](../../src/presentation/effects/AssaTestParticle.cpp) | 79 | unknown | sinAssaParticleTestKeyDown @ 39 (18) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/AssaParticle.cpp](../../src/presentation/effects/AssaParticle.cpp) | 9354 | unknown | cASSAPARTSHOT::Main @ 233 (355) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/presentation/effects/AssaParticle.h](../../src/presentation/effects/AssaParticle.h) | 1372 | unknown | AssaRayShot @ 34 (5) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/AssaTestParticle.cpp](../../src/presentation/effects/AssaTestParticle.cpp) | 70 | unknown | sinAssaParticleTestProcess @ 52 (18) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/AssaTestParticle.h](../../src/presentation/effects/AssaTestParticle.h) | 26 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/AssaUtil.cpp](../../src/presentation/effects/AssaUtil.cpp) | 1010 | unknown | AssaAddFaceWorld @ 557 (165) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/AssaUtil.h](../../src/presentation/effects/AssaUtil.h) | 94 | unknown | AddData @ 59 (22) | 0 / 0 / 0 | manter-ate-evidencia |
@@ -529,27 +529,27 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/presentation/effects/controllers/HoEffectUtil.h](../../src/presentation/effects/controllers/HoEffectUtil.h) | 54 | unknown | HoEffectMinMax @ 25 (4) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/controllers/HoEffectView.cpp](../../src/presentation/effects/controllers/HoEffectView.cpp) | 622 | unknown | UpdateCreateMesh @ 249 (161) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/controllers/HoEffectView.h](../../src/presentation/effects/controllers/HoEffectView.h) | 129 | unknown | SBillboardRenderInfo @ 72 (7) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/controllers/HoNewEffectFunction.cpp](../../src/presentation/effects/controllers/HoNewEffectFunction.cpp) | 910 | unknown | SkillMetalionImpulsionHit @ 13 (115) | 0 / 0 / 39 | manter-ate-evidencia |
+| [src/presentation/effects/controllers/HoNewEffectFunction.cpp](../../src/presentation/effects/controllers/HoNewEffectFunction.cpp) | 869 | unknown | SkillMetalionImpulsionHit @ 13 (108) | 0 / 0 / 39 | manter-ate-evidencia |
 | [src/presentation/effects/controllers/HoNewEffectFunction.h](../../src/presentation/effects/controllers/HoNewEffectFunction.h) | 69 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/controllers/HoNewEffectHeader.h](../../src/presentation/effects/controllers/HoNewEffectHeader.h) | 6 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/EffectRandom.cpp](../../src/presentation/effects/EffectRandom.cpp) | 42 | unknown | EffectRandom @ 20 (10) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/EffectRandom.h](../../src/presentation/effects/EffectRandom.h) | 17 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/EffectResourceFiles.cpp](../../src/presentation/effects/EffectResourceFiles.cpp) | 32 | unknown | ExistAseFile @ 9 (24) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/EffectResourceFiles.h](../../src/presentation/effects/EffectResourceFiles.h) | 4 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/hoAssaParticleEffect.cpp](../../src/presentation/effects/hoAssaParticleEffect.cpp) | 6246 | unknown | ParkKelvezuSkill1 @ 4835 (126) | 0 / 0 / 173 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/presentation/effects/hoAssaParticleEffect.cpp](../../src/presentation/effects/hoAssaParticleEffect.cpp) | 6100 | unknown | ParkKelvezuSkill1 @ 4737 (126) | 0 / 0 / 173 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/presentation/effects/hoAssaParticleEffect.h](../../src/presentation/effects/hoAssaParticleEffect.h) | 452 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/HoEffect.cpp](../../src/presentation/effects/HoEffect.cpp) | 13036 | unknown | HoEffectMgr::StartSkill @ 4263 (1861) | 0 / 0 / 255 | candidato-a-extracao + análise dirigida (JSON) |
-| [src/presentation/effects/HoEffect.h](../../src/presentation/effects/HoEffect.h) | 943 | unknown | SetPhysics @ 234 (17) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/HoLogic.cpp](../../src/presentation/effects/HoLogic.cpp) | 2856 | unknown | HoEffectShield::CreatePathFace @ 859 (332) | 0 / 0 / 0 | candidato-a-extracao |
-| [src/presentation/effects/HoLogic.h](../../src/presentation/effects/HoLogic.h) | 328 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/HoEffect.cpp](../../src/presentation/effects/HoEffect.cpp) | 12114 | unknown | HoEffectMgr::StartSkill @ 3936 (1861) | 0 / 0 / 255 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/presentation/effects/HoEffect.h](../../src/presentation/effects/HoEffect.h) | 911 | unknown | SetPhysics @ 234 (17) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/HoLogic.cpp](../../src/presentation/effects/HoLogic.cpp) | 2140 | unknown | HoEffectPatDest::Main @ 24 (280) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/presentation/effects/HoLogic.h](../../src/presentation/effects/HoLogic.h) | 271 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/HoMinMax.cpp](../../src/presentation/effects/HoMinMax.cpp) | 49 | unknown | RandomNumber @ 36 (14) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/HoMinMax.h](../../src/presentation/effects/HoMinMax.h) | 118 | unknown | RemoveQuotes @ 20 (12) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/HoNewParticle.cpp](../../src/presentation/effects/HoNewParticle.cpp) | 3246 | unknown | HoNewParticleEmitter::ProcessEventSequenceBlock @ 1453 (277) | 0 / 0 / 22 | candidato-a-extracao |
-| [src/presentation/effects/HoNewParticle.h](../../src/presentation/effects/HoNewParticle.h) | 1624 | unknown | Main @ 543 (119) | 0 / 0 / 2 | manter-ate-evidencia |
+| [src/presentation/effects/HoMinMax.h](../../src/presentation/effects/HoMinMax.h) | 73 | unknown | RemoveQuotes @ 20 (12) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/HoNewParticle.cpp](../../src/presentation/effects/HoNewParticle.cpp) | 3091 | unknown | HoNewParticleEmitter::ProcessEventSequenceBlock @ 1448 (266) | 0 / 0 / 22 | candidato-a-extracao |
+| [src/presentation/effects/HoNewParticle.h](../../src/presentation/effects/HoNewParticle.h) | 1553 | unknown | Main @ 543 (119) | 0 / 0 / 2 | manter-ate-evidencia |
 | [src/presentation/effects/HoNewParticleLinkHeader.h](../../src/presentation/effects/HoNewParticleLinkHeader.h) | 9 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/HoNewParticleMgr.cpp](../../src/presentation/effects/HoNewParticleMgr.cpp) | 299 | unknown | HoNewParticleResMgr::LoadScript @ 54 (32) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/HoNewParticleMgr.cpp](../../src/presentation/effects/HoNewParticleMgr.cpp) | 285 | unknown | HoNewParticleResMgr::LoadScript @ 40 (32) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/HoNewParticleMgr.h](../../src/presentation/effects/HoNewParticleMgr.h) | 114 | unknown | HoNewParticleResMgr @ 36 (4) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/HoParticle.cpp](../../src/presentation/effects/HoParticle.cpp) | 2280 | unknown | HoParticleSystem::Start @ 219 (428) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/presentation/effects/HoParticle.cpp](../../src/presentation/effects/HoParticle.cpp) | 1929 | unknown | HoParticleSystem::Start @ 155 (381) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/HoParticle.h](../../src/presentation/effects/HoParticle.h) | 204 | unknown | SetParent @ 73 (1) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/HoPhysics.cpp](../../src/presentation/effects/HoPhysics.cpp) | 226 | unknown | HoPhysicsDest::Start @ 75 (33) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/HoPhysics.h](../../src/presentation/effects/HoPhysics.h) | 129 | unknown | GetVector @ 111 (13) | 0 / 0 / 0 | manter-ate-evidencia |
@@ -570,7 +570,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/presentation/effects/MonsterParticles.cpp](../../src/presentation/effects/MonsterParticles.cpp) | 343 | unknown | Scripts @ 94 (127) | 0 / 0 / 4 | manter-ate-evidencia |
 | [src/presentation/effects/MonsterParticles.h](../../src/presentation/effects/MonsterParticles.h) | 54 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/ParkFireCrackerTable.h](../../src/presentation/effects/ParkFireCrackerTable.h) | 31 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/Particle.cpp](../../src/presentation/effects/Particle.cpp) | 503 | unknown | smPARTICLE::SetParticle @ 69 (106) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/Particle.cpp](../../src/presentation/effects/Particle.cpp) | 492 | unknown | smPARTICLE::SetParticle @ 69 (106) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/particle.h](../../src/presentation/effects/particle.h) | 27 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/script/lua/lauxlib.h](../../src/presentation/effects/script/lua/lauxlib.h) | 146 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/script/lua/lua.h](../../src/presentation/effects/script/lua/lua.h) | 392 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
@@ -579,28 +579,28 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/presentation/effects/script/PiScript.h](../../src/presentation/effects/script/PiScript.h) | 39 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/script/PiScriptLuaCommand.cpp](../../src/presentation/effects/script/PiScriptLuaCommand.cpp) | 310 | unknown | luaCommand_InitMeshName @ 74 (22) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/script/PiScriptLuaCommand.h](../../src/presentation/effects/script/PiScriptLuaCommand.h) | 47 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/sin3D.cpp](../../src/presentation/effects/sin3D.cpp) | 302 | unknown | cSIN3D::KeyDown @ 166 (68) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/sin3D.cpp](../../src/presentation/effects/sin3D.cpp) | 286 | unknown | cSIN3D::sinDrawTexture @ 222 (64) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/sin3D.h](../../src/presentation/effects/sin3D.h) | 66 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/sinAssaParticle.cpp](../../src/presentation/effects/sinAssaParticle.cpp) | 1322 | unknown | sinAssaParticleProcess @ 83 (146) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/sinAssaParticle.cpp](../../src/presentation/effects/sinAssaParticle.cpp) | 1189 | unknown | sinAssaParticleProcess @ 76 (132) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/sinAssaParticle.h](../../src/presentation/effects/sinAssaParticle.h) | 130 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/sinAssaSkillEffect.cpp](../../src/presentation/effects/sinAssaSkillEffect.cpp) | 1181 | unknown | sinAssaSkillEffectProcess @ 107 (176) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/sinAssaSkillEffect.cpp](../../src/presentation/effects/sinAssaSkillEffect.cpp) | 826 | unknown | sinAssaSkillEffectProcess @ 59 (131) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/sinAssaSkillEffect.h](../../src/presentation/effects/sinAssaSkillEffect.h) | 43 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/sinEffect.cpp](../../src/presentation/effects/sinEffect.cpp) | 649 | unknown | sinSetEffect @ 82 (115) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/sinEffect.cpp](../../src/presentation/effects/sinEffect.cpp) | 622 | unknown | sinSetEffect @ 82 (115) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/sinEffect.h](../../src/presentation/effects/sinEffect.h) | 174 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/sinEffect2.cpp](../../src/presentation/effects/sinEffect2.cpp) | 1537 | unknown | sinActiveEffect2 @ 588 (180) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/sinEffect2.cpp](../../src/presentation/effects/sinEffect2.cpp) | 1463 | unknown | sinActiveEffect2 @ 572 (180) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/sinEffect2.h](../../src/presentation/effects/sinEffect2.h) | 229 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/sinParticle.cpp](../../src/presentation/effects/sinParticle.cpp) | 1273 | unknown | SetInterEffectAging2 @ 349 (320) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/sinParticle.cpp](../../src/presentation/effects/sinParticle.cpp) | 1179 | unknown | SetInterEffectAging2 @ 349 (320) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/sinParticle.h](../../src/presentation/effects/sinParticle.h) | 116 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/sinPublicEffect.cpp](../../src/presentation/effects/sinPublicEffect.cpp) | 1291 | unknown | sinPublicEffectMove @ 129 (268) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/effects/sinPublicEffect.cpp](../../src/presentation/effects/sinPublicEffect.cpp) | 1170 | unknown | sinPublicEffectMove @ 112 (254) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/sinPublicEffect.h](../../src/presentation/effects/sinPublicEffect.h) | 48 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/effects/sinSkillEffect.cpp](../../src/presentation/effects/sinSkillEffect.cpp) | 2221 | unknown | sinSkillEffectMove @ 204 (418) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/presentation/effects/sinSkillEffect.cpp](../../src/presentation/effects/sinSkillEffect.cpp) | 1934 | unknown | sinSkillEffectMove @ 200 (365) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/sinSkillEffect.h](../../src/presentation/effects/sinSkillEffect.h) | 73 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/sinWingItem.h](../../src/presentation/effects/sinWingItem.h) | 16 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/effects/TraceRing.h](../../src/presentation/effects/TraceRing.h) | 94 | unknown | push_front @ 54 (8) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/environment/EnvironmentLighting.h](../../src/presentation/environment/EnvironmentLighting.h) | 148 | unknown | ResolveEnvironmentLighting @ 95 (35) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/environment/HoSky.cpp](../../src/presentation/environment/HoSky.cpp) | 1317 | unknown | HoSky::Main @ 413 (208) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/environment/HoSky.cpp](../../src/presentation/environment/HoSky.cpp) | 1282 | unknown | HoSky::Main @ 397 (208) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/environment/HoSky.h](../../src/presentation/environment/HoSky.h) | 232 | unknown | HoSkyDrawInfo @ 80 (19) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/environment/pbackground.cpp](../../src/presentation/environment/pbackground.cpp) | 327 | unknown | smBACKGROUND::Init @ 36 (226) | 0 / 0 / 1 | manter-ate-evidencia |
+| [src/presentation/environment/pbackground.cpp](../../src/presentation/environment/pbackground.cpp) | 310 | unknown | smBACKGROUND::Init @ 36 (209) | 0 / 0 / 1 | manter-ate-evidencia |
 | [src/presentation/environment/pbackground.h](../../src/presentation/environment/pbackground.h) | 30 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/environment/PhotometricDaylight.h](../../src/presentation/environment/PhotometricDaylight.h) | 154 | unknown | ResolvePhotometricDaylight @ 96 (58) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/environment/PhotometricExposure.h](../../src/presentation/environment/PhotometricExposure.h) | 51 | unknown | PhotometricExposureEv100 @ 20 (5) | 0 / 0 / 0 | manter-ate-evidencia |
@@ -612,40 +612,40 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/presentation/environment/WeatherPresentation.h](../../src/presentation/environment/WeatherPresentation.h) | 86 | unknown | Cloud @ 49 (1) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/media/ParkDXPlayer.cpp](../../src/presentation/media/ParkDXPlayer.cpp) | 620 | unknown | CParkPlayer::LoadPlayerFile @ 470 (70) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/media/ParkDXPlayer.h](../../src/presentation/media/ParkDXPlayer.h) | 29 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/ui/ActorHud.cpp](../../src/presentation/ui/ActorHud.cpp) | 188 | unknown | smCHAR::DrawStateBar @ 56 (66) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/ui/ActorHud.cpp](../../src/presentation/ui/ActorHud.cpp) | 162 | unknown | smCHAR::DrawStateBar @ 56 (53) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/drawing/Drawsub.cpp](../../src/presentation/ui/drawing/Drawsub.cpp) | 546 | unknown | dsDrawTexImageFloatTiled @ 329 (119) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/drawing/drawsub.h](../../src/presentation/ui/drawing/drawsub.h) | 54 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/ui/drawing/TextureDrawing.cpp](../../src/presentation/ui/drawing/TextureDrawing.cpp) | 296 | unknown | psDrawTexImage2 @ 223 (72) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/ui/drawing/TextureDrawing.cpp](../../src/presentation/ui/drawing/TextureDrawing.cpp) | 275 | unknown | psDrawTexImage2 @ 223 (51) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/events/BellatraFontEffect.cpp](../../src/presentation/ui/events/BellatraFontEffect.cpp) | 863 | unknown | DrawBellatraFontEffect @ 599 (160) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/events/BellatraFontEffect.h](../../src/presentation/ui/events/BellatraFontEffect.h) | 190 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/GameHud.cpp](../../src/presentation/ui/GameHud.cpp) | 792 | unknown | DrawGameState @ 168 (624) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/presentation/ui/GameHud.h](../../src/presentation/ui/GameHud.h) | 7 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/GraphicsOptionsWindow.cpp](../../src/presentation/ui/GraphicsOptionsWindow.cpp) | 470 | unknown | Change @ 236 (50) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/GraphicsOptionsWindow.h](../../src/presentation/ui/GraphicsOptionsWindow.h) | 21 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/ui/help/sinHelp.cpp](../../src/presentation/ui/help/sinHelp.cpp) | 2966 | unknown | cSINHELP::sinShowHelp @ 1970 (343) | 0 / 0 / 1 | candidato-a-extracao |
+| [src/presentation/ui/help/sinHelp.cpp](../../src/presentation/ui/help/sinHelp.cpp) | 2745 | unknown | cSINHELP::DrawText @ 1592 (326) | 0 / 0 / 1 | candidato-a-extracao |
 | [src/presentation/ui/help/sinHelp.h](../../src/presentation/ui/help/sinHelp.h) | 233 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/help/sinHelpPet.cpp](../../src/presentation/ui/help/sinHelpPet.cpp) | 596 | unknown | cHELPPET::PetRandomBattleMessage @ 473 (75) | 0 / 0 / 1 | manter-ate-evidencia |
 | [src/presentation/ui/help/sinHelpPet.h](../../src/presentation/ui/help/sinHelpPet.h) | 132 | unknown | cHELPPET @ 76 (1) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/ui/help/sinParkPcBangPet.cpp](../../src/presentation/ui/help/sinParkPcBangPet.cpp) | 605 | unknown | cPCBANGPET::PetRandomBattleMessage @ 479 (77) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/ui/help/sinParkPcBangPet.cpp](../../src/presentation/ui/help/sinParkPcBangPet.cpp) | 294 | unknown | cPCBANGPET::ShowPet @ 262 (21) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/help/sinParkPcBangPet.h](../../src/presentation/ui/help/sinParkPcBangPet.h) | 132 | unknown | cPCBANGPET @ 76 (1) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/help/sinPetMessage.cpp](../../src/presentation/ui/help/sinPetMessage.cpp) | 7 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/help/sinPetMessage.h](../../src/presentation/ui/help/sinPetMessage.h) | 6 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/LoadingIndicator.cpp](../../src/presentation/ui/LoadingIndicator.cpp) | 130 | unknown | PresentLoadingLamp @ 60 (33) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/ui/login/HoLogin.cpp](../../src/presentation/ui/login/HoLogin.cpp) | 3005 | unknown | HoLogin::Draw @ 2201 (596) | 0 / 0 / 0 | candidato-a-extracao |
-| [src/presentation/ui/login/HoLogin.h](../../src/presentation/ui/login/HoLogin.h) | 270 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/ui/login/HoOpening.cpp](../../src/presentation/ui/login/HoOpening.cpp) | 1902 | unknown | HoOpening::Main @ 1449 (452) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/presentation/ui/login/HoLogin.cpp](../../src/presentation/ui/login/HoLogin.cpp) | 2980 | unknown | HoLogin::Draw @ 2176 (596) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/presentation/ui/login/HoLogin.h](../../src/presentation/ui/login/HoLogin.h) | 264 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/ui/login/HoOpening.cpp](../../src/presentation/ui/login/HoOpening.cpp) | 1850 | unknown | HoOpening::Main @ 1397 (452) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/presentation/ui/login/HoOpening.h](../../src/presentation/ui/login/HoOpening.h) | 166 | unknown | SetConnectError @ 152 (1) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/ui/maps/FullZoomMap.cpp](../../src/presentation/ui/maps/FullZoomMap.cpp) | 1379 | unknown | MainFullZoomMap @ 1232 (122) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/ui/maps/FullZoomMap.cpp](../../src/presentation/ui/maps/FullZoomMap.cpp) | 1364 | unknown | MainFullZoomMap @ 1217 (122) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/maps/FullZoomMap.h](../../src/presentation/ui/maps/FullZoomMap.h) | 29 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/ui/maps/Minimap.cpp](../../src/presentation/ui/maps/Minimap.cpp) | 497 | unknown | DrawFieldMap @ 206 (88) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/ui/party/HoParty.cpp](../../src/presentation/ui/party/HoParty.cpp) | 4831 | unknown | HoParty_KTJ::Draw @ 2806 (906) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/presentation/ui/maps/Minimap.cpp](../../src/presentation/ui/maps/Minimap.cpp) | 477 | unknown | DrawFieldMap @ 206 (83) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/presentation/ui/party/HoParty.cpp](../../src/presentation/ui/party/HoParty.cpp) | 4320 | unknown | HoParty_KTJ::Draw @ 2440 (843) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/presentation/ui/party/HoParty.h](../../src/presentation/ui/party/HoParty.h) | 193 | unknown | SetParty @ 125 (10) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/RenderDebugOverlay.cpp](../../src/presentation/ui/RenderDebugOverlay.cpp) | 242 | unknown | DrawRenderDebugOverlay @ 109 (133) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/RenderDebugOverlay.h](../../src/presentation/ui/RenderDebugOverlay.h) | 24 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/resource.h](../../src/presentation/ui/resource.h) | 53 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/ui/sinInterFace.cpp](../../src/presentation/ui/sinInterFace.cpp) | 3146 | unknown | cINTERFACE::Draw @ 503 (559) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/presentation/ui/sinInterFace.cpp](../../src/presentation/ui/sinInterFace.cpp) | 2889 | unknown | cINTERFACE::Draw @ 503 (465) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/presentation/ui/sinInterFace.h](../../src/presentation/ui/sinInterFace.h) | 198 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/presentation/ui/sinMessageBox.cpp](../../src/presentation/ui/sinMessageBox.cpp) | 2604 | unknown | cMESSAGEBOX::CheckOkMessageBox @ 2236 (311) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/presentation/ui/sinMessageBox.cpp](../../src/presentation/ui/sinMessageBox.cpp) | 2480 | unknown | cMESSAGEBOX::DrawMessageText @ 1162 (295) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/presentation/ui/sinMessageBox.h](../../src/presentation/ui/sinMessageBox.h) | 347 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/sinMsg.cpp](../../src/presentation/ui/sinMsg.cpp) | 10 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/presentation/ui/sinMsg.h](../../src/presentation/ui/sinMsg.h) | 388 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
@@ -746,7 +746,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/render/scene/ParallelPasses.cpp](../../src/render/scene/ParallelPasses.cpp) | 87 | unknown | ParallelPasses::Run @ 16 (71) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/render/scene/ParallelPasses.h](../../src/render/scene/ParallelPasses.h) | 40 | unknown | Empty @ 26 (1) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/render/scene/PointShadow.h](../../src/render/scene/PointShadow.h) | 124 | unknown | BuildPointShadowMatrix @ 96 (28) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/render/scene/ProjectedGeometry.cpp](../../src/render/scene/ProjectedGeometry.cpp) | 4169 | unknown | ProjectedGeometry::AddStageVertex @ 951 (219) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/render/scene/ProjectedGeometry.cpp](../../src/render/scene/ProjectedGeometry.cpp) | 3959 | unknown | ProjectedGeometry::AddObjectVertex @ 1171 (199) | 0 / 0 / 0 | candidato-a-extracao + análise dirigida (JSON) |
 | [src/render/scene/ProjectedGeometry.h](../../src/render/scene/ProjectedGeometry.h) | 553 | unknown | Next @ 493 (10) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/render/scene/ProjectedPrimitive.h](../../src/render/scene/ProjectedPrimitive.h) | 43 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/render/scene/RenderMath.cpp](../../src/render/scene/RenderMath.cpp) | 375 | unknown | BuildDirectionalLightViewProjection @ 298 (75) | 0 / 0 / 0 | manter-ate-evidencia + análise dirigida (JSON) |
@@ -855,28 +855,28 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/Server/ChangeJob5QuestServer.h](../../src/Server/ChangeJob5QuestServer.h) | 26 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/data/FixedNpcFile.cpp](../../src/Server/data/FixedNpcFile.cpp) | 219 | unknown | Load @ 155 (38) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/data/FixedNpcFile.h](../../src/Server/data/FixedNpcFile.h) | 11 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/Server/database/AccountRepository.cpp](../../src/Server/database/AccountRepository.cpp) | 133 | unknown | InitializeSchema @ 39 (33) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/Server/database/AccountRepository.cpp](../../src/Server/database/AccountRepository.cpp) | 126 | unknown | InitializeSchema @ 39 (26) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/database/AccountRepository.h](../../src/Server/database/AccountRepository.h) | 38 | unknown | AccountRepository @ 27 (1) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/database/Database.cpp](../../src/Server/database/Database.cpp) | 51 | unknown | Transaction::~Transaction @ 22 (15) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/database/Database.h](../../src/Server/database/Database.h) | 65 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/database/DatabaseQueue.cpp](../../src/Server/database/DatabaseQueue.cpp) | 157 | unknown | DatabaseQueue::Run @ 65 (51) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/database/DatabaseQueue.h](../../src/Server/database/DatabaseQueue.h) | 73 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/Server/database/GameDatabase.cpp](../../src/Server/database/GameDatabase.cpp) | 198 | unknown | InitializeServerSchema @ 96 (40) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/Server/database/GameDatabase.cpp](../../src/Server/database/GameDatabase.cpp) | 189 | unknown | InitializeServerSchema @ 96 (31) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/database/GameDatabase.h](../../src/Server/database/GameDatabase.h) | 20 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/database/PostgresDatabase.cpp](../../src/Server/database/PostgresDatabase.cpp) | 116 | unknown | Execute @ 43 (59) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/database/ServerPersistence.cpp](../../src/Server/database/ServerPersistence.cpp) | 838 | unknown | ParseItemLog @ 236 (54) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/database/SqliteDatabase.cpp](../../src/Server/database/SqliteDatabase.cpp) | 168 | unknown | Execute @ 47 (99) | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/Server/DllServer.h](../../src/Server/DllServer.h) | 173 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/Server/DllServer.h](../../src/Server/DllServer.h) | 139 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/E_serverlog.h](../../src/Server/E_serverlog.h) | 178 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/EliteQuestServer.cpp](../../src/Server/EliteQuestServer.cpp) | 260 | unknown | rsEliteQuestMonsterKilled @ 206 (31) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/EliteQuestServer.h](../../src/Server/EliteQuestServer.h) | 20 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/gameSQL.cpp](../../src/Server/gameSQL.cpp) | 49 | unknown | ACCOUNTDB::LogOn @ 30 (7) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/Gamesql.h](../../src/Server/Gamesql.h) | 38 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/Server/HackTrap.h](../../src/Server/HackTrap.h) | 62 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/Server/HackTrap.h](../../src/Server/HackTrap.h) | 55 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/NextDeadline.h](../../src/Server/NextDeadline.h) | 33 | unknown | Add @ 14 (5) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/onserver.h](../../src/Server/onserver.h) | 563 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/Server/OnSever.cpp](../../src/Server/OnSever.cpp) | 34282 | unknown | RecvMessage @ 20034 (4337) | 0 / 0 / 29 | candidato-a-extracao + análise dirigida (JSON) |
-| [src/Server/PartySever.cpp](../../src/Server/PartySever.cpp) | 1076 | unknown | rsPLAYINFO::GetPartyExp @ 479 (101) | 0 / 0 / 0 | manter-ate-evidencia |
+| [src/Server/OnSever.cpp](../../src/Server/OnSever.cpp) | 32473 | unknown | RecvMessage @ 19088 (3934) | 0 / 0 / 29 | candidato-a-extracao + análise dirigida (JSON) |
+| [src/Server/PartySever.cpp](../../src/Server/PartySever.cpp) | 1014 | unknown | rsPLAYINFO::GetPartyExp @ 440 (101) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/PristonSQLDll.h](../../src/Server/PristonSQLDll.h) | 14 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/QuestNpc.cpp](../../src/Server/QuestNpc.cpp) | 70 | unknown | IsNearNpc @ 31 (9) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/QuestNpc.h](../../src/Server/QuestNpc.h) | 17 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
@@ -884,7 +884,7 @@ No JSON: todos os candidatos a funções, linhas, hashes, sinais e justificativas 
 | [src/Server/ServerRelay.h](../../src/Server/ServerRelay.h) | 32 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/SqlStructuresh.h](../../src/Server/SqlStructuresh.h) | 55 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/svr_Damage.h](../../src/Server/svr_Damage.h) | 74 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
-| [src/Server/Svr_Damge.cpp](../../src/Server/Svr_Damge.cpp) | 6116 | unknown | rsSetSkillAttack @ 3001 (887) | 0 / 0 / 0 | candidato-a-extracao |
+| [src/Server/Svr_Damge.cpp](../../src/Server/Svr_Damge.cpp) | 5945 | unknown | rsSetSkillAttack @ 2962 (879) | 0 / 0 / 0 | candidato-a-extracao |
 | [src/Server/svrHaQuest.h](../../src/Server/svrHaQuest.h) | 124 | unknown | — | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/TickMetrics.h](../../src/Server/TickMetrics.h) | 95 | unknown | Summarize @ 26 (22) | 0 / 0 / 0 | manter-ate-evidencia |
 | [src/Server/TickSchedule.h](../../src/Server/TickSchedule.h) | 54 | unknown | RunDue @ 23 (25) | 0 / 0 / 0 | manter-ate-evidencia |

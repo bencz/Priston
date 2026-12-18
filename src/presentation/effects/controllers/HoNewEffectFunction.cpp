@@ -114,13 +114,6 @@ void SkillMetalionImpulsionHit(smCHAR **pChar, int charCount)
 		effectType->m_AxialController.Main(0.f);
 		effectType->m_AxialController.CreateFadeList();
 
-		/*
-		HoEffectGroup *effectCurrentGroup = NULL;
-		effectCurrentGroup = MainWindow.LoadScript("Effect\\NewEffect\\SkillCelestialChainLightPart.lua");
-		HoEffectGroup *effectDestGroup = NULL;
-		effectDestGroup = MainWindow.LoadScript("Effect\\NewEffect\\SkillCelestialChainLightPart.lua");
-		effectType->Init(effectCurrentGroup, effectDestGroup);
-		*/
 		HoEffectManager::GetInstance()->AddEffect(effectType);
 		
 	}
@@ -353,16 +346,6 @@ void SkillWeaponTrail(smCHAR *pChar, float time, const char *texture)
 
 void SkillLancelotAssassinEye(smCHAR *pChar, float time)
 {
-	/*
- 	HoEffectGroup *effectGroup = MainWindow.LoadScript("Effect\\NewEffect\\SkillLancelotAssassinEye.lua");
-	if(effectGroup)
-	{
-		//Avater를 따라가는 이펙트
-		HoEffectType_Attach_Avater *effectType = new HoEffectType_Attach_Avater();
-		effectType->Init(pChar, effectGroup, time, (float)pChar->PatHeight+(20.f*256));
-		HoEffectManager::GetInstance()->AddEffect(effectType);
-	}
-	*/
 	
 	if(HoEffectManager::GetInstance()->SetMaintainEffect(SKILL_ASSASSIN_EYE, pChar, time))
 		return;
@@ -401,19 +384,6 @@ void SkillLancelotChargingStrike(smCHAR *pChar)
 void SkillSagittarionPhoneixShot(smCHAR *pChar, POINT3D *curPos, POINT3D *desPos)
 {
 	HoEffectType_Avater_Shot_Info ShotInfo;
-	/*
-	ShotInfo.m_CurrentPos.x = curPos->x;
- 	ShotInfo.m_CurrentPos.y = curPos->y;
-	ShotInfo.m_CurrentPos.z = curPos->z;
-
-	ShotInfo.m_AttackPos.x = desPos->x;
-	ShotInfo.m_AttackPos.y = desPos->y;
-	ShotInfo.m_AttackPos.z = desPos->z;
-	ShotInfo.m_EffectGroup[SHOT_PROCESS] = MainWindow.LoadScript("Effect\\NewEffect\\SkillSagittarionPhoneixShot.lua");
-	ShotInfo.m_EffectGroup[SHOT_END] =  MainWindow.LoadScript("Effect\\NewEffect\\SkillWarriorDestroyerHit.lua");
-	HoEffectType_Avater_Shot_Default *effectType = new HoEffectType_Avater_Shot_Default();
-	effectType->Init(ShotInfo);
-	*/
 	
 	point3 currentPos;
 	point3 attackPos;
@@ -630,17 +600,6 @@ void SkillCelestialRegnerationField(smCHAR *pChar, float time)
 		effectType->SetSkillCode(SKILL_REGENERATION_FIELD);
 		HoEffectManager::GetInstance()->AddMaintainEffect(effectType);
 		
-		/*
-		HoEffectGroup *effectGroup = NULL;
-		effectGroup = MainWindow.LoadScript("Effect\\NewEffect\\SkillCelestialRegenerationField.lua");
-		if(effectGroup)
-		{
-   			HoEffectType_Attach_Avater *effectType = new HoEffectType_Attach_Avater();
-			effectType->Init(pChar, effectGroup, time, 4000.f);
-			effectType->SetSkillCode(SKILL_REGENERATION_FIELD);
-			HoEffectManager::GetInstance()->AddMaintainEffect(effectType);
-		}
-		*/
 	}
 }
 

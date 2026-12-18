@@ -394,13 +394,6 @@ void CLANEntity_chatting::Main()
 			case 0://°¡ÀÔÇÑ Å¬·£ÀÌ ¾øÀ½
 				WebDB.Suspend();
 				//ktj : ¹Ù²Þ.
-				/*
-				wsprintf(szErrorMsg, "°¡ÀÔÇÑ Å¬·£ÀÌ ¾øÀ½");
-				C_menuN = CHATLIST_ERROR;
-				menuInit(C_menuN);								
-				CLAN_ERROR_ret=CLAN_AllEnd;		//¿¡·¯¸Þ´ºº¸¿©ÁØÈÄ±×³É³¡³½´Ù.
-				C_menuN2=-1;
-				*/
 
 				ChatList_CmenuN = CHATLIST_END;		//¿¡·¯¸Þ´ºº¸¿©ÁØÈÄ±×³É³¡³½´Ù.
 				ChatList_CmenuN2=-1;
@@ -440,14 +433,6 @@ void CLANEntity_chatting::Main()
 				break;
 			case 100:
 				WebDB.Suspend();
-				/*
-				//ygy : »ì·Á¾ßÇÔ
-				wsprintf(szErrorMsg, sz100Error);
-				C_menuN = CHATLIST_ERROR;
-				menuInit(C_menuN);			
-				CLAN_ERROR_ret=CLAN_AllEnd;		//¿¡·¯¸Þ´ºº¸¿©ÁØÈÄ±×³É³¡³½´Ù.			
-				C_menuN2=-1;
-				*/
 
 				ChatList_CmenuN = CHATLIST_END;		//¿¡·¯¸Þ´ºº¸¿©ÁØÈÄ±×³É³¡³½´Ù.
 				ChatList_CmenuN2=-1;
@@ -569,17 +554,6 @@ extern BOOL IsDrawGuideHelp; //ÈÙÃæµ¿À» ¸·±â À§ÇØ¼­ »ç¿ë
 				}
 
 
-				/*if(banisF[ (i-4) + nScl_Bar] == 0)
-					banisF[ (i-4) + nScl_Bar] += 1;
-				else if(banisF[ (i-4) + nScl_Bar] == 1){
-					banisF[ (i-4) + nScl_Bar] += 1;
-				}
-				else
-				{
-					ZeroMemory(banisF,sizeof(banisF));
-					banisF[ (i-4) + nScl_Bar] = !banisF[  (i-4) + nScl_Bar  ];
-				}
-				*/
 				break;
 
 
@@ -904,14 +878,6 @@ void CLANEntity_chatting::menuInit(int num)
 
 
 
-		/*
-		wsprintf(szFile,"image\\clanDATA\\%c_%s.bmp",server,UniqueClanMark );
-#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
-		if(hMark == NULL){
-			hMark = LoadUiImage(szFile);
-			
-		}
-		*/
 			
 
 
@@ -1273,22 +1239,6 @@ void CLANEntity_chatting::Draw()
 
 	}
 
-	/*
-	if(vrunRuning == 1) 
-	{
-		if(bMic==TRUE) 
-		{
-			if(sinChatEnter)
-			{
-				dsDrawTexImage( hMicChatIcon, 7, 580-SubChatHeight , 32, 32, 255);
-			}
-			else
-			{
-				dsDrawTexImage( hMicChatIcon, 7, 580 , 32, 32, 255);
-			}
-		}
-	}
-	*/
 
 
 }
@@ -1296,14 +1246,6 @@ void CLANEntity_chatting::Draw()
 
 void CLANEntity_chatting::InitClanWon()
 {
-	/*
-	strcpy(szChatClanWon[0], "ÇÏÀÌ");
-	strcpy(szChatClanWon[1] , "ÄÈ");
-	strcpy(szChatClanWon[2], "¾È³ç");
-	strcpy(szChatClanWon[3] , "¸Þ·Õ");
-	strcpy(szChatClanWon[4] , "È£°î");
-	strcpy(szChatClanWon[5] , "¿¡Çô");
-	*/
 
 	nTotalClanWon = 6;
 	nRest_Num = nTotalClanWon - CHATING_DISPLAY_MAX;
@@ -1515,45 +1457,6 @@ void CLANEntity_chatting::Draw_C_menuN()
 	
 //¹ÚÃ¶È£
 
-	/*
-	//Å¬·£¯… Àü¿ë
-	if(cldata.myPosition == CLANCHIP)
-	{
-		for(i=0; i < CHATING_DISPLAY_MAX; i++)
-		{
-			if(i == nClanWon_Num) break;
-			if(ClanChatList.clanWon[i+nScl_Bar])
-			{					
-				strcpy(szClanWon,cldata.clanWon[i+nScl_Bar]);	
-				if(banisF[nScl_Bar+i] == 1) {	
-					DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, hClanWon[1],  0, 0, 13, 17, 1);
-				
-					
-					
-					//³ì»ö
-					Draw_C_Text3(szClanWon, ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top+3);
-				}
-				else if(banisF[nScl_Bar+i] == 2){
-					DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, hChatClanWon,  0, 0, 16, 16, 1);
-					
-					
-					//»¡°£»ö
-					Draw_C_Text2(szClanWon, ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top+3);
-				}
-				else	{
-					DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, hClanWon[0],  0, 0, 13, 17, 1);			
-
-					//Èò»ö
-					Draw_C_Text(szClanWon, ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top+3);
-				}
-				
-				//ktj: ¿ø·¡ ´ÝÈù°ÍÀÓ¿¡ ÁÖÀÇ
-				Draw_C_Text(szClanWon, ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top+3);
-				nMenuPos+=1;
-			}
-		}		
-	}
-*/
 
 
 	//ktj : »õ·Î ³ÖÀ½. ³ªÁß¿¡ Áö¿ï°Í === start
@@ -1638,47 +1541,6 @@ void CLANEntity_chatting::Draw_C_menuN()
 
 
 
-	/*
-	//Å¬·£À¯Àú
-	if(cldata.myPosition == CLANUSER)
-	{
-		for(i=0; i < CHATING_DISPLAY_MAX; i++)
-		{					
-			if(i == nClanWon_Num) break;
-			if(szChatClanWon[i+nScl_Bar])
-			{					
-				//wsprintf(szClanWon,"scl : %d",nScl_Bar);
-				//dsTextLineOut(destdc,0,0,szClanWon,lstrlen(szClanWon));
-				strcpy(szClanWon,szChatClanWon[i+nScl_Bar]);				
-				if(strcmp(szChatClanWon[i+nScl_Bar], cldata.ClanZang_Name) == 0)
-				{
-
-					//extern char loadis2[256];
-					//wsprintf(loadis2, "Å¬·£À¯Àú hMark ±×¸°´Ù. %d cnt__00 : %d  ", (int)hMark, cnt__00++);
-
-					void DrawSprite_TJB(int winX ,int winY, int winxlen, int winylen, UiImageHandle pdds,int x, int y, int width, int height,int Bltflag);
-					DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, cldata.hClanMark16,  0, 0, 16, 16, 1);
-					
-				}
-				else
-				{
-					if(banisF[nScl_Bar+i]){
-						DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, hChatClanWon,  0, 0, 16, 16, 1);
-						Draw_C_Text2(szClanWon, ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top+3);
-					}
-					else	{
-						DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, hClanWon[0],  0, 0, 13, 17, 1);	
-						Draw_C_Text3(szClanWon, ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top+3);
-					}
-
-					//DrawSprite(ChatList_menuPos[nMenuPos].left ,ChatList_menuPos[nMenuPos].top, hClanWon[1],  0, 0, 13, 17, 1);
-				}				
-				//Draw_C_Text(szClanWon, ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top+3);
-				nMenuPos+=1;
-			}
-		}		
-	}
-	*/
 
 
 	//ktj : »õ·Î ³ÖÀ½. ³ªÁß¿¡ Áö¿ï°Í === start

@@ -11,16 +11,6 @@
 /*----------------------------------------------------------------------------*
 *							전역 변수 
 *-----------------------------------------------------------------------------*/	
-/*
-#define ASSA_ROTATE				0x0000000F //회전
-#define ASSA_MOVE				0x000000F0 //이동
-#define ASSA_ANGLE_ROTATE		0x00000F00 //각도회전
-#define ASSA_CHAR_POSI			0x0000F000 //캐릭터 좌표이동에 따른 움직임 
-#define ASSA_MOVE_ANGLE_SPEED	0x000F0000 //각도와 속도에 맞게 이동 
-#define ASSA_ANG_CHAR			0x00000001 //자신의 각
-#define ASSA_ANG_DESCHAR		0x00000002 //상대와 자신의 각 (OBJ)
-#define ASSA_ANG_BONE			0x00000003 //상대와 자신의 실제 각 
-*/
 
 /*----------------------------------------------------------------------------*
 *							Key Down
@@ -51,44 +41,6 @@ int sinAssaSkillEffectKeyDown() //스킬이펙트 테스트
 		//sinSkillEffect_HolyMind(lpCurPlayer,10); 왕대기 ... 제기룰~~~
 
 	}
-	/*
-	if(sinGetKeyClick('9')){  
-		//TestNum--;
-
-	}
-	if(sinGetKeyClick('8')){  
-		switch(TestNum){
-			case 0:
-				sinSkillEffect_Energy_Shelter(lpCurPlayer);  
-
-			break;
-			case 1:
-				sinSkillEffect_Piercing(lpCurPlayer); 
-
-			break;
-			case 2:
-				sinSkillEffect_DrasticSpirit(lpCurPlayer);
-
-			break;
-			case 3:
-				sinSkillEffect_Brandish(lpCurPlayer);
-
-			break;
-			case 4:
-				sinSkillEffect_Great_Healing(lpCurPlayer);
-
-			break;
-			case 5:
-				sinSkillEffect_Soul_Sucker(lpCurPlayer,lpCharSelPlayer); 
-
-			break;
-			case 6:
-				sinSkillEffect_Holy_Reflection(lpCurPlayer);
-			break;
-
-		}
-	}
-	*/
 		//sinSkillEffect_Energy_Shelter(lpCurPlayer);  
 		//sinSkillEffect_Piercing(lpCurPlayer);  
 		//sinSkillEffect_DrasticSpirit(lpCurPlayer); 
@@ -148,22 +100,12 @@ int sinAssaSkillEffectProcess(cASSAEFFECT *pEffect)
 				if(pEffect->Time == 40){
 				//메쉬 발사형을 함수로뺀다  (테스트할때만 쓴다 )
 					//sinSkillEffect_Piercing_Attack(pEffect->pChar);
-					/*
-					Assa = SetAssaEffect(40,"Piercing.ASE",pEffect->pChar,0,0); 
-					cAssaEffect[Assa]->NotFadeIn = 1;
-					AssaParticle_Piercing(cAssaEffect[Assa]);
-					*/
 		
 				}
 				
 			}
 		break;
 		case SKILL_WINDY:
-			/*
-			if(pEffect->Time == 1){ //한번만 체크한다      
-				pEffect->Obj = pEffect->pChar->AnimPattern->GetObjectFromName("Bip weapon01"); //오브젝트를 읽는다 
-			}
-			*/
 			AssaSearchWeaponPos(pEffect->pChar,&pEffect->CenterPosi,0);                       
 			//AssaSearchObjPos(pEffect->pChar,pEffect->Obj, &pEffect->CenterPosi);
 			//기를 모은다 
@@ -190,41 +132,6 @@ int sinAssaSkillEffectProcess(cASSAEFFECT *pEffect)
 
 		break;
 
-		/*
-		case SKILL_ENERGY_SHELTER:       
-			if(pEffect->Time == 1){ //한번만 체크한다     
-				pEffect->Obj = pEffect->pChar->AnimPattern->GetObjectFromName("Bip weapon01"); //오브젝트를 읽는다 
-			}
-			AssaSearchObjPos(pEffect->pChar,pEffect->Obj, &pEffect->CenterPosi);
-
-			//기를 모은다 
-			if(pEffect->ActionIndex[3] == 1){
-				if(pEffect->GatherSpeed>1){
-					pEffect->GatherSpeed -= pEffect->Time/4;
-					if(pEffect->GatherSpeed <1 )pEffect->GatherSpeed = 1;
-
-				}
-
-				pEffect->TempPosi.x = pEffect->CenterPosi.x - pEffect->Posi.x;
-				pEffect->TempPosi.y = pEffect->CenterPosi.y - pEffect->Posi.y;
-				pEffect->TempPosi.z = pEffect->CenterPosi.z - pEffect->Posi.z;
-
-				pEffect->Posi.x += pEffect->TempPosi.x/pEffect->GatherSpeed;
-				pEffect->Posi.y += pEffect->TempPosi.y/pEffect->GatherSpeed;
-				pEffect->Posi.z += pEffect->TempPosi.z/pEffect->GatherSpeed;
-			}
-
-			if(pEffect->Bone){
-				if((pEffect->Time %3) == 0 ){
-					AssaParticle_RisingParticleContinue(&pEffect->CenterPosi,"star05G_02.bmp",500,128,EffectRandomPos(20,80));
-					AssaParticle_After_Image(&pEffect->CenterPosi,"star01G_04.bmp",16,0);
-
-				}
-				
-			}
-		
-		break;
-		*/
 		case SKILL_HOLY_REFLECTION:
 			if(pEffect->Bone){ //손을 따라 날치기파티클을 뿌려준다 
 				AssaParticle_Holy_Reflection(pEffect); 
@@ -346,54 +253,11 @@ int sinSkillEffect_Piercing(smCHAR *pChar)
 	
 	//라이트 
 	AssaParticle_Char_Light2(pChar,ASSA_COLOR_CODE_BLUE,70);
-	/*
-	for(int i = 0 ;i < 1 ; i++){  
-		AssaParticle_Char_Light(pChar,ASSA_COLOR_CODE_BLUE , 100 , 20000,30000);
-	}
-	*/
 
 	SetDynLight( pChar->pX , pChar->pY , pChar->pZ ,0, 150, 255, 255, 130 ,1);
 	//칼주변의 이펙트  
 	Assa = SetAssaEffect(60,"Bone",pChar,0,7000);                          
 	cAssaEffect[Assa]->CODE = SKILL_PIERCING;    //손을 따라가는 파티클은 이곳에서 만든다 
-	/*
-	//손에 기가모인다 으라차차
-	for(int i = 0 ; i < 3 ; i++){                                                      
-		Assa = SetAssaEffect(80,"fire11_08.bmp",pChar,0,pChar->PatHeight+10000);                    
-		cAssaEffect[Assa]->Size.w = 1500;  
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_CHAR_POSI;
-		//cAssaEffect[Assa]->MoveSpeed.y = 500; 
-		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_TRACE; 
-		cAssaEffect[Assa]->cAssaTrace->SetLength(10); //연결길이를 잡는다
-		cAssaEffect[Assa]->CenterPosi.x = pChar->pX;
-		cAssaEffect[Assa]->CenterPosi.y = pChar->pY+cAssaEffect[Assa]->AddHeight+10000;
-		cAssaEffect[Assa]->CenterPosi.z = pChar->pZ; 
-		cAssaEffect[Assa]->GatherSpeed = 80;
-		cAssaEffect[Assa]->CODE = SKILL_PIERCING;
-		cAssaEffect[Assa]->NotFadeIn = 1;
-		cAssaEffect[Assa]->ActionIndex[3] = 1;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*64,(i+1)*(4096/3));
-		TempIndex = Assa;
-
-		Assa = SetAssaEffect(80,"star05B_03.bmp",pChar,0,cAssaEffect[Assa]->AddHeight);                   
-		cAssaEffect[Assa]->Size.w = 4000;  
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_CHAR_POSI;
-		cAssaEffect[Assa]->MoveSpeed.x = cAssaEffect[TempIndex]->MoveSpeed.x;
-		cAssaEffect[Assa]->MoveSpeed.y = cAssaEffect[TempIndex]->MoveSpeed.y;
-		cAssaEffect[Assa]->MoveSpeed.z = cAssaEffect[TempIndex]->MoveSpeed.z;
-		cAssaEffect[Assa]->CenterPosi.x = cAssaEffect[TempIndex]->CenterPosi.x;
-		cAssaEffect[Assa]->CenterPosi.y = cAssaEffect[TempIndex]->CenterPosi.y;
-		cAssaEffect[Assa]->CenterPosi.z = cAssaEffect[TempIndex]->CenterPosi.z;
-		cAssaEffect[Assa]->GatherSpeed = cAssaEffect[TempIndex]->GatherSpeed;
-		AssaGetCirclePosi(cAssaEffect[Assa],cAssaEffect[TempIndex]->RDistance.z,cAssaEffect[TempIndex]->RAngle);
-		cAssaEffect[Assa]->ActionIndex[3] = 1;
-		cAssaEffect[Assa]->CODE = SKILL_PIERCING;//cAssaEffect[TempIndex]->CODE;
-		
-		for(int j = 0 ; j < 10 ; j++)
-			AssaParticle_RisingParticleContinue(&cAssaEffect[Assa]->Posi,"star05B_02.bmp",500,128,EffectRandomPos(20,80));
-
-	}
-	*/
 
 	//손에 있는 솜뭉치 
 	for(int i = 0 ; i < 6 ; i++){                                                                                                           
@@ -414,53 +278,8 @@ int sinSkillEffect_Piercing(smCHAR *pChar)
 		
 	}
 
-	/* 안이뻐서 무효!
-	//몸을 감싸며 올라가 부린다  
-	for(int i = 0 ; i < 20 ; i++){                                                                                                                    
-		Assa = SetAssaEffect(100,"star06B_04.bmp",pChar,0,-1000);                               
-		cAssaEffect[Assa]->Size.w = 200;  
-		cAssaEffect[Assa]->MoveSpeed.y = 100;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*7,i*256);
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
-		if(Temp4 > 0 )Temp4 = -1;
-		else Temp4 = 1;
-		cAssaEffect[Assa]->RAngleSpeed = 25*Temp4;
-		cAssaEffect[Assa]->Time = EffectRandomPos(i*-5,i*-10);
-		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
-		cAssaEffect[Assa]->ScalePosi.y = 10000;
-		//cAssaEffect[Assa]->NotFadeIn = 1;
-
-	}
-	*/
 
 	//시작형 파티클
-	/*
-	AssaParticle_RisingParticle(&TempPosi,"star04B_01.bmp",1000,1,1500,3,300);     
-	//AssaParticle_RisingBelt(&TempPosi,"belt-02.ASE",3,100);
-	AssaParticle_RisingLine(&TempPosi,"star04B_01.bmp",300,1,1000,3,300);  
-	AssaParticle_RisingRotateLine(&TempPosi,"star04B_01.bmp",1,500,1,200);  
-	
-
-	//Mesh 
-	Assa = SetAssaEffect(0,"NT23-Piecing.ASE",pChar,0,3000);            
-	cAssaEffect[Assa]->AniMaxCount = 20;
-	cAssaEffect[Assa]->AniDelayTime = 2;
-	cAssaEffect[Assa]->Time = -70;
-	TempIndex = Assa;
-	
-	//잔상파티클  
-	Assa = SetAssaEffect(30,"star03B_07.bmp",pChar,0,10000);                       
-	cAssaEffect[Assa]->MOVECODE = ASSA_MOVE_ANGLE_SPEED;
-	cAssaEffect[Assa]->Size.w = 3000;
-
-	cAssaEffect[Assa]->MoveSpeed.z = 256*6;
-	//cAssaEffect[Assa]->Angle.y = cAssaEffect[TempIndex]->Angle.y;
-	cAssaEffect[Assa]->Angle.y = -((cAssaEffect[TempIndex]->Angle.y)+ANGLE_180)&ANGCLIP;
-	cAssaEffect[Assa]->Time = cAssaEffect[TempIndex]->Time;
-	cAssaEffect[Assa]->CODE = SKILL_PIERCING; 
-	cAssaEffect[Assa]->StartPosi.z = 256*32*4;
-	AssaSetStartPosi(cAssaEffect[Assa]);
-	*/
 
 	return TRUE;
 }
@@ -522,90 +341,6 @@ int sinSkillEffect_DrasticSpirit(smCHAR *pChar)
 *-----------------------------------------------------------------------------*/	
 int sinSkillEffect_Energy_Shelter(smCHAR *pChar)
 {
-/*
-	int Temp4 = 1 ,  TempIndex = 0;
-	
-	//본을 생성 
-	Assa = SetAssaEffect(200,"Bone",pChar,0,7000);                        
-	cAssaEffect[Assa]->CODE = SKILL_ENERGY_SHELTER;    //손을 따라가는 파티클은 이곳에서 만든다 
-
-	//손에 기가모인다 으라차차
-	for(int i = 0 ; i < 3 ; i++){                                                      
-		Assa = SetAssaEffect(80,"fire11_02.bmp",pChar,0,pChar->PatHeight-2500);                    
-		cAssaEffect[Assa]->Size.w = 1500;  
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_CHAR_POSI;
-		cAssaEffect[Assa]->MoveSpeed.y = 500; 
-		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_TRACE; 
-		cAssaEffect[Assa]->cAssaTrace->SetLength(10); //연결길이를 잡는다
-		cAssaEffect[Assa]->CenterPosi.x = pChar->pX;
-		cAssaEffect[Assa]->CenterPosi.y = pChar->pY+cAssaEffect[Assa]->AddHeight-2500;
-		cAssaEffect[Assa]->CenterPosi.z = pChar->pZ; 
-		cAssaEffect[Assa]->GatherSpeed = 80;
-		cAssaEffect[Assa]->CODE = SKILL_ENERGY_SHELTER;
-		cAssaEffect[Assa]->NotFadeIn = 1;
-		cAssaEffect[Assa]->ActionIndex[3] = 1;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*64,(i+1)*(4096/3));
-		TempIndex = Assa;
-
-		Assa = SetAssaEffect(80,"star05G_03.bmp",pChar,0,cAssaEffect[Assa]->AddHeight);                   
-		cAssaEffect[Assa]->Size.w = 4000;  
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_CHAR_POSI;
-		cAssaEffect[Assa]->MoveSpeed.x = cAssaEffect[TempIndex]->MoveSpeed.x;
-		cAssaEffect[Assa]->MoveSpeed.y = cAssaEffect[TempIndex]->MoveSpeed.y;
-		cAssaEffect[Assa]->MoveSpeed.z = cAssaEffect[TempIndex]->MoveSpeed.z;
-		cAssaEffect[Assa]->CenterPosi.x = cAssaEffect[TempIndex]->CenterPosi.x;
-		cAssaEffect[Assa]->CenterPosi.y = cAssaEffect[TempIndex]->CenterPosi.y;
-		cAssaEffect[Assa]->CenterPosi.z = cAssaEffect[TempIndex]->CenterPosi.z;
-		cAssaEffect[Assa]->GatherSpeed = cAssaEffect[TempIndex]->GatherSpeed;
-		AssaGetCirclePosi(cAssaEffect[Assa],cAssaEffect[TempIndex]->RDistance.z,cAssaEffect[TempIndex]->RAngle);
-		cAssaEffect[Assa]->ActionIndex[3] = 1;
-		cAssaEffect[Assa]->CODE = SKILL_ENERGY_SHELTER;//cAssaEffect[TempIndex]->CODE;
-		
-		for(int j = 0 ; j < 10 ; j++)
-			AssaParticle_RisingParticleContinue(&cAssaEffect[Assa]->Posi,"star05G_02.bmp",500,128,EffectRandomPos(20,80));
-
-	}
-
-	//손에 있는 솜뭉치 
-	for(int i = 0 ; i < 6 ; i++){                                                                                                          
-		Assa = SetAssaEffect(300,"star05G_03.bmp",pChar,0,pChar->PatHeight-2500);                     
-		cAssaEffect[Assa]->Size.w = 4000;  
-		//cAssaEffect[Assa]->ZposiFlag =1;
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE_RANDOM_ROTATE;
-		//cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_TRACE; 
-		//cAssaEffect[Assa]->cAssaTrace->SetLength(30); //연결길이를 잡는다
-		cAssaEffect[Assa]->RAngleSpeed = 100;
-		cAssaEffect[Assa]->MoveSpeed.z = 256;
-		cAssaEffect[Assa]->Angle.x = EffectRandomPos(0,4096);
-		cAssaEffect[Assa]->Angle.y = EffectRandomPos(0,4096);
-		cAssaEffect[Assa]->CODE = SKILL_ENERGY_SHELTER;
-		//cAssaEffect[Assa]->NotFadeIn = 1;
-		
-	}
-
-	//몸을 감싸며 올라가 부린다  
-	for(int i = 0 ; i < 20 ; i++){                                                                                                                   
-		Assa = SetAssaEffect(200,"star06G_04.bmp",pChar,0,-1000);                               
-		cAssaEffect[Assa]->Size.w = 600;  
-		cAssaEffect[Assa]->MoveSpeed.y = 100;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*7,i*256);
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
-		if(Temp4 > 0 )Temp4 = -1;
-		else Temp4 = 1;
-		cAssaEffect[Assa]->RAngleSpeed = 25*Temp4;
-		cAssaEffect[Assa]->Time = EffectRandomPos(i*-10,i*-20);
-		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
-		cAssaEffect[Assa]->ScalePosi.y = 10000;
-		//cAssaEffect[Assa]->NotFadeIn = 1;
-
-	}
-
-	//방패 잠시 대기 
-//	Assa = SetAssaEffect(500,"energyshelter.ASE",pChar,0,7000);                      
-//	cAssaEffect[Assa]->MOVECODE = ASSA_CHAR_POSI;
-//	cAssaEffect[Assa]->Time = -100;
-
-*/
 	return TRUE;
 
 	
@@ -645,20 +380,6 @@ int sinSkillEffect_Great_Healing(smCHAR *pChar)
 		AssaSetStartPosi(cAssaEffect[Assa]);
 	}
 		//회전 
-		/*
-		Assa = SetAssaEffect(120,"star06Y_04.bmp",pChar,0,0);                              
-		cAssaEffect[Assa]->Size.w = 800;  
-		cAssaEffect[Assa]->MoveSpeed.y = 300;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*7,EffectRandomPos(0,4096));
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
-		if(Temp4 > 0 )Temp4 = -1;
-		else Temp4 = 1;
-		cAssaEffect[Assa]->RAngleSpeed = 50*Temp4;
-		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
-		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
-		cAssaEffect[Assa]->ScalePosi.y = 15000;
-		cAssaEffect[Assa]->NotFadeIn = 1;
-		*/
 
 	for(int i = 0 ; i < 10 ; i++){                 		
 		//회전 라인
@@ -677,21 +398,6 @@ int sinSkillEffect_Great_Healing(smCHAR *pChar)
 	}	
 
 		/////// 파티클  
-		/*
-		Assa = SetAssaEffect(120,"star01Y_01.bmp",pChar,0,0);         
-		cAssaEffect[Assa]->Size.w = 1000;  
-		cAssaEffect[Assa]->MoveSpeed.y = 300;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*10,EffectRandomPos(0,4096));
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE | ASSA_CHAR_POSI;
-		if(Temp2 > 0 )Temp2 = -1;
-		else Temp2 = 1;
-		cAssaEffect[Assa]->RAngleSpeed = 50*Temp2;
-		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
-		cAssaEffect[Assa]->NotFadeIn = 1;
-		AssaGetAniFileMat(cAssaEffect[Assa]);
-		cAssaEffect[Assa]->AniDelayTime = EffectRandomPos(10,15);
-		cAssaEffect[Assa]->AniCount = EffectRandomPos(0,cAssaEffect[Assa]->AniMaxCount);
-		*/
 	
 
 	return TRUE;
@@ -908,35 +614,7 @@ int sinSkillEffect_Holy_Reflection_Defense(smCHAR *pChar)
 	cAssaEffect[Assa]->MOVECODE = ASSA_CHAR_POSI;
 	//cAssaEffect[Assa]->Time = -10; //동기를 맞추기위해 잠시 딜레이를 준다 
 
-	/*
-	for(int i = 0 ; i < 3 ; i++){     
-		Assa = SetAssaEffect(120,"HolyReplection3.tga",pChar,0,3000);           
-		cAssaEffect[Assa]->Size.w = 600; 
-		cAssaEffect[Assa]->MoveSpeed.y = 200;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*12,EffectRandomPos(0,4096));
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
-		if(Temp > 0 )Temp = -1;
-		else Temp = 1;
-		cAssaEffect[Assa]->RAngleSpeed = 50*Temp;
-		//cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
-		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_TRACE;
-		cAssaEffect[Assa]->cAssaTrace->SetLength(30); //연결길이를 잡는다
-		cAssaEffect[Assa]->NotFadeIn = 1;
-	}
-	*/
 
-	/*
-	for(int i = 0 ; i < 30 ; i++){                          
-		Assa = SetAssaEffect(100,"star01M_04.bmp",pChar,0,EffectRandomPos(5000,10000));
-		cAssaEffect[Assa]->Size.w = 500;  
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE_SPREAD;
-		cAssaEffect[Assa]->RAngle = EffectRandom()%4096;
-		cAssaEffect[Assa]->RDistance.z = 64;
-		cAssaEffect[Assa]->Gravity = 10;
-		cAssaEffect[Assa]->MoveSpeed.y = 300;
-		cAssaEffect[Assa]->NotFadeIn = 1;
-	}
-	*/
 	
 	for(int i = 0 ; i < 7 ; i++){                           
 		Assa = SetAssaEffect(100,"star01M_04.bmp",pChar,0,7000);    //기본적으로 Char일경우는 AngleY를 잡아주기때문에 초기화해준다
@@ -1123,23 +801,6 @@ int sinSkillEffect_Windy_Gather(smCHAR *pChar)
 			AssaParticle_RisingParticleContinue(&cAssaEffect[Assa]->Posi,"star05G_02.bmp",700,200,EffectRandomPos(40,100));
 
 	}
-	/*
-	for(int i = 0 ; i < 30 ; i++){                                                                                                                         
-		Assa = SetAssaEffect(170,"star06G_04.bmp",pChar,0,-10000);                               
-		cAssaEffect[Assa]->Size.w = 600;  
-		cAssaEffect[Assa]->MoveSpeed.y = 300;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*7,i*256);
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
-		if(Temp4 > 0 )Temp4 = -1;
-		else Temp4 = 1;
-		cAssaEffect[Assa]->RAngleSpeed = 25*Temp4;
-		cAssaEffect[Assa]->Time = EffectRandomPos(0,100);
-		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
-		cAssaEffect[Assa]->ScalePosi.y = 10000*2;
-		//cAssaEffect[Assa]->NotFadeIn = 1;
-
-	}
-	*/
 
 	return TRUE;
 }
@@ -1159,22 +820,6 @@ int sinSkillEffect_HolyMind(smCHAR *pChar ,int Time)
 	cAssaEffect[Assa]->MOVECODE = ASSA_CHAR_POSI;
 	//cAssaEffect[Assa]->NotFadeOut = 1;
 
-	/*
-	for(int i = 0; i < 8 ; i++){         
-		Assa = SetAssaEffect(500,"HM.ASE",pChar,0,pChar->PatHeight+1000,1);//BlendType을 Alpha로 준다                           
-		cAssaEffect[Assa]->AniDelayTime = 3;
-		cAssaEffect[Assa]->AniMaxCount  = 30;
-		cAssaEffect[Assa]->NotFadeIn = 1;
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE_RANDOM_ROTATE; 
-		cAssaEffect[Assa]->MOVECODESUB = ASSA_CHAR_POSI; //&연산이 안되는 코드를 사용할때 SUB를 쓴다 (물론 땜빵이다 -_-)
-		cAssaEffect[Assa]->Angle.x = EffectRandomPos(0,4096);
-		cAssaEffect[Assa]->Angle.y = EffectRandomPos(0,4096);
-		cAssaEffect[Assa]->MoveSpeed.z = 256*8;
-		cAssaEffect[Assa]->RAngleSpeed = 30;
-		cAssaEffect[Assa]->CODE = SKILL_HOLY_MIND;
-
-	}
-	*/
 
 
 	return TRUE;

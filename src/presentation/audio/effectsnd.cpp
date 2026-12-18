@@ -368,21 +368,6 @@ extern const int snFIND_EFFECT_MAX = static_cast<int>( sizeof( snFindEffects )/s
 //#define	snCHAR_SOUND_SKELETONBOW	0x11C0
 //snCHAR_SOUND_ILLUSIONKNIGHT	illuisionknight
 
-/*
-#define	snCHAR_SOUND_HEADCUTTER		0x1100
-#define	snCHAR_SOUND_SANDLEM		0x1110
-#define	snCHAR_SOUND_WEB			0x1120
-#define	snCHAR_SOUND_HOPYKING		0x1130
-#define	snCHAR_SOUND_CRIP			0x1140
-#define	snCHAR_SOUND_BUMA			0x1150
-#define	snCHAR_SOUND_DECOY			0x1160
-#define	snCHAR_SOUND_DORAL			0x1170
-#define	snCHAR_SOUND_FIGON			0x1180
-#define	snCHAR_SOUND_GOLEM			0x1190
-#define	snCHAR_SOUND_GREVEN			0x11A0
-
-
-*/
 
 
 char *szSndWeaponPath = "wav\\Effects\\weapon\\";
@@ -1772,10 +1757,6 @@ char *szMusicFile[] = {
 };
 
 
-/*
-	OpenBGM("wav\\Field - Desert - Pilgrim.wav");
-	PlayBGM();
-*/
 int NextMusicNum = -1;
 DWORD dwFadeStartTime = 0;
 int LastMusicVolume = 360;

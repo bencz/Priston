@@ -1093,14 +1093,6 @@ int HoPrimitiveBillboard::Draw(int x, int y, int z, int ax, int ay, int az)
 	return TRUE;
 }
 
-/*
-void HoPrimitiveBillboard::Move(int x, int y, int z)
-{
-	LocalX = (float)x;
-	LocalY = (float)y;
-	LocalZ = (float)z;
-}
-*/
 
 int HoPrimitiveBillboard::MoveTo(int x, int y, int z)
 {
@@ -1994,12 +1986,6 @@ HoEffectPat::HoEffectPat()
 
 HoEffectPat::~HoEffectPat()
 {
-	/*
-	if(PatObj != NULL)
-	{
-		PatObj = NULL;
-	}
-	*/
 	Init();
 }
 
@@ -2144,19 +2130,6 @@ int HoEffectPatHawk::Draw(int x, int y, int z, int ax, int ay, int az)
 	{
 		//int oldFrame = CurrentFrame;
 		//int oldBlendStep = BlendStep;
-		/*
-		if(CurrentFrame > 160*2)
-		{
-			CurrentFrame -= 100;
-			BlendStep -= 70;
-			HoEffectPat::Draw(x, y, z, ax, ay, az);
-			BlendStep -= 70;
-			CurrentFrame -= 100;
-			HoEffectPat::Draw(x, y, z, ax, ay, az);
-			CurrentFrame = oldFrame;
-			BlendStep = oldBlendStep;
-		}
-		*/
 		
 		HoEffectPat::Draw(x, y, z, ax, ay, az);
 	}
@@ -2614,14 +2587,6 @@ int HoEffectPatFalcon::Main()
 
 				}
 				
-				/*
-				if(ParticleGlowID != -1)
-				{
-					ParticleGlowPos.x = (float)(WorldX+LocalX);
-					ParticleGlowPos.y = (float)(WorldY+LocalY);
-					ParticleGlowPos.z = (float)(WorldZ+LocalZ);
-				}
-				*/
 
 			}
 			
@@ -2682,35 +2647,6 @@ int HoEffectPatFalcon::Main()
 			
 			if(WorkState == FALCON_TURN_END)
 			{
-				/*
-				smMATRIX *mWorld;
-				AnimObjectTree( ObjBip , CurrentFrame, 0, Angle.y, 0);
-				mWorld = &ObjBip->mWorld;
-				
-
-				Priston::Render::Float3	attractLocation;
-				attractLocation.x = (Character->pX) -		(WorldX+LocalX+mWorld->_41);
-				attractLocation.y = (Character->pY+20000) - (WorldY+LocalY+mWorld->_42);
-				attractLocation.z = (Character->pZ) -		(WorldZ+LocalZ+mWorld->_43);
-				Priston::Render::Float3 attractDir = attractLocation;
-
-				//벡터의 길이를 구한다.
-				float length;
-				length = (float)(attractDir.x*attractDir.x+attractDir.y*attractDir.y+attractDir.z*attractDir.z);
-				
-				if(length < 7000*7000)
-				{
-					WorkState = FALCON_KEEP_ON;
-					CurrentFrame = 160*71;
-
-					LocalX = 0.f;
-					LocalY = 0.f;
-					LocalZ = 0.f;
-
-					Angle.x = 0;
-					Angle.z = 0;
-				}
-				*/
 				if(CurrentFrame >= 160*210)
 				{
 					WorkState = FALCON_KEEP_ON;
@@ -2742,21 +2678,8 @@ int HoEffectPatFalcon::Main()
 					if ( Character==lpCurPlayer ) {
 						SendFalconDamage( Character );
 
-						/*
-						//공격데이타 서버로 보냄
-						int dmg = EffectRandomPos(pAttackDamage[0],pAttackDamage[1]);
-						if ( QuickSendTransAttack( Character->chrAttackTarget ,  dmg , 1 , 0 )==TRUE ) {
-							//DamageExp( Character->chrAttackTarget , dmg );		//데미지에 따른 경험치 상승
-						}
-						*/
 
 					}
-/*
-					if ( (EffectRandom()%1)==0 ) 
-						SkillPlaySound( SKILL_SOUND_SKILL_FALCON_ATTACK1 , WorldX+LocalX,WorldY+LocalY,WorldZ+LocalZ );
-					else
-						SkillPlaySound( SKILL_SOUND_SKILL_FALCON_ATTACK2 , WorldX+LocalX,WorldY+LocalY,WorldZ+LocalZ );
-*/
 				}
 
 			}
@@ -2844,12 +2767,6 @@ int HoEffectPatFalcon::Main()
 //===================================================================================
 int HoEffectPatFalcon::Draw(int x, int y, int z, int ax, int ay, int az)
 {
-	/*
-	if(StartFlag)
-	{
-		HoEffectPat::Draw(x, y, z, ax, ay, az);
-	}
-	*/
 
 	if (!StartFlag || !Character || !Mesh)
 		return FALSE;
@@ -2900,194 +2817,11 @@ int HoEffectPatFalcon::Draw(int x, int y, int z, int ax, int ay, int az)
 
 
 
-/*
-HoEffectParticle::HoEffectParticle()
-{
-	Init();
-}
-
-HoEffectParticle::~HoEffectParticle()
-{
-	Init();
-}
-
-void HoEffectParticle::Init()
-{
-	
-	HoPrimitiveBillboard::Init();
-	
-	Xv = 0;
-	Yv = 0;
-	Zv = 0;
-	TimeCount = 0;
-	
-	Gravity = 0.0f;
-	Wind = 0.0f;
-	
-	SizeWidth = 10;
-	SizeHeight = 10;
-	Live = 0;
-	StartFlag = FALSE;
-}
-
-int HoEffectParticle::Draw(int x, int y, int z, int ax, int ay, int az)
-{
-	if(StartFlag == FALSE)
-		return FALSE;
-	if(TermFrame <= 0)
-	{
-		//if(RenderType == RENDER_NONE)
-			//return FALSE;
-		
-		smRender.Init();
-		smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AniDataIndex].GetMaterialNum()].TwoSide = TRUE;
-		smRender.SetMaterialGroup(smMaterialGroup);
-		
-		//현재 찍을 Frame을 세팅한다..
-		smMaterialGroup->SetMaterialAnimFrame( &smMaterial[AnimDataMgr.ImageDataBuffer[AnimDataMgr.SequenceDataBuffer[AniDataIndex].DataFileIndex].GetMaterialNum()], 
-		AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].ImageNum);
-		//Camera각도 입력.
-		smRender.SetCameraPosi(x, y, z, ax, ay, az);
-		
-		
-		//if(RenderType == RENDER_BILLBOARD)
-		//{
-		
-			
-			Face2d.x = int(WorldX+LocalX);
-			Face2d.y = int(WorldY+LocalY);
-			Face2d.z = int(WorldZ+LocalZ);
-
-			Face2d.r = (int)CurrentBlendValue;
-			Face2d.g = (int)CurrentBlendValue;
-			Face2d.b = (int)CurrentBlendValue;
-			
-			Face2d.Transparency = (int)CurrentBlendValue; 
-			if(smRender.AddFace2D(&Face2d))
-			{
-				smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-				smRender.ClipRendFace();
-				smRender.GeomVertex2D(FALSE);
-				smRender.RenderD3D();
-			}
-		//}
-
-		/*
-		else if(RenderType == RENDER_FACEPATH)
-		{
-			
-			smMaterialGroup->smMaterial[AnimDataMgr.ImageDataBuffer[AnimDataMgr.SequenceDataBuffer[AniDataIndex].DataFileIndex].GetMaterialNum()].TwoSide = TRUE;
-			CreatePathFace();
-
-			smRender.InitStageMesh(Vertex, SumCount);
-			for(int index = 0; index < FaceCount; index++)
-				smRender.AddStageFace(&Face[index]);
-				
-			smRender.SetClipStates( SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-			smRender.ClipRendFace();
-			smRender.GeomVertex2D(FALSE);
-			smRender.RenderD3D();
-			
-			SumCount++;
-			
-		}
-		*/
 	//}
 
 	//return TRUE;
 //}
 
-/*
-int HoEffectParticle::Main()
-{
-	if(StartFlag)
-	{
-		if(AniType == ANI_NONE)
-			return FALSE;
-		
-		//Animation 한번...
-		if(CurrentFrame < AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrameCount)
-		{
-			if(TimeCount >= AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].Delay)
-			{
-				TimeCount = 0;
-				if(AniType == ANI_ONE) //Animation 한번..
-				{
-					if(CurrentFrame >= AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrameCount-1)
-						Init();
-					else
-						CurrentFrame++;
-				}
-				else if(AniType == ANI_LOOP) //Animation 루프...
-				{
-					if(CurrentFrame >= AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrameCount-2)
-						CurrentFrame = 1;
-					else
-						CurrentFrame++;
-				}
-
-				//Blend 값 설정...
-				if(CurrentFrame <= AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrameCount-1)
-				{
-					BlendStep = (AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].AlphaValue-CurrentBlendValue)/
-						AnimDataMgr.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].Delay;
-				}
-			}
-			TimeCount++;
-		}
-		
-		LocalX += Xv;
-		LocalY += Yv;
-		LocalZ += Zv;
-		
-		Xv += Wind;
-		Yv += Gravity;
-		
-		Live--;
-		if(Live <= 0)
-		{
-			Init();
-		}
-		CurrentBlendValue = CurrentBlendValue+BlendStep;
-		
-	}
-	return TRUE;
-}
-
-//BillBoard용 파티클...
-int HoEffectParticle::StartBillBoard(int x, int y, int z, float xv, float yv, float zv,char *iniName, int aniType)
-{
-	SizeWidth = 7;
-	SizeHeight = 7;
-	HoPrimitiveBillboard::StartBillRect(x, y, z, (int)SizeWidth, (int)SizeHeight,iniName, aniType);
-	StartFlag = TRUE;
-	
-	Xv = xv;
-	Yv = yv;
-	Zv = zv;
-	
-	return TRUE;
-}
-
-//삼각형 모양 폴리곤 날리기...
-int HoEffectParticle::StartWorldTri(int x, int y, int z, int xv, int yv, int zv, char *iniName, int aniType)
-{
-	if(StartFlag)
-		return FALSE;
-	Move(x, y, z);
-	
-	//RenderType		= RENDER_FACEPATH;
-	StartFlag		= TRUE;
-	
-	AniType			= aniType;
-	AniDataIndex = AnimDataMgr.GetSearchSequenceData(iniName);
-	
-	Xv = (float)xv;
-	Yv = (float)yv;
-	Zv = (float)zv;
-	return TRUE;
-}
-*/
 
 HoEffectTime::HoEffectTime()
 {
@@ -3800,21 +3534,6 @@ int	HoEffectMgr::StartBillRectPrimitive(int x, int y, int z, char *iniName)
 	return TRUE;
 }
 
-/*
-int	HoEffectMgr::StartFaceUpCylinder(int x, int y, int z, int width, int termFrame, char *iniName)
-{
-
-	int effectId = EmptyObjectBufferIndex();
-	if(effectId == -1)
-		return -1;
-	
-	HoEffectCylinder *cylinder = new HoEffectCylinder();
-	cylinder->StartAniHeight(x, y, z, width, termFrame,iniName, ANI_LOOP);
-	EffectObjectBuffer[effectId] = (HoEffectObject *)cylinder;
-	
-	return effectId;
-}
-*/
 
 
 int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int destZ, int skillType, int level)
@@ -3920,52 +3639,6 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 
 		
 
-		/*
-		case SKILL_HOMING:
-		{
-			int timeObjectIndex = EmptyTimeObjectBufferIndex();
-			if(timeObjectIndex == -1)
-				return FALSE;
-			
-			for(int index = 0; index < 4; index++)
-			{
-
-				HoEffectTracker *tracker = new HoEffectTracker();
-				if(tracker != NULL)
-				{
-					POINT3D currentPos;
-					POINT3D destPos;
-					POINT3D	startVelocity;
-
-					currentPos.x = x;
-					currentPos.y = y;
-					currentPos.z = z;
-
-					destPos.x = destX;
-					destPos.y = destY;
-					destPos.z = destZ;
-					
-					
-					startVelocity.x = 0;
-					startVelocity.y = EffectRandom()%1000;
-					startVelocity.z = EffectRandom()%2000-1000;
-					
-					HoParticleSystem *particleSystem = new HoParticleSystem();
-					if(particleSystem != NULL)
-					{
-						particleSystem->Start(x, y, z, MaterialNum[1], 3);
-						tracker->Start(currentPos, destPos, startVelocity, particleSystem);
-						
-						if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, index*10)) return FALSE;
-						EffectTimeObjectBuffer[timeObjectIndex].Start();
-						EffectTimeObjectBuffer[timeObjectIndex].AddObject(particleSystem, index*10);
-						EffectTimeObjectBuffer[timeObjectIndex].Start();
-					}	
-				}				
-			}
-			break;
-		}
-		*/
 
 
 		
@@ -6126,21 +5799,6 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 {
 	switch(skillType)
 	{
-		/*
-		case EFFECT_POWER1:
-		{
-			int timeObjectIndex = EmptyTimeObjectBufferIndex();
-			if(timeObjectIndex == -1)
-				return FALSE;
-			
-			HoEffectPower *effectPower = new HoEffectPower();
-			effectPower->Start(x, y, z, character);
-			
-			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectPower, 0)) return FALSE;
-			EffectTimeObjectBuffer[timeObjectIndex].Start();
-			break;
-		}
-		*/
 		
 		case SKILL_SHIELD1:
 		{
@@ -6204,74 +5862,6 @@ int HoEffectMgr::StartSkill(int x, int y, int z, int angleX, int angleY, int ang
 			break;
 		}
 
-		/*
-		//ktj : 보류
-		//ktj : SKILL_SHIELD1의 색깔을 흰색으로 바꿧다==================================================start
-		case SKILL_SHIELD1_WHITE:
-		{
-			int timeObjectIndex = EmptyTimeObjectBufferIndex();
-			if(timeObjectIndex == -1)
-				return FALSE;
-
-			//Effect에 character 정보가 들어가는 경우.
-			for(int index = 0; index < CHR_IN_EFFECT_OBJECT_MAX; index++)
-			{
-				if(ChrInEffectObject[index].object != NULL && character != NULL)
-				{
-					if(ChrInEffectObject[index].object->GetSkillCode() == SKILL_SHIELD1
-						&& ((HoEffectShield *)ChrInEffectObject[index].object)->Character == character)
-					{
-						((HoEffectShield *)ChrInEffectObject[index].object)->Init();
-						ChrInEffectObject[index].object = NULL;
-					}
-				}
-			}
-
-			
-			HoEffectShield *effectShield = new HoEffectShield();
-			effectShield->SetSkillCode(SKILL_SHIELD1);
-			effectShield->Start(x, y+6000, z, SKILL_SHIELD1, ANGLE_45, 3000+(level*100), character);
-			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectShield, 0)) return FALSE;
-			EffectTimeObjectBuffer[timeObjectIndex].Start();
-
-			
-			//Effect에 character 정보가 들어가는 경우.
-			for(index = 0; index < CHR_IN_EFFECT_OBJECT_MAX; index++)
-			{
-				if(ChrInEffectObject[index].object == NULL)
-				{
-					if(effectShield != NULL && character != NULL)
-					{
-						ChrInEffectObject[index].object = effectShield;
-						break;
-					}
-				}
-			}
-			
-			
-			effectShield = new HoEffectShield();
-			effectShield->SetSkillCode(SKILL_SHIELD1);
-			effectShield->Start(x, y+6000, z, SKILL_SHIELD1, ANGLE_360-ANGLE_45, 2500+(level*100), character);
-			
-			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectShield, 8)) return FALSE;
-			//Effect에 character 정보가 들어가는 경우.
-			for(index = 0; index < CHR_IN_EFFECT_OBJECT_MAX; index++)
-			{
-				if(ChrInEffectObject[index].object == NULL)
-				{
-					if(effectShield != NULL && character != NULL)
-					{
-						ChrInEffectObject[index].object = effectShield;
-						break;
-					}
-				}
-			}
-			
-			break;
-		}
-
-		//=============================================================================END
-		*/
 
 		//Automation 임...
 		case SKILL_SHIELD2:
@@ -6781,78 +6371,6 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			}
 			EffectTimeObjectBuffer[timeObjectIndex].Start();
 			
-			/*
-			for(index = 0; index < 15; index++)
-			{
-				HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
-				POINT3D currentPos;
-				currentPos.x = x;
-				currentPos.y = y;
-				currentPos.z = z;
-				primitiveBillBoard->StartPath(currentPos, "SkillSpark4.ini", ANI_LOOP);
-				
-				int ang = EffectRandom()%ANGLE_360;
-				HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
-				POINT3D velocity;
-				velocity.x = int(((float)GetCos[ang]/65536.f)*200.f);
-
-				velocity.y = 100;
-				velocity.z = int(((float)GetSin[ang]/65536.f)*200.f);
-
-				physicsParticle->Start(velocity);
-				physicsParticle->SetGravity(float(-EffectRandom()%6));
-				physicsParticle->SetLive(EffectRandom()%20+40);
-				
-			
-				primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_DEFAULT_RECT_PARTICLE);
-				
-				POINT size;
-				size.x = 9;
-				size.y = 9;
-				primitiveBillBoard->SetSize(size);
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, 0)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-			*/
-			/*
-			for(index = 0; index < 25; index++)
-			{
-				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
-				if(billBoard != NULL)
-				{
-					int ang = EffectRandom()%ANGLE_360;
-
-					//POINT3D currentPos;
-					POINT3D worldPos;
-					POINT3D localPos;
-					POINT3D destPos;
-					POINT	size;
-					size.x = 25;
-					size.y = 100+EffectRandom()%200;
-					
-					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
-					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
-					
-					//구모양으로 파티클이 날아가게 벡터를 조정한다.
-					destPos.y = int(cosf( RandomPitch)*((16.f)*(16.f))+y);
-					destPos.x = int(sinf( RandomPitch)*(20.f) * cosf(RandomYaw)*(20.f)+x);
-					destPos.z = int(sinf( RandomPitch)*(20.f) * sinf(RandomYaw)*(20.f)+z);
-					
-					worldPos.x = x;
-					worldPos.y = y;
-					worldPos.z = z;
-					
-					
-					localPos.y = 0;
-					localPos.x = 0;
-					localPos.z = 0;
-					
-					billBoard->StartDestPath(worldPos, localPos, destPos, size, "SkillRoundImpactParticle.ini", 800);
-					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index)) return FALSE;
-					EffectTimeObjectBuffer[timeObjectIndex].Start();
-				}
-			}
-			*/
 
 			for ( int index = 0; index < 20 + level * 5; index++ )
 			{
@@ -6971,77 +6489,6 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 		
-			/*
-			for(index = 0; index < 25; index++)
-			{
-				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
-				if(billBoard != NULL)
-				{
-					int ang = ANGLE_360/30*index;
-
-					//POINT3D currentPos;
-					POINT3D worldPos;
-					POINT3D localPos;
-					POINT3D destPos;
-					POINT	size;
-					size.x = 30;
-					size.y = 1200;
-					
-
-					destPos.x = int((GetCos[ang]/65536.f)*15000.f)+x;
-					destPos.y = y+12000;
-					destPos.z = int((GetSin[ang]/65536.f)*15000.f)+z;
-
-					worldPos.x = x;
-					worldPos.y = y;
-					worldPos.z = z;
-
-					localPos.x = int((GetCos[ang]/65536.f)*15000.f);
-					localPos.y = 0;
-					localPos.z = int((GetSin[ang]/65536.f)*15000.f);
-					
-					billBoard->StartDestPath(worldPos, localPos, destPos, size, "Return1.ini", 800,PRIMITIVE_PATH_RECT_STRETCH_LINE);
-					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index*4)) return FALSE;
-					EffectTimeObjectBuffer[timeObjectIndex].Start();
-				}
-			}
-
-			for(index = 0; index < 20; index++)
-
-			{
-				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
-				if(billBoard != NULL)
-				{
-					int ang = ANGLE_360/20*index;
-
-
-					//POINT3D currentPos;
-					POINT3D worldPos;
-					POINT3D localPos;
-					POINT3D destPos;
-					POINT	size;
-					size.x = 30;
-					size.y = 1200;
-
-					destPos.x = int((GetCos[ang]/65536.f)*13000.f)+x;
-					destPos.y = y+9000;
-					destPos.z = int((GetSin[ang]/65536.f)*13000.f)+z;
-					
-					worldPos.x = x;
-					worldPos.y = y+5000;
-					worldPos.z = z;
-					
-					
-					localPos.x = int((GetCos[ang]/65536.f)*13000.f);
-					localPos.y = 0;
-					localPos.z = int((GetSin[ang]/65536.f)*13000.f);
-					
-					billBoard->StartDestPath(worldPos, localPos, destPos, size, "Return1.ini", 800,PRIMITIVE_PATH_RECT_LINE);
-					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], billBoard, index*4)) return FALSE;
-					EffectTimeObjectBuffer[timeObjectIndex].Start();
-				}
-			}
-			*/
 			break;
 
 		}
@@ -7225,17 +6672,6 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 		//기본 타격..
 		case EFFECT_NORMAL_HIT1:
 		{
-			/*
-			int objIndex = EmptyZSortBufferIndex();
-			if(objIndex == -1)
-			{
-				return FALSE;
-			}
-			
-			HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
-			extPrimitive->StartBillRect(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, "NormalHit1.ini", ANI_ONE);
-			EffectZSortBuffer[objIndex] = extPrimitive;
-			*/
 
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
@@ -7269,18 +6705,6 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 
 		case EFFECT_CRITICAL_HIT1:
 		{
-			/*
-			StartBillRectPrimitive(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, 120, 120, "Light1.ini");
-			objIndex = EmptyZSortBufferIndex();
-			if(objIndex == -1)
-			{
-				return FALSE;
-			}
-			
-			HoPrimitiveBillboard *extPrimitive = new HoPrimitiveBillboard();
-			extPrimitive->StartBillRect(x+EffectRandom()%50, y+EffectRandom()%50, z+EffectRandom()%50, "CriticalHit1.ini", ANI_ONE);
-			EffectObjectBuffer[objIndex] = extPrimitive;
-			*/
 			
 			int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			if(timeObjectIndex == -1)
@@ -7897,45 +7321,6 @@ int HoEffectMgr::Start(int x, int y, int z, int effectType, int level)
 			extPrimitive->StartBillRect(x, y, z, "Blood1.ini", ANI_ONE);
 			EffectZSortBuffer[objIndex] = extPrimitive;
 			
-			/*
-			int timeObjectIndex = EmptyTimeObjectBufferIndex();
-			if(timeObjectIndex == -1)
-				return FALSE;
-
-			for(int index = 0; index < 8; index++)
-			{
-				HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
-				if(primitiveBillBoard != NULL)
-				{
-					POINT3D currentPos;
-					currentPos.x = x;
-					currentPos.y = y;
-					currentPos.z = z;
-					primitiveBillBoard->StartPath(currentPos, "DamageParticle1.ini", ANI_LOOP);
-					
-					int ang = EffectRandom()%ANGLE_360;
-					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
-					POINT3D velocity;
-					velocity.x = int((GetCos[ang]/65536.f)*(50.f+EffectRandom()%30));
-					velocity.y = 90+EffectRandom()%100;
-					velocity.z = int((GetSin[ang]/65536.f)*(50.f+EffectRandom()%30));
-
-					physicsParticle->Start(velocity);
-					physicsParticle->SetGravity(float(-EffectRandom()%3-1));
-					physicsParticle->SetLive(EffectRandom()%20+55);
-					
-					primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_PATH_RECT_LINE);
-
-					
-					POINT size;
-					size.x = 20;
-					size.y = 80;
-					primitiveBillBoard->SetSize(size);
-					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index*3)) return FALSE;
-					EffectTimeObjectBuffer[timeObjectIndex].Start();
-				}
-			}
-			*/
 			break;
 		}
 		
@@ -8609,15 +7994,6 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 
 
 
-/*
-				HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
-				if(primitiveBillBoard != NULL)
-				{
-					primitiveBillBoard->StartBillRect(current.x, current.y, current.z, "MonsterWeb1.ini", ANI_LOOP);
-					tracker->Start(current, dest, effectType, primitiveBillBoard);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(tracker, 0))
-
-*/
 
 		//ktj : 블랙홀모양  =========================================================start
 		case MONSTER_IMP_SHOT3:
@@ -8859,66 +8235,12 @@ int HoEffectMgr::StartMonsterDest(POINT3D current, POINT3D dest, int effectType)
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
-			/*
-			for(int index = 0; index < 10; index++)
-			{
-				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
-				if(billBoard != NULL)
-				{
-					int ang = EffectRandom()%ANGLE_360;
-
-					POINT3D currentPos;
-					POINT3D destPos;
-					POINT	size;
-					size.x = 15;
-					size.y = 200+EffectRandom()%50;
-					
-					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
-					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
-					
-					//구모양으로 파티클이 날아가게 벡터를 조정한다.
-					destPos.y = int(cosf( RandomPitch)*((90.f)*(90.f))+current.y);
-					destPos.x = int(sinf( RandomPitch)*(120.f) * cosf(RandomYaw)*(120.f)+current.x);
-					destPos.z = int(sinf( RandomPitch)*(120.f) * sinf(RandomYaw)*(120.f)+current.z);
-					
-					currentPos.y = int(cosf( RandomPitch)*(65.f*65.f)+current.y);
-					currentPos.x = int(sinf( RandomPitch)*85.f * cosf(RandomYaw)*85.f+current.x);
-					currentPos.z = int(sinf( RandomPitch)*85.f * sinf(RandomYaw)*85.f+current.z);
-					
-					billBoard->StartDestPath(currentPos, destPos, size, "MonsterWebHit1.ini", 300,PRIMITIVE_PATH_RECT_LINE);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%5))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
-					EffectTimeObjectBuffer[timeObjectIndex].Start();
-				}
-			}
-			*/
 			break;
 			
 			
 			//int timeObjectIndex = EmptyTimeObjectBufferIndex();
 			//if(timeObjectIndex == -1)
 				//return FALSE;
-			/*
-			HoEffectTracker *tracker = new HoEffectTracker();
-			if(tracker != NULL)
-			{
-				//HoParticleSystem *particleSystem = new HoParticleSystem();
-				HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
-				if(primitiveBillBoard != NULL)
-				{
-					primitiveBillBoard->StartBillRect(current.x, current.y, current.z, "MonsterWeb1.ini", ANI_LOOP);
-					tracker->Start(current, dest, effectType, primitiveBillBoard);
-					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], tracker, 0)) return FALSE;
-					
-					EffectTimeObjectBuffer[timeObjectIndex].AddObject(primitiveBillBoard, 0);
-					EffectTimeObjectBuffer[timeObjectIndex].Start();
-				}
-			}
-			*/
 			break;		
 		}
 	}
@@ -8930,35 +8252,6 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 {
 	switch(effectType)
 	{
-		/*
-		case SKILL_DIASTROPHISM:
-		{
-			int timeObjectIndex = EmptyTimeObjectBufferIndex();
-			if(timeObjectIndex == -1)
-				return FALSE;
-			
-			pos.y = pos.y-1000;
-			HoEffectLight *light = new HoEffectLight();
-			if(light != NULL)
-			{
-				light->Start(pos.x, pos.y, pos.z, -150, -150, -255, 255, 300, 2);
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-
-
-			HoEffectPat	*pat = new HoEffectPat();
-			if(pat != NULL)
-			{
-				 pat->StartAni( pos.x, pos.y, pos.z,0,0,0, PatObj[22]);
-				pat->AnimationEnd = PatAnimationEnd[22];
-				pat->SetBlendStep(255);
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 10)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-			break;
-		}
-		*/
 
 		case MONSTER_OMICRON_HIT1:
 		{
@@ -9004,118 +8297,9 @@ int HoEffectMgr::StartMonster(POINT3D pos, POINT3D angle, int effectType)
 			
 			
 
-			/*
-			int term = 90;
-			HoEffectLight *light = new HoEffectLight();
-			if(light != NULL)
-			{
-				light->Start(pos.x-term*fONE, pos.y, pos.z, 255,100,100,255,190,2);
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-		
-			if(pat != NULL)
-			{
-				pat->StartAni( pos.x, pos.y, pos.z-10*fONE,0,0,0, PatObj[22], "stygianlord1");
-				pat->AnimationEnd = PatAnimationEnd[19];
-
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 0)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-
-			pat = new HoEffectPatGetPos();
-			if(pat != NULL)
-			{
-				pat->StartAni( pos.x, pos.y, pos.z+10*fONE,0,0,0, PatObj[23]);
-				pat->AnimationEnd = PatAnimationEnd[19];
-
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 0)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-
-			pat = new HoEffectPatGetPos();
-			if(pat != NULL)
-			{
-				pat->StartAni( pos.x-10*fONE, pos.y, pos.z,0,0,0, PatObj[24]);
-				pat->AnimationEnd = PatAnimationEnd[19];
-
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 0)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-			
-
-			pat = new HoEffectPatGetPos();
-			if(pat != NULL)
-			{
-				pos.y += 1000;
-				pat->StartAni( pos.x+10*fONE, pos.y, pos.z,0,0,0, PatObj[25]);
-				pat->AnimationEnd = PatAnimationEnd[19];
-
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 15)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-			*/
 			break;
 		}
 
-		/*
-		case MONSTER_FURY_MAGIC1:
-		{
-			pos.y += 1500;
-			int timeObjectIndex = EmptyTimeObjectBufferIndex();
-			if(timeObjectIndex == -1)
-				return FALSE;
-			
-			HoEffectLight *light = new HoEffectLight();
-			if(light != NULL)
-			{
-				light->Start(pos.x, pos.y, pos.z, 255, 80, 0, 255, 200, 2);
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 0)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-
-			light = new HoEffectLight();
-			if(light != NULL)
-			{
-				light->Start(pos.x, pos.y, pos.z, 255, 80, 0, 255, 450, 2);
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], light, 25)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-			
-			HoEffectPat	*pat = new HoEffectPat();
-			if(pat != NULL)
-			{
-				pat->StartAni( pos.x, pos.y, pos.z,0,0,0, PatObj[19]);
-				pat->AnimationEnd = PatAnimationEnd[19];
-
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 25)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-			
-			pat = new HoEffectPat();
-			if(pat != NULL)
-			{
-				pat->StartAni( pos.x, pos.y, pos.z,0,angle.y,0, PatObj[20]);
-				pat->AnimationEnd = PatAnimationEnd[20];
-
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 25)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-
-			pat = new HoEffectPat();
-			if(pat != NULL)
-			{
-				pat->StartAni( pos.x, pos.y, pos.z,0,angle.y,0, PatObj[20]);
-				pat->AnimationEnd = PatAnimationEnd[20];
-
-				if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], pat, 40)) return FALSE;
-				EffectTimeObjectBuffer[timeObjectIndex].Start();
-			}
-
-			break;
-
-		}
-		*/
 
 		case MONSTER_HEADER_CUTTER_HIT1:
 		{
@@ -9658,12 +8842,6 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 					int ang = EffectRandom()%ANGLE_360;
 					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
 					POINT3D velocity;
-					/*
-					//ktj : 원본
-					velocity.x = int((GetCos[ang]/65536.f)*(150.f+EffectRandom()%50));
-					velocity.y = 100+EffectRandom()%250;
-					velocity.z = int((GetSin[ang]/65536.f)*(150.f+EffectRandom()%50));
-					*/
 
 
 					//ktj : 추가
@@ -9907,41 +9085,6 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				}
 			}
 
-			/*
-			//폭탄 파편(파티클)
-			for(int index = 0; index < 5; index++)
-			{
-				HoPrimitiveBillboard *primitiveBillBoard = new HoPrimitiveBillboard();
-				if(primitiveBillBoard != NULL)
-				{
-				
-					primitiveBillBoard->StartPath(current, "MonsterWebHit1.ini", ANI_LOOP);
-					
-					int ang = EffectRandom()%ANGLE_360;
-					HoPhysicsParticle *physicsParticle = new HoPhysicsParticle();
-					POINT3D velocity;
-					velocity.x = int((GetCos[ang]/65536.f)*(100.f+EffectRandom()%150));
-					velocity.y = 250+EffectRandom()%200;
-					velocity.z = int((GetSin[ang]/65536.f)*(100.f+EffectRandom()%150));
-
-
-					physicsParticle->Start(velocity);
-					physicsParticle->SetGravity(float(-EffectRandom()%5-8));
-					physicsParticle->SetLive(EffectRandom()%20+65);
-					
-					primitiveBillBoard->SetPhysics(physicsParticle, PRIMITIVE_PATH_RECT_LINE);
-
-					
-
-					POINT size;
-					size.x = 16;
-					size.y = 300;
-					primitiveBillBoard->SetSize(size);
-					if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], primitiveBillBoard, index/4)) return FALSE;
-					EffectTimeObjectBuffer[timeObjectIndex].Start();
-				}
-			}
-			*/
 
 			HoEffectPat	*pat = new HoEffectPat();
 			if(pat != NULL)
@@ -9953,43 +9096,6 @@ int HoEffectMgr::StartMonster(POINT3D current, int effectType)
 				EffectTimeObjectBuffer[timeObjectIndex].Start();
 			}
 
-			/*
-			for(index = 0; index < 20; index++)
-			{
-				HoPrimitiveBillboard *billBoard = new HoPrimitiveBillboard();
-				if(billBoard != NULL)
-				{
-					int ang = EffectRandom()%ANGLE_360;
-
-					POINT3D currentPos;
-					POINT3D destPos;
-					POINT	size;
-					size.x = 8;
-					size.y = 100+EffectRandom()%100;
-					
-					float RandomYaw = RANDOM_NUM   * 3.14159f * 2.0f;
-					float RandomPitch = RANDOM_NUM * 180.f * 3.14159f / 180.0f ;
-					
-					//구모양으로 파티클이 날아가게 벡터를 조정한다.
-					destPos.y = EffectRandom()%100+10000+current.y;
-					destPos.x = int(sinf( RandomPitch)*180.f * cosf(RandomYaw)*180.f+current.x);
-					destPos.z = int(sinf( RandomPitch)*180.f * sinf(RandomYaw)*180.f+current.z);
-					
-					currentPos.y = current.y;
-					currentPos.x = int(sinf( RandomPitch)*80.f * cosf(RandomYaw)*80.f+current.x);
-					currentPos.z = int(sinf( RandomPitch)*80.f * sinf(RandomYaw)*80.f+current.z);
-					
-					billBoard->StartDestPath(currentPos, destPos, size, "MonsterWebHit2.ini", 700);
-					if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(billBoard, index*EffectRandom()%20))
-					{
-						delete billBoard;
-						billBoard = NULL;
-						return FALSE;
-					}
-					EffectTimeObjectBuffer[timeObjectIndex].Start();
-				}
-			}
-			*/
 			break;
 		}
 	}
@@ -10104,16 +9210,6 @@ int HoEffectTracker::Main()
 			if(length < 1000*1000)
 			{
 				liveFlag = TRUE;
-				/*
-				//ktj : 원본인데 여기다넣으면 이부분이 실행안되는경우가 많아서 지우고 아래쪽으로 옮김
-				if(SkillCode == MONSTER_PIGON_SHOT1)
-				{
-					EffectObj->SetState(FALSE);
-					StartFlag = FALSE;
-					StartEffect( currentPos.x, currentPos.y, currentPos.z, EFFECT_FIRE_HIT2 );
-					esPlaySound( esSOUND_FIGON_IMPACT , GetDistVolume(currentPos.x, currentPos.y, currentPos.z) );
-				}
-				*/
 				if(SkillCode == MONSTER_WEB_SHOT1)
 				{
 					EffectObj->SetState(FALSE);
@@ -10287,24 +9383,6 @@ int HoEffectTracker::Main()
 	return TRUE;
 }
 
-/*
-int HoEffectTracker::Start(POINT3D currentPos, POINT3D destPos, POINT3D startVelocity, HoEffectObject *effectObj)
-{
-	StartFlag    = TRUE;
-	DestPos    = destPos;
-	
-	Vx = (float)startVelocity.x;
-	Vy = (float)startVelocity.y;
-	Vz = (float)startVelocity.z;
-	
-	//SearchSlowDownFlag = TRUE;
-	//TimeCount = 0;
-	//TrackerTimeCount = 0;
-	EffectObj = effectObj;
-	
-	return TRUE;
-}
-*/
 int HoEffectTracker::Start(POINT3D currentPos, POINT3D destPos, int skillCode, HoEffectObject *effectObj, int level)
 {
 	StartFlag = TRUE;

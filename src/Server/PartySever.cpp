@@ -40,27 +40,6 @@
 
 extern DWORD	dwPlayServTime;
 
-/*
-	//ÆÄÆ¼Àå
-	int	CreateParty( rsPLAYINFO *lpPlayInfo );			//ÆÄÆ¼»ı¼º - ( ÃÊ±â ÆÄÆ¼¿ø Á¤º¸ )
-	int	JoinPartyPlayer( rsPLAYINFO *lpPlayInfo );		//ÆÄÆ¼¿¡ °¡ÀÔ
-	int	DeletePartyPlayer( rsPLAYINFO *lpPlayInfo );	//ÆÄÆ¼¿¡¼­ Å»Åğ
-	int	UpdatePartyPlayer();							//ÆÄÆ¼¿ø ¾÷µ¥ÀÌÆ®
-	int	LeavePartyMaster( rsPLAYINFO *lpPlayInfo );		//ÆÄÆ¼Àå ÀÌÀÓ
-	int	ReleaseParty();									//ÆÄÆ¼Àå ÇØ»ê
-
-	//ÆÄÆ¼¿ø
-	int	JoinParty( rsPLAYINFO *lpPlayMaster );			//ÆÄÆ¼ °¡ÀÔ ½ÅÃ»
-	int	SecedeParty ( rsPLAYINFO *lpPlayMaster );		//ÆÄÆ¼ Å»Åğ
-*/
-/*
-	////////////// ÆÄÆ¼ °ü·Ã Á¤º¸ ///////////////////
-	DWORD			dwPartyInfo;						//ÆÄÆ¼ Á¤º¸
-	rsPLAYINFO		*lpPartyMaster;						//ÆÄÆ¼Àå Æ÷ÀÎÆ®
-	DWORD			PartyMasterObjectCode;				//ÆÄÆ¼Àå ¿ÀºêÁ§Æ® ÄÚµå
-	rsPLAYINFO		*lpPartyPlayers[PARTY_PLAYER_MAX];	//ÆÄÆ¼¿ø Æ÷ÀÎÆ®
-	DWORD			dwPartyObjectCode[PARTY_PLAYER_MAX];//ÆÄÆ¼¿øÀÇ ¿ÀºêÁ§Æ® ÄÚµå
-*/
 
 //Ä³¸¯ÅÍ¸¦ Ã£´Â´Ù ( ³ªÁß¿¡ »¡¸® ¯À»¼ö ÀÖ°Ô ÄÚµåÈ­ ½ÃÄÑ ¹Ù²ã Áà¾ß ÇÔ )
 rsPLAYINFO *srFindUserFromSerial( DWORD dwObjectSerial );
@@ -308,24 +287,6 @@ int	rsPLAYINFO::UpdatePartyPlayer()
 
 	return TRUE;
 }
-/*
-struct _PARTY_PLAYINFO {
-	DWORD	dwObjectSerial;			//°´Ã¼ °íÀ¯¹øÈ£
-	DWORD	Level;					//·¹º§
-	short	Life[2];				//»ı¸í·Â
-};
-
-struct	TRANS_PARTY_PLAYINFO {
-	int		size,code;
-
-	DWORD	dwObjectSerial;
-	DWORD	dwTemp;
-
-	int		PartyUserCount;
-
-	_PARTY_PLAYINFO	PlayInfo[PARTY_PLAYER_MAX];
-};
-*/
 
 //ÆÄÆ¼¿ø Á¤º¸ ¾÷µ¥ÀÌÆ®
 int	rsPLAYINFO::UpdatePartyPlayInfo()
@@ -872,30 +833,7 @@ int	rsPLAYINFO::DisconnectPartyUser()
 
 
 //////////////////////// ¼­¹ö ¸Ó´Ï °ü¸® ///////////////////////
-/*
-	int	AddServerMoney( int Money , int WhereParam=0 );		//¼­¹ö ¸Ó´Ï Ãß°¡
-	int	SubServerMoney( int Money , int WhereParam=0 );		//¼­¹ö ¸Ó´Ï °¨¼Ò
-	int	SetServerMoney( int Money , int WhereParam=0 );		//¼­¹ö ¸Ó´Ï ¼³Á¤
-*/
 
-/*
-#define	WHERE_TRADE				300
-#define	WHERE_GIFT_EXPRESS		600
-#define	WHERE_AGINGITEM			400
-#define	WHERE_CRAFTITEM			420
-#define	WHERE_FORECORB			440
-#define	WHERE_BUY_ITEM			200
-#define	WHERE_BUY_POTION		210
-#define	WHERE_SELL_ITEM			220
-#define	WHERE_LOAD_PLAYER		100
-#define	WHERE_THROW_ITEM		120
-#define	WHERE_GET_ITEM			130
-#define	WHERE_STAR_POINT		620
-#define	WHERE_CLAN_MONEY		630
-#define	WHERE_GIVE_MONEY		640
-#define	WHERE_PERSONAL_SHOP		320
-#define	WHERE_OPEN_WAREHOUES	500
-*/
 
 char *GetWhereParamString( int WareParam )
 {

@@ -739,11 +739,6 @@ void InitStage()
 	//필드맵 로딩
 	LoadFieldMap( 0, StageField[0] , smGameStage[0] );
 
-/*
-	for( cnt=0;cnt<smConfig.StageObjCnt;cnt++) {
-		Priston::World::LoadStageObject(smStage->Objects(), smConfig.szFile_StageObject[cnt] );
-	}
-*/
 }
 
 void CloseStage()
@@ -1003,61 +998,16 @@ int doop = 0;
 
 int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 {
-/*
-	if ( doop<100 ) {
-		smStage->DrawStage( x, y, z, angX, angY, angZ );
-		doop++;
-		return TRUE;
-	}
-//smRender.RenderD3D();
-//	smRender.GeomVertex2D();
-	return smRender.RenderD3D();
-*/
 
 
 
 // 카메라 추적 메트릭스 만들기 ( sx,sy,sz -카메라  tx,ty,tz - 추적점 )
 //int MakeTraceMatrix ( eCAMERA_TRACE *lpeTrace , int sx, int sy, int sz, int tx, int ty, int tz )
-/*
-	eCAMERA_TRACE	eTrace;
-
-	MakeTraceMatrix( &eTrace , x,y,z, lpCurPlayer->pX , lpCurPlayer->pY , lpCurPlayer->pZ );
-
-	if ( smGameStage[0] ) smGameStage[0]->DrawStage( x, y, z, eTrace.AngX, eTrace.AngY, angZ ,&eTrace.eRotMatrix );
-	if ( smGameStage[1] ) smGameStage[1]->DrawStage( x, y, z, eTrace.AngX, eTrace.AngY, angZ ,&eTrace.eRotMatrix );
-*/
 	int cnt;
 	int r,g,b,l;
-/*
-	int rnd;
-	int dx,dy,dz,dist;
-
-		rnd = GetCurrentTime();
-		for(cnt=0;cnt<nLight;cnt++) {
-
-//			smRender.AddDynamicLight( smLight[cnt].x,smLight[cnt].y,smLight[cnt].z,
-//				smLight[cnt].r,smLight[cnt].g,smLight[cnt].b, 0 , smLight[cnt].Range );
-
-			dx = (x-smLight[cnt].x)>>FLOATNS;
-			dy = (y-smLight[cnt].y)>>FLOATNS;
-			dz = (z-smLight[cnt].z)>>FLOATNS;
-			dist = dx*dx+dy*dy+dz*dz;
-			if ( dist<0x100000	 ) {
-					smRender.AddDynamicLight( smLight[cnt].x,smLight[cnt].y,smLight[cnt].z,
-						160,160,160,0,256*fONE );
-			}
-		}
-*/
 
 
 	DrawLightCnt = 0;
-/*
-	smRender.SetCameraPosi( x, y, z, angX, angY, angZ );
-	if ( smGameStage[0] ) 
-		SetStageDynLight(smGameStage[0] , x,y,z );
-	if ( smGameStage[1] ) 
-		SetStageDynLight(smGameStage[1] , x,y,z );
-*/
 
 	Priston::Render::projectedGeometry.ZWriteAuto = TRUE;
 
@@ -1065,11 +1015,6 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 	//작 성 자 : 오 영 석
 	if( MipMapModeCreate )
 	//######################################################################################
-/*
-	smRENDFACE *lpRenderFace[2] = {0,0};
-	smRENDFACE *lpSelRendFace = 0;
-	int			  DepthZ[2] = { 0,0 };
-*/
  	for( cnt=0;cnt<2;cnt++ ) {
 		if ( smGameStage[cnt] ) {
 
@@ -1129,47 +1074,6 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 		}
 	}
 
-/*
-	if ( Moving_DblClick ) {
-		lpSelRendFace = lpRenderFace[0];
-		if ( !lpSelRendFace || ( lpRenderFace[1] && DepthZ[1]<DepthZ[0] ) ) {
-			lpSelRendFace = lpRenderFace[1];
-		}
-
-		int x,y,z;
-		int x1,z1,x2,z2;
-
-		if ( lpSelRendFace ) {
-			x=y=z=0;
-
-			for(cnt=0;cnt<3;cnt++) { 
-				x += ((smSTAGE_VERTEX *)lpSelRendFace->lpRendVertex[cnt]->lpSourceVertex)->x; 
-				y += ((smSTAGE_VERTEX *)lpSelRendFace->lpRendVertex[cnt]->lpSourceVertex)->y; 
-				z += ((smSTAGE_VERTEX *)lpSelRendFace->lpRendVertex[cnt]->lpSourceVertex)->z; 
-			}
-			x/=3;
-			y/=3;
-			z/=3;
-
-			lpCurPlayer->MoveFlag = TRUE;
-
-			x1 = lpCurPlayer->pX>>FLOATNS;
-			z1 = lpCurPlayer->pZ>>FLOATNS;
-
-			x2 = x>>FLOATNS;
-			z2 = z>>FLOATNS;
-		
-			lpCurPlayer->Angle.y = GetRadian2D( x1 ,z1, x2, z2 );
-
-			TracePos_DblClick.x = x;
-			TracePos_DblClick.y = y;
-			TracePos_DblClick.z = z;
-			TraceMode_DblClick = TRUE;
-		}
-
-		Moving_DblClick = FALSE;
-	}
-*/
 
 
 	//######################################################################################
@@ -1182,13 +1086,6 @@ int DisplayStage(int x , int y, int z, int angX, int angY, int angZ )
 
 //DarkLevel	
 	//return smStage->DrawStage( x, y, z, angX, angY, angZ );
-/*
-	for(cnt=0;cnt<2;cnt++) {
-		if ( smGameStage[cnt] ) {
-			DrawLightImage( smGameStage[cnt] , x,y,z );
-		}
-	}
-*/
 
 	if ( (MaterialFrame&0x3F)==0 ) {
 	//if ( (MaterialFrame&0x7F)==21 ) {
@@ -1379,11 +1276,6 @@ void SetPlayerBodyPattern( char *szBodyFile )
 	FILE *fp = fopen(szBuff, "rb");
 	if ( !fp ) return;
 	fclose(fp);
-/*
-	//관리자 캐릭터 모드시 상대방에 데이타 송출 금지
-	AdminCharDisable = TRUE;
-	AdminCharMode = 0;
-*/
 	lpCurPlayer->PatLoading = TRUE;
 	AddLoaderPattern( lpCurPlayer , szBuff , lpCurPlayer->smCharInfo.szModelName2 );
 	lpCurPlayer->DisplayTools = TRUE;
@@ -2354,15 +2246,6 @@ int PlayPat3D()
 
 					lpCurPlayer->chrAttackTarget = lpCharMsTrace;
 					lpCurPlayer->AttackExp = 0;
-				/*
-					if ( ((lpCurPlayer->dwActionItemCode^sinWM1)&sinITEM_MASK2)!=0 &&	//마법지팡이 크리티컬 없음
-						(rand()%100)<sinGetCritical( lpCharMsTrace->smCharInfo.Level ) ) {
-
-						lpCurPlayer->AttackCritcal = TRUE;			//크리티컬 공격 성공
-					}
-					else
-						lpCurPlayer->AttackCritcal = FALSE;
-				*/
 					lpCurPlayer->AttackCritcal = FALSE;
 
 					//마을 외에서만 공격 됨
@@ -2499,11 +2382,6 @@ int PlayPat3D()
 							}
 						}
 					}
-					/*
-					if ( LastAttackDamage==0 ) {
-						lpCurPlayer->AttackCritcal = -1;
-					}
-					*/
 				
 					if ( !AttackResult )	lpCurPlayer->AttackCritcal = -1;
 
@@ -2705,29 +2583,6 @@ int PlayPat3D()
 	fflag = 0;
 
 	if ( (PlayCounter & 0xFF)==0 && lpCurPlayer->dwObjectSerial ) {
-/*
-				if ( cldata.myPosition==100 || cldata.myPosition==101 ) {
-					//클랜 가입원
-					lpCurPlayer->smCharInfo.ClassClan = cldata.intClanMark;
-				}
-				else
-					lpCurPlayer->smCharInfo.ClassClan = 0;
-
-				if ( cldata.myPosition )
-					InitClanMode = cldata.myPosition;
-*/
-/*
-		if ( !InitClanMode && cldata.myPosition ) {
-			//클랜 데이타 입수
-			if ( cldata.myPosition==100 || cldata.myPosition==101 ) {
-				//클랜 가입원
-				lpCurPlayer->smCharInfo.ClassClan = cldata.intClanMark;
-				lpCurPlayer->smCharInfo.bUpdateInfo[0]++;
-				SendSetObjectSerial( lpCurPlayer->dwObjectSerial );
-			}
-			InitClanMode = cldata.myPosition;
-		}
-*/
 
 
 		if ( dwSoD_ResultTime<dwPlayTime ) {
@@ -2951,37 +2806,9 @@ int PlayPat3D()
 if ( smConfig.DebugMode ) {
 			if ( DarkLevel_Fix ) DarkLevel = DarkLevel_Fix;
 		}
-/*
-		if ( VRKeyBuff['9'] ) {
-			BackColor_mR = 20;
-			BackColor_mG = -10;
-			BackColor_mB = -10;
-			DarkLevel = 220;
-		}
-
-		if ( VRKeyBuff['8'] ) {
-			BackColor_mR = 20;
-			BackColor_mG = 20;
-			BackColor_mB = -20;
-			DarkLevel = 0;
-		}
-
-		if ( VRKeyBuff['7'] ) {
-			BackColor_mR = 0;
-			BackColor_mG = 0;
-			BackColor_mB = 0;
-		}
-*/
 
 		//날씨 조절 카운터
 		if ((PlayCounter&0xFF)==0) {
-/*
-			dwMod = GetModuleCheckSum( "wsock32.dll" );
-			if ( dwLastModuleChk && dwLastModuleChk!=dwMod ) {
-				dwLastModuleChk = dwMod;
-			}
-			dwLastModuleChk = dwMod;
-*/
 			//공격 마크 보안 카운터 얻기
 			Ptect_GetAttackCount();
 
@@ -3085,15 +2912,6 @@ if ( smConfig.DebugMode ) {
 			}
 		}
 
-/*
-		if ( lpCurPlayer->OnStageField>=0 && StageField[lpCurPlayer->OnStageField]->FieldCode==13 ) {
-			//물체 거리에 따른 사운드
-			esPlayObjectSound( 5 , -15385*fONE, 100*fONE , -24949*fONE );
-		}
-		else {
-			esPlayObjectSound( -1 , 0,0,0 );
-		}
-*/
 		if ( lpCurPlayer->OnStageField>=0 ) {
 			//배경 효과음 연주 ( 주기적 호출 )
 			StageField[lpCurPlayer->OnStageField]->PlayAmbient();
@@ -3104,19 +2922,6 @@ if ( smConfig.DebugMode ) {
 			}
 		}
 
-/*
-			cnt = 0;
-			//물체 거리에 따른 사운드
-			esPlayObjectSound2( 0 , 128, -15385*fONE, 100*fONE , -24949*fONE );
-			esPlayObjectSound2( 1 , 128, -14047*fONE, 100*fONE , -25762*fONE );
-			//cnt += esPlayObjectSound2( 1 , -15385*fONE, 100*fONE , -24949*fONE , 0 );
-
-		}
-
-		if ( ResetLastVolumeDist()>800 ) {
-			esPlayObjectSound2( -1 , 0,0,0,0 );
-		}
-*/
 	}
 /*
 */
@@ -3172,12 +2977,6 @@ if ( smConfig.DebugMode ) {
 		else {
 			dwRotPlayDelayTime = dwPlayTime+30*1000;			//30초 이후에 변경 가능하도록 설정
 		}
-/*
-		if (  (PlayCounter&0x3FFF)==0 && (dwDebugBack^dwDebugXor)!=0 ) {
-			//서버에 관리자 모드 설정 확인
-			SendAdminMode2( dwDebugBack^dwDebugXor );
-		}
-*/
 		if (  (PlayCounter&0x3FFF)==0 && smConfig.DebugMode ) {
 			//서버에 관리자 모드 설정 확인
 			SendAdminMode2( smConfig.DebugMode );
@@ -3211,13 +3010,6 @@ if ( smConfig.DebugMode ) {
 		CheckEnergyGraphError();
 		//인벤토리 돈 검사
 		//CheckInvenMoney();
-/*
-//오토 마우스 감지용
-DWORD	AutoMouse_LastCheckTime = 0;
-DWORD	AutoMouse_StartCheckTime = 0;
-int		AutoMouse_WM_Count = 0;
-int		AutoMouse_Attack_Count = 0;
-*/
 		//오토 마우스 감지
 		if ( AutoMouse_StartCheckTime ) {
 			if ( (AutoMouse_StartCheckTime+30000)<dwPlayTime ) {
@@ -3228,14 +3020,6 @@ int		AutoMouse_Attack_Count = 0;
 					SendSetHackUser2( 8100 , AutoMouse_WM_Count );
 					if ( smConfig.DebugMode ) AddChatBuff( ">Warning AutoMouse" , 0 );
 				}
-				/*
-				if ( smConfig.DebugMode ) {
-					char szBuff[256];
-					wsprintf( szBuff , "CM : Distance( %d ) Target( %d ) WM( %d )" ,
-						AutoMouse_Distance , AutoMouse_Attack_Count , AutoMouse_WM_Count );
-					AddChatBuff( szBuff );
-				}
-				*/
 
 				AutoMouse_StartCheckTime = dwPlayTime;
 				AutoMouse_WM_Count = 0;
@@ -3258,17 +3042,6 @@ int		AutoMouse_Attack_Count = 0;
 #ifdef _TEST_SERVER
 	//치트 시물레이션
 	if ( smConfig.DebugMode && VRKeyBuff[VK_CONTROL] && VRKeyBuff['N'] && sinGetKeyClick('M' ) ) {
-		/*
-		sinPlusMoney( 2101234532 );
-		//lpCurPlayer->smCharInfo.szName[0] = 0;
-		lpCurPlayer->smCharInfo.Level = 2;
-		ReformCharForm();
-		*/
-		/*
-		if ( MouseItem.Flag ) {
-			MouseItem.sItemInfo.PotionCount = 200;
-		}
-		*/
 
 		if ( !ParkPlaying )
 			Play_ParkPlayer( "mms://hapkido.re.kr/hapkido/8833/movie_158.asf" , 200,200, 300,300 , 150 );
@@ -3434,10 +3207,6 @@ int DrawPat3D( int x, int y, int z, int ax, int ay, int az )
 
 
 
-	/*
-				AttackAnger+=2;
-				if ( AttackAnger>100 ) AttackAnger=100;
-	*/
 
 
 	SelZ = 65536*16384;
@@ -3924,75 +3693,6 @@ int DrawPat2D( int x, int y, int z, int ax, int ay, int az )
 
 
 	
-/*
-	posi.x = lpCurPlayer->pX;
-	posi.y = lpCurPlayer->pY;
-	posi.z = lpCurPlayer->pZ;
-
-	angle.x = GetRadian( lpCurPlayer->Angle.x );
-	angle.y = GetRadian( lpCurPlayer->Angle.y );
-	angle.z = GetRadian( lpCurPlayer->Angle.z );
-	angle.y = (-angle.y+ANGLE_180)&ANGCLIP;
-
-	if ( lpCurPlayer->BodyModel->TmParent ) {
-		lpCurPlayer->BodyModel->TmParent->SetPosi(  &posi , &angle );
-		lpCurPlayer->BodyModel->TmParent->SetFrame ( lpCurPlayer->BodyModel->Frame );
-	}
-
-//	smFACE2D face2d;
-
-	face2d.TexRect.left = 0;
-	face2d.TexRect.right = 1;
-	face2d.TexRect.top = 0;
-	face2d.TexRect.bottom = 1;
-	face2d.width  = 50 << FLOATNS;
-	face2d.height = 100 << FLOATNS;
-	face2d.Transparency = 255;
-	face2d.r = 255; face2d.g = 255; face2d.b = 255;
-	face2d.x = (-100)<<FLOATNS;
-	face2d.z = (-2500)<<FLOATNS;
-	face2d.y = (200<<FLOATNS);
-
-
-	face2d.MatNum = FlameMaterial;
-
-	smRender.Init();
-
-	smRender.SetCameraPosi( x,y,z, ax,ay,az );
-
-	if ( smRender.AddFace2D ( &face2d ) ) {
-		smRender.SetClipStates( SMCLIP_LEFT|SMCLIP_RIGHT|SMCLIP_TOP|SMCLIP_BOTTOM );
-		smRender.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
-		smRender.GeomVertex2D( FALSE );				// 버텍스를 2D좌표로 변환  
-		smRender.RenderD3D();
-	}
-
-
-
-	face2d.TexRect.left = 0;
-	face2d.TexRect.right = 1;
-	face2d.TexRect.top = 0;
-	face2d.TexRect.bottom = 1;
-	face2d.width  = 20 << FLOATNS;
-	face2d.height = 20 << FLOATNS;
-	face2d.Transparency = 255;
-	face2d.r = 255; face2d.g = 255; face2d.b = 255;
-	face2d.x = (28*64)<<FLOATNS;
-	face2d.z = (28*64)<<FLOATNS;
-	face2d.y = (250<<FLOATNS);
-	face2d.MatNum = ShineMaterial;
-
-	smRender.Init();
-
-	smRender.SetCameraPosi( x,y,z, ax,ay,az );
-
-	if ( smRender.AddFace2D ( &face2d ) ) {
-		smRender.SetClipStates( SMCLIP_LEFT|SMCLIP_RIGHT|SMCLIP_TOP|SMCLIP_BOTTOM );
-		smRender.ClipRendFace();							// 전체 렌더링 페이스를 클리핑
-		smRender.GeomVertex2D( FALSE );				// 버텍스를 2D좌표로 변환  
-		smRender.RenderD3D();
-	}
-*/
 
 	Draw2DCounter++;
 
@@ -4135,15 +3835,6 @@ RECT	PartyTradeButtonRect[3] = {
 };
 
 RECT	PartyTradeToolTipRect = { 701,134,70,28 };
-*/
-/*
-RECT	PartyTradeButtonRect[3] = {
-	{	700,120, 20, 20	},	
-	{	725,120, 20, 20	},	
-	{	750,120, 20, 20	}
-};
-
-RECT	PartyTradeToolTipRect = { 701,138,70,28 };
 */
 RECT	PartyTradeButtonRect[4] = {
 	{	00,0, 20, 20	},	
@@ -4506,21 +4197,7 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 			{
 				if ( EachTradeButton )
 				{
-					/*
-					ly = MidY+80;
-					wsprintf( szBuff , "Level : %d", chrEachPlayer.smCharInfo.Level );
-					dsTextLineOut( hdc , MidX-50 , ly , szBuff , lstrlen(szBuff) );
-					*/
 #ifdef	_NEW_PARTRADE
-	/*
-					int wx = (WinSizeX*256)/800;
-					int wy = (120*wx/256)-120;
-					wx = (720*wx/256)-720;
-					if ( EachTradeButtonMode )
-						dsDrawTexImage( MatEachMenuBox , 700+wx, 120+wy, 120,50, 255, 0 );
-					else
-						dsDrawTexImage( MatEachMenuBox , 700+wx, 120+wy, 120,50, 255, 0 );
-	*/
 
 					PartyButtonPoint.y = MidY+(h>>1);
 
@@ -4572,12 +4249,6 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 			}
 
 
-			/*
-			//메뉴 버튼 테두리
-			MatEachMenuBox = CreateTextureMaterial( "image\\cw-1.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
-			MatEachTradeButton[0] = CreateTextureMaterial( "image\\CW-trade0.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
-			MatEachTradeButton[1] = CreateTextureMaterial( "image\\CW-trade1.tga" ,0 , TRUE ,FALSE , FALSE , SMMAT_BLEND_ALPHA );
-			*/
 			renderDevice.EndScene();
 		}
 
@@ -4857,22 +4528,9 @@ int DrawEachPlayer( float fx , float fy , int SizeMode , int layoutHeight )
 
 				if ( DisplayDebug ) // && chrEachPlayer.smCharInfo.State==smCHAR_STATE_USER ) {
 				{
-					/*
-					wsprintf( szBuff , "모델1:%s", chrEachPlayer.smCharInfo.szModelName );
-					dsTextLineOut( hdc , MidX-160 , ly , szBuff , lstrlen(szBuff) );
-					ly+=16;
-					wsprintf( szBuff , "모델2:%s", chrEachPlayer.smCharInfo.szModelName2 );
-					dsTextLineOut( hdc , MidX-160 , ly , szBuff , lstrlen(szBuff) );
-					ly+=16;
-					*/
 					std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "Frame   :%d", chrEachMaster->frame);
 					dsTextLineOut( hdc , MidX-100 , ly , szBuff , lstrlen(szBuff) );
 					ly+=16;
-					/*
-					wsprintf( szBuff , "내 프레임:%d", lpCurPlayer->frame);
-					dsTextLineOut( hdc , MidX-100 , ly , szBuff , lstrlen(szBuff) );
-					ly+=16;
-					*/
 					std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "RcvMoton:%d,%d", (chrEachMaster->PlayBuffCnt&PLAYBUFF_MASK) ,(chrEachMaster->PlayBuffPosi_End&PLAYBUFF_MASK) );
 					dsTextLineOut( hdc , MidX-100 , ly , szBuff , lstrlen(szBuff) );
 					ly+=16;

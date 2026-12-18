@@ -1,58 +1,7 @@
 #ifndef _HO_LOGIC_H_
 #define _HO_LOGIC_H_
 
-/*
-//고장난 무기 치료...
-class HoWeaponFix : public HoEffectObject
-{
-public:
-	HoWeaponFix();
-	~HoWeaponFix();
 
-private:	
-	int	TimeCount;    //시간 카운트
-	
-	int CurrentBlendValue;
-	int BlendStep;
-	
-	int VertexCount;
-	int WeaponFixImage;
-
-	int DestX;
-	int DestY;
-	int DestWidth;
-	int DestHeight;
-
-
-	int CurrentWidth, CurrentHeight;
-	int WidthStep, HeightStep;
-public:
-	int Start(int x, int y, int sizeX, int sizeY);
-	int Draw();
-	int Init();
-
-	int Main();
-};
-*/
-
-/*
-//Potion에 쓰는 Particle
-class HoPotionParticle : public HoEffectParticle
-{
-public:
-	HoPotionParticle();
-	~HoPotionParticle();
-private:
-	int		LocalAngle;
-
-public:
-	int Main();
-	void Init();
-
-	int Draw(int x, int y, int z, int ax, int ay, int az);
-	int Start(int x, int y, int z, float xv, float yv, float zv, char *iniName);
-};
-*/
 
 #define PAT_PROCESS		2000
 #define PAT_END			3000
@@ -286,12 +235,6 @@ public:
 
 
 private:
-	/*
-	POINT3D					RotateAngle;
-	HoPrimitiveBillboard	BackBillBoard;
-
-	smCHAR					*Character;
-	*/
 	POINT3D DirectionAngle;	
 	POINT3D	PosList[POS_LIST_MAX];
 	int		PosListCount;

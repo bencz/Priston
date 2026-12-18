@@ -324,17 +324,6 @@ int DrawParticle(int x, int y, int z, int ax, int ay, int az )
 	return TRUE;
 }
 
-/*
-//·»´õ¸µÇÒ ºû ±¸Á¶Ã¼
-struct smRENDLIGHT {
-	int type;
-	int x,y,z;
-	int rx,ry,rz;
-	int Range;
-	int dRange;
-	int r,g,b,a;
-};
-*/
 
 //#define DYN_LIGHT_TYPE_SPARK		1
 //#define DYN_LIGHT_TYPE_SPARK		1

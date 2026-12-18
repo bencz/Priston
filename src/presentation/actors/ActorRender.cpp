@@ -510,11 +510,6 @@ int smCHAR::Draw()
 	CameraAngle.y = smCHAR_CameraAngY;
 	CameraAngle.z = smCHAR_CameraAngZ;
 
-	/*
-		if ( GetProjPosi( x,y,z , &CameraPosi , &CameraAngle )==TRUE ) {
-			smSayBox.DrawText( 0 , x , y , z );
-		}
-	*/
 
 	angle = ShownAngle();
 
@@ -530,16 +525,6 @@ int smCHAR::Draw()
 	cg = Priston::Render::projectedGeometry.Color_G;
 	cb = Priston::Render::projectedGeometry.Color_B;
 	ca = Priston::Render::projectedGeometry.Color_A;
-/*
-		if ( smCharInfo.wPlayClass[0] ) {
-			//보스 몬스터
-			if ( smCharInfo.State==smCHAR_STATE_ENEMY ) {
-				sAddColorEffect[SMC_R] = 100;
-				sAddColorEffect[SMC_G] = 50;
-				sAddColorEffect[SMC_B] = 70;
-			}
-		}
-*/
 
 	//일반 몬스터
 	sR = sAddColorEffect[SMC_R];

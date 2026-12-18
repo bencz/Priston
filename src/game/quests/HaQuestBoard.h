@@ -46,19 +46,6 @@ int SetQuestBoard()
 	case SIN_QUEST_CODE_CHANGEJOB3:
 		//3차스킬 퀘스트
 		lpQuest_ChangeJob3 = (sQUEST_CHANGEJOB3 *)szTemp;
-/*
-		switch( lpQuest_ChangeJob3->State ) {
-		case 1:		//뱀프를 가져오기
-			InterfaceParty.quest_Progress_Set( mgQuestName[3][0], mgQuestName[3][2] );
-			break;
-		case 3:		//아이템을 숙련해와
-			InterfaceParty.quest_Progress_Set( mgQuestName[3][1], mgQuestName[3][3] );
-			break;
-		case 4:		//거의 끝
-			InterfaceParty.quest_Progress_Set( mgQuestName[4][0], mgQuestName[4][2] );
-			break;
-		}
-*/
 		lpTitle = "";
 		lpMission = lpTitle;
 		cnt = 5 + 3*Priston::ChangeJob3Quest::GroupOfJob( lpCurPlayer->smCharInfo.JOB_CODE );
@@ -101,43 +88,12 @@ int SetQuestBoard()
 			lpTitle = mgQuestName[cnt+1][1]; lpMission = mgQuestName[cnt+1][3];
 			InterfaceParty.quest_Progress_Set( lpTitle, lpMission );
 		}
-/*
-		if ( qCnt>=4 ) {
-			lpTitle = mgQuestName[cnt+2][0]; lpMission = mgQuestName[cnt+2][2];
-			InterfaceParty.quest_Progress_Set( lpTitle, lpMission );
-		}
-*/
 		if ( qCnt>=5 ) {
 			lpTitle = mgQuestName[cnt+2][0]; lpMission = mgQuestName[cnt+2][2];
 			InterfaceParty.quest_Progress_Set( lpTitle, lpMission );
 		}
 
 
-/*
-		switch( lpQuest_ChangeJob3->State ) {
-		case 1:		//뱀프를 가져오기
-			lpTitle = mgQuestName[cnt][0]; lpMission = mgQuestName[cnt][2];
-			break;
-		case 3:		//아이템을 숙련해와
-			if ( lpQuest_ChangeJob3->Monster[0]<=1 ) {
-				lpTitle = mgQuestName[cnt][1]; lpMission = mgQuestName[cnt][3];
-			}
-			if ( lpQuest_ChangeJob3->Monster[0]==2 ) {
-				lpTitle = mgQuestName[cnt+1][0]; lpMission = mgQuestName[cnt+1][2];
-			}
-			if ( lpQuest_ChangeJob3->Monster[0]==3 ) {
-				lpTitle = mgQuestName[cnt+1][1]; lpMission = mgQuestName[cnt+1][3];
-			}
-			if ( lpQuest_ChangeJob3->Monster[0]==4 ) {
-				lpTitle = mgQuestName[cnt+2][0]; lpMission = mgQuestName[cnt+2][2];
-			}
-			break;
-		case 4:		//거의 끝
-			lpTitle = mgQuestName[cnt+2][0]; lpMission = mgQuestName[cnt+2][2];
-			break;
-		}
-		InterfaceParty.quest_Progress_Set( lpTitle, lpMission );
-*/
 		break;
 
 		//레벨별 퀘스트

@@ -221,24 +221,6 @@ int smCHAR::ShootingMain()
 	}
 
 //	y += fONE* ;
-/*
-		he = TRUE;
-
-		//지정된 방향의 거리를 잇는 선분에 폴리건이 충돌하는지 확인 
-		
-		if ( lpStage ) {
-			he = lpStage->CheckVecImpact( &ShootingPosi, &ShootingAngle , step );
-		}
-		else {
-			if ( smGameStage[0] ) {
-				he = smGameStage[0]->CheckVecImpact( &ShootingPosi, &ShootingAngle , step );	
-			}
-
-			if ( he==TRUE && smGameStage[1] ) {
-				he = smGameStage[1]->CheckVecImpact( &ShootingPosi, &ShootingAngle , step );
-			}
-		}
-*/
 		if ( ShootingCount>60*2 ) { //|| he==FALSE  ) {
 			ShootingFlag=FALSE;
 		}
@@ -484,17 +466,6 @@ int smCHAR::PlayAttack( int EventFlag )
 			Record_RecvDamageCount++;			//데미지 카운터
 
 			if ( cnt<lpTransAttackData->AttackSize && sinGetLife()>0 && ( len<(330*330) || act ) && DisplayAlpha==0 ) {
-/*
-				lpChar = 0;
-
-				//공격한 상대방을 찾아 방향을 바꾼다
-				for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
-					if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial==lpTransAttackData->dwDestObjectSerial ) {
-						lpChar = &chrOtherPlayer[cnt];
-						break;
-					}
-				}
-*/
 
 				lpChar = this;
 
@@ -564,24 +535,6 @@ int smCHAR::PlayAttack( int EventFlag )
 							if ( lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_MECHANICIAN ) {
 								//스파크 쉴드 적용
 								dm_SendTransDamage( lpChar , 0,0,0,0, SKILL_PLAY_SPARK_SHIELD|0x100 , FALSE );
-								/*
-								//스파크 쉴드
-								if ( lpCurPlayer->HvLeftHand.Model ) {
-									if ( lpCurPlayer->GetToolBipPoint( &lpCurPlayer->HvLeftHand , &x,&y,&z ) ) {
-
-										Pos1.x = x;//lpCurPlayer->pX;
-										Pos1.y = y;//lpCurPlayer->pY;
-										Pos1.z = z;//lpCurPlayer->pZ;
-
-										Pos2.x = lpChar->pX;
-										Pos2.y = lpChar->pY+24*fONE;
-										Pos2.z = lpChar->pZ;
-
-										AssaParticle_SparkShieldDefence( &Pos1 , &Pos2 );
-										SkillPlaySound( SKILL_SOUND_SKILL_SPARK2	 , lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ );
-									}
-								}
-								*/
 							}
 							//디바인 인홀레이션
 							if ( lpCurPlayer->smCharInfo.JOB_CODE==JOBCODE_KNIGHT ) {

@@ -378,15 +378,6 @@ void CHelp::menuInit(int num)
 
 
 
-		/*
-		bottom_left=(Box_y+32)+(nHeight_Count*13);
-		top_right  = (Box_x+32)+(16*25);
-		HelpMenu[3].left = Box_y + 13;//Box_x;		//박스
-		HelpMenu[3].top = bottom_left;
-		HelpMenu[3].right = HelpMenu[3].left+48;//32*2 + 16*nBoxWidth_Count+Box_x;
-		HelpMenu[3].bottom = HelpMenu[3].top+23;//32*2 + 16*nBoxHeight_Count+Box_y;	
-
-		*/
 		break;
 	}
 }
@@ -738,123 +729,6 @@ BOOL CHelp::CheckLevel(int level,int type)
 	
 }
 
-/*void CHelp::CheckLevel(int level,int type)
-{	
-	nBoxWidth_Count=24;
-	nBoxHeight_Count=5;
-	switch(level)
-	{
-	case 1: //1~4  템스크론, 5~8 모라이언
-		if(type <5)
-		{
-			//템스크론에서 캐릭터 처음 생성할때
-			GetHelpContent("CreateCha_Temscron","Key0",);
-		}
-		else
-		{
-			//모라이언에서 캐릭터 처음 생성할때
-			GetHelpContent("CreateCha_Moraion","Key1");
-		}
-		break;
-	case 2: //레벨2
-		GetHelpContent("Level_2","Key2");
-		nBoxHeight_Count+=2;
-		break;
-	case 3:
-		GetHelpContent("Level_3","Key3");
-		nBoxHeight_Count+=1;
-		break;
-	case 4:
-		GetHelpContent("Level_4","Key4");
-		break;
-	case 5:
-		GetHelpContent("Level_5","Key5");
-		break;
-	case 6:
-		GetHelpContent("Level_6","Key6");
-		nBoxHeight_Count+=3;
-		break;
-	case 8:
-		GetHelpContent("Level_8","Key7");
-		break;
-	case 10:
-		nBoxHeight_Count+=3;
-		if(type <5)
-		{
-			//템스크론
-			GetHelpContent("Level_10_Temscron","Key8");
-		}
-		else
-		{
-			//모라이언
-			GetHelpContent("Level_10_Moraion","Key9");
-		}
-		break;
-	case 12:
-		nBoxHeight_Count+=1;
-		GetHelpContent("Level_12","Key10");
-		break;
-	case 15:
-		nBoxHeight_Count+=3;
-		GetHelpContent("Level_15","Key11");
-		break;
-	case 17:
-		GetHelpContent("Level_17","Key12");
-		break;
-	case 20:
-		nBoxHeight_Count+=1;
-		if(type<5)
-		{		
-			GetHelpContent("Level_20_Temscron","Key13");
-		}
-		else
-		{
-			GetHelpContent("Level_20_Moraion","Key24");
-		}
-		
-		break;
-	case 22:
-		nBoxHeight_Count-=2;
-		GetHelpContent("Level_22","Key14");
-		break;
-	case 25:
-		nBoxHeight_Count+=2;
-		GetHelpContent("Level_25","Key15");
-		break;
-	case 30:
-		nBoxHeight_Count-=1;
-		GetHelpContent("Level_30","Key16");
-		break;
-	case 40:
-		nBoxHeight_Count-=1;
-		GetHelpContent("Level_40","Key17");
-		break;
-	case 50:
-		nBoxHeight_Count-=2;
-		GetHelpContent("Level_50","Key18");
-		break;
-	case 55:
-		GetHelpContent("Level_55","Key19");
-		break;
-	case 60:
-		GetHelpContent("Level_60","Key20");
-		break;
-	case 65:
-		nBoxHeight_Count-=1;
-		GetHelpContent("Level_65","Key21");
-		break;
-	case 70:
-		nBoxHeight_Count-=1;
-		GetHelpContent("Level_70","Key22");
-		break;
-	case 80:
-		nBoxHeight_Count+=2;
-		GetHelpContent("Level_80","Key23");
-		break;
-	}
-	
-}
-*/
 void CHelp::Draw_Help_Text(char *str, int x, int y, int sw)
 {
 	char strbuf[1024];
@@ -899,15 +773,6 @@ jmp1:
 				dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
 			}
 			
-			/*
-			if(sw==2){
-				SetTextColor( hdc, RGB(255, 255, 255));	//클랜이름입력시 흰색				
-			}
-			else {
-				SetTextColor( hdc, RGB(230, 255, 240));	//일반글자색
-			}
-			dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
-			*/
 			
 
 			ZeroMemory(strbuf, sizeof(strbuf));
@@ -992,18 +857,6 @@ int CHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , i
 	float x2 = (x+w);
 	float y2 = (y+h);
 	
-	/*
-	if(x1 < clipLeft)
-		x1 = clipLeft;
-	if(y1 < clipTop)
-		y1 = clipTop;
-
-	if(x2 >= clipRight)
-		x2 = clipRight-1;
-
-	if(y2 >= clipBottom)
-		y2 = clipBottom-1;
-	*/
 
 	//x1, y1, x2, y2 는 클립된 사각영역이다..
 	Priston::Render::ScreenVertex tlVertex[4];
@@ -1016,50 +869,8 @@ int CHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , i
 		tlVertex[cnt].specular  =  RGBA_MAKE( specular,specular,specular,0 );
 		tlVertex[cnt].sz = 0;
 	}
-	/*
-	tlVertex[0].sx = x1;
-	tlVertex[0].sy = y1;
-	tlVertex[0].tu = 1.0f*( (x1-(float)x)/w);
-	tlVertex[0].tv = 1.0f*( (y1-(float)y)/h);
-	
-	tlVertex[1].sx = x1;
-	tlVertex[1].sy = y2;
-	tlVertex[1].tu = 1.0f*( (x1-(float)x)/w);
-	tlVertex[1].tv = 1.0f*( (y2-(float)y)/h);
-	
-	tlVertex[2].sx = x2;
-	tlVertex[2].sy = y1;
-	tlVertex[2].tu = 1.0f*( (x2-(float)x)/w);
-	tlVertex[2].tv = 1.0f*( (y1-(float)y)/h);
-	
-	tlVertex[3].sx = x2;
-	tlVertex[3].sy = y2;
-	tlVertex[3].tu = 1.0f*( (x2-(float)x)/w);
-	tlVertex[3].tv = 1.0f*( (y2-(float)y)/h);
-	*/
 	
 	//이게 진짜...
-	/*
-	tlVertex[0].sx = x1;
-	tlVertex[0].sy = y1;
-	tlVertex[0].tu = 1.0f*(float)( (x1-(float)x)/(float)w);
-	tlVertex[0].tv = 1.0f*(float)( (y1-(float)y)/(float)h);
-	
-	tlVertex[1].sx = x1;
-	tlVertex[1].sy = y2;
-	tlVertex[1].tu = 1.0f*(float)( (x1-(float)x)/(float)w);
-	tlVertex[1].tv = 1.0f*(float)( (y2-(float)y)/(float)h);
-	
-	tlVertex[2].sx = x2;
-	tlVertex[2].sy = y1;
-	tlVertex[2].tu = 1.0f*(float)( (x2-(float)x)/(float)w);
-	tlVertex[2].tv = 1.0f*(float)( (y1-(float)y)/(float)h);
-	
-	tlVertex[3].sx = x2;
-	tlVertex[3].sy = y2;
-	tlVertex[3].tu = 1.0f*(float)( (x2-(float)x)/(float)w);
-	tlVertex[3].tv = 1.0f*(float)( (y2-(float)y)/(float)h);
-	*/
 
 	
 	tlVertex[0].sx = x1;
@@ -1082,27 +893,6 @@ int CHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float h , i
 	tlVertex[3].tu = 1.0f;
 	tlVertex[3].tv = 1.0f;
 	
-	/*
-	tlVertex[0].sx = x;
-	tlVertex[0].sy = y;
-	tlVertex[0].tu = 0;
-	tlVertex[0].tv = 0;
-
-	tlVertex[1].sx = x;
-	tlVertex[1].sy = y+h;
-	tlVertex[1].tu = 0;
-	tlVertex[1].tv = 1;
-
-	tlVertex[2].sx = x+w;
-	tlVertex[2].sy = y;
-	tlVertex[2].tu = 1;
-	tlVertex[2].tv = 0;
-
-	tlVertex[3].sx = x+w;
-	tlVertex[3].sy = y+h;
-	tlVertex[3].tu = 1;
-	tlVertex[3].tv = 1;
-	*/
 
 	//뒤집힌면 그리기
 	//renderDevice.SetCullMode(Priston::Render::CullMode::None);
@@ -1217,15 +1007,6 @@ jmp1:
 				dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
 			}
 			
-			/*
-			if(sw==2){
-				SetTextColor( hdc, RGB(255, 255, 255));	//클랜이름입력시 흰색				
-			}
-			else {
-				SetTextColor( hdc, RGB(230, 255, 240));	//일반글자색
-			}
-			dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
-			*/
 			
 
 			ZeroMemory(strbuf, sizeof(strbuf));
@@ -1307,15 +1088,6 @@ jmp1:
 				dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
 			}
 			
-			/*
-			if(sw==2){
-				SetTextColor( hdc, RGB(255, 255, 255));	//클랜이름입력시 흰색				
-			}
-			else {
-				SetTextColor( hdc, RGB(230, 255, 240));	//일반글자색
-			}
-			dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
-			*/
 			
 
 			ZeroMemory(strbuf, sizeof(strbuf));

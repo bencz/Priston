@@ -148,14 +148,6 @@ void cSINWARPGATE::Main()
 					sHaWarpGate.GateSelect = i;
 					SetWarGateSelectEffect(sSinWarpGate.MapPosi.x + sHaWarpGate.GatePosi[i].x , sSinWarpGate.MapPosi.y + sHaWarpGate.GatePosi[i].y);
 					// 장별 - 블레스 캐슬
-					/*
-					if ( sBiInfo && (sBiInfo->EventPlay[0]&BIMASK_ADULT_USER)!=0 ) {
-						cSinHelp.sinShowHelp(SIN_HELP_KIND_WARPGATE,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),HaWarpGateDoc[i]);  
-					}
-					else{
-						cSinHelp.sinShowHelp(SIN_HELP_KIND_WARPGATE,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),haC_Not_TeleportFilePath);  
-					}
-					*/
 				}
 		}
 		//-------------------------------------------------------------------------------------------------------------------/
@@ -333,17 +325,6 @@ void cSINWARPGATE::KeyDown()
 *-----------------------------------------------------------------------------*/	
 void cSINWARPGATE::DrawText()
 {
-/*
-	HDC	hdc;
-	char strBuff[128]; 
-	renderDevice.GetUiTextDC( &hdc );
-
-	SelectObject( hdc, sinFont);
-    SetBkMode( hdc, TRANSPARENT ); 
-	SetTextColor( hdc, RGB(255,255,255) ); 
-
-	renderDevice.ReleaseUiTextDC( hdc );
-	*/
 }
 /*----------------------------------------------------------------------------*
 *						활성화될 워프게이트를 찾는다

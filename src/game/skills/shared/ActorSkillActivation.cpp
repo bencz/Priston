@@ -197,12 +197,6 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 //	case SKILL_PLAY_GROUND_PIKE:
 //		break;
 
-/*
-	case SKILL_PLAY_SPARK:
-		//스파크
-		StartSkillDest( pX,pY,pZ, Angle.x , Angle.y , Angle.z , SKILL_AUTOMATION ); 
-		break;
-*/
 
 	case SKILL_PLAY_GROUND_PIKE:
 		//그라운드 파이크
@@ -287,17 +281,6 @@ int smCHAR::BeginSkill( int SkilCode , int Level , smCHAR *lpTarChar , int x, in
 		SkillPlaySound( SKILL_SOUND_SKILL_SWIFT_AXE1 , pX,pY,pZ );
 		break;
 
-/*
-	case SKILL_PLAY_METEO:
-		//메테오
-		if ( lpTarChar ) {
-			Skil_RangeAttack( lpTarChar->pX, lpTarChar->pY, lpTarChar->pZ, 160*fONE , 20 , 0 );
-			SetMotionFromCode( CHRMOTION_STATE_ATTACK );
-			StartSkillDest( pX,pY,pZ , lpTarChar->pX,lpTarChar->pY,lpTarChar->pZ , SKILL_METEO );
-		}
-		else
-			return FALSE;
-*/
 		break;
 
 

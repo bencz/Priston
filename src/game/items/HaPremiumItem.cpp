@@ -445,20 +445,6 @@ void cHaPremiumItem::DrawUp()
 					}
 				break;
 
-				/*
-				case nsPremiumItem::VAMPIRIC_CUS:  //뱀피릭 커스핏
-					if( SINITEM_TIME_5MINUTE >  dwCurrentTime)
-						MinLen =(32-(dwCurrentTime)/(SINITEM_TIME_5MINUTE/32));	//한칸당 찍이는초 
-					else
-						MinLen =(32-(dwCurrentTime)/(SINITEM_TIME_10MINUTE/32));	//한칸당 찍이는초 
-				break;
-				case nsPremiumItem::MANA_RECHAR_P:  //마나 리차징 포션
-					if( SINITEM_TIME_5MINUTE >  dwCurrentTime)
-						MinLen =(32-(dwCurrentTime)/(SINITEM_TIME_5MINUTE/32));	//한칸당 찍이는초 
-					else
-						MinLen =(32-(dwCurrentTime)/(SINITEM_TIME_10MINUTE/32));	//한칸당 찍이는초 
-				break;
-				*/
 				case nsPremiumItem::VAMPIRIC_CUS:  // pluto 뱀피릭 커스핏
 					switch( CheckTime( dwCurrentTime ) )
 					{

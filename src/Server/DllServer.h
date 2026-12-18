@@ -86,31 +86,6 @@ int	bUrs_Expined( rsPLAYINFO *lpPlayInfo );
 int	bSql_ServerDown();
 int	bSql_ServerExit();
 
-/*
-//아이템 구조체
-struct LogITEM {
-	int 		size;		// 사용한 구조체의 크기
-	char 		UserID[32];  	// 사용자 ID
-	char 		CharName[24]; 	// 사용자 캐랙터 이름
-	int 		Flag;		// 아이템 정보
-	int		ItemCount;	// 처리할 아이템 갯수
-	_LogITEM	Item[32];	// 아이템 정보
-};
-
-//거래 아이템 처리 구조체
-struct LogITEM_TRADE {
-	int 		size;		// 사용한 구조체의 크기
-	char 		UserID[32];  	// 사용자 ID
-	char 		CharName[24]; 	// 사용자 캐랙터 이름
-	int 		Flag;		// 아이템 정보
-
-	char 		TUserID[32];  	// 사용자 ID
-	char 		TCharName[24];	// 거래 캐랙터 이름
-	int		Money;		// 거래한 금액
-	int		ItemCount;	// 거래한 아이템 갯수
-	_LogITEM 	Item[32];	// 아이템 정보
-};
-*/
 
 struct	LogITEM_QUE {
 	int		LogType;
@@ -159,15 +134,6 @@ int	bClan_InsertPoint( rsPLAYINFO *lpPlayInfo , int point );
 
 
 /////////////////////////////// 중국판 인증 DLL ////////////////////////////////
-/*
-extern HINSTANCE hUsrLogInDLL;					// Handle to DLL
-typedef int (*LPFNUSRLOGIN)(const char *ID,const char *PW, const char *IP );
-typedef int (*LPFNUSRLOGOUT)(const char *ID, const char *IP );
-typedef int (*LPFNUSRLOGOUT_IP_BLOCK)(const char *ID, const char *IP , const int min );
-extern LPFNUSRLOGIN URSLoginIP;				// Function pointer
-extern LPFNUSRLOGOUT URSLogoutIP;				// Function pointer
-extern LPFNUSRLOGOUT_IP_BLOCK URSLogoutIPBlock;				// Function pointer
-*/
 
 
 //////////////////////////////////////////////////////////////////////////////

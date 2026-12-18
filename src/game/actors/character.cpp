@@ -603,17 +603,6 @@ int smCHAR::Main()
 						pZ = OldPos.z;
 					}
 				}
-/*
-				if ( OnStageField>=0 && StageField[OnStageField]->FieldEvent==FIELD_EVENT_NIGHTMARE ) {
-					//페허마을 하드몬스터 이벤트 지역 막음
-					if ( rsHardCoreEventPosY<pY && rsHardCoreEventInterLineZ>pZ && rsHardCoreEventOutLineZ<pZ ) {
-						pX = OldPos.x;
-						pY = OldPos.y;
-						pZ = OldPos.z;
-					}
-
-				}
-*/
 				if ( OnStageField>=0 && StageField[OnStageField]->FieldCode==rsCASTLE_FIELD ) {
 					//블래스 캐슬 성문 입구
 					if ( pZ<CastleBattleZone_DoorLineZ+16*fONE && pZ>CastleBattleZone_DoorLineZ-48*fONE &&
@@ -644,13 +633,6 @@ int smCHAR::Main()
 						TraceMode_DblClick = 0;
 					}
 				}
-/*
-int CastleBattleZone_LineZ = -24043*fONE;
-int	CastleBattleZone_DoorLineZ = -25545*fONE;								//성문 입구
-int	CastleBattleZone_DoorLineX[2] = { 34407*fONE , 34695*fONE };			//성문 입구
-int	CastleBattleZone_BridgeZ = -25258*fONE;									//다리 입구
-int CastleSoulFountain_Area[4] = {	37040*fONE , 37158*fONE , -30286*fONE, -30102*fONE };	//영혼의샘터
-*/
 
 				// 박재원 - 모코바 부츠 속도 적용 후 FrameStep(스텝스피드) 재조정
 				int limit_FrameStep = 0;
@@ -924,13 +906,6 @@ int CastleSoulFountain_Area[4] = {	37040*fONE , 37158*fONE , -30286*fONE, -30102
 		}
 
 
-/*
-UseEtherCoreCode
-#define START_FIELD_NUM			3
-#define START_FIELD_NEBISCO		9
-//필드 시작 ( 귀환용 )
-int WarpStartField( int FieldNum , int *mx, int *mz )
-*/
 
 		if ( MotionInfo->State==CHRMOTION_STATE_EAT ) {
 			//물약 먹기 동작
@@ -1005,19 +980,9 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 				}
 			}
 		}
-/*
-		if ( sinChangeSetFlag ) {
-			cInvenTory.ChangeABItem( sinChangeSetFlag );
-			sinChangeSetFlag = 0;
-		}
-*/
 
 		if ( frame>=MotionInfo->EndFrame*160 ) {
 			//동작의 끝
-/*
-			if ( MotionInfo->State == CHRMOTION_STATE_DEAD ) {
-				if ( FrameCounter>400 ) {
-*/
 			if ( MotionInfo->State == CHRMOTION_STATE_DEAD ) {
 				if( g_IsDxProjectZoomIn )	// pluto 죽었을때 지도 못 열게 하려고
 				{
@@ -1373,13 +1338,6 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 			if ( (Counter&cnt)==0 ) {
 				GetMoveLocation( 0 , 0, dist<<FLOATNS , 0, Angle.y , 0 );
 				StartTerrainEffect( pX+GeoResult_X, WaterHeight+128, pZ+GeoResult_Z, EFFECT_TERRAIN_WAVE);
-/*
-				GetMoveLocation( ((rand()%40)-20)<<FLOATNS , 0, (dist+((rand()%40)-20))<<FLOATNS , 0, Angle.y , 0 );
-				StartTerrainEffect( pX+GeoResult_X, WaterHeight, pZ+GeoResult_Z, EFFECT_TERRAIN_WAVE);
-
-				GetMoveLocation( ((rand()%40)-20)<<FLOATNS , 0, (dist+((rand()%40)-20))<<FLOATNS , 0, Angle.y , 0 );
-				StartTerrainEffect( pX+GeoResult_X, WaterHeight, pZ+GeoResult_Z, EFFECT_TERRAIN_WAVE);
-*/
 			}
 		}
 
@@ -1429,11 +1387,6 @@ int WarpStartField( int FieldNum , int *mx, int *mz )
 		if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_BABEL ) {
 			if ( smCharInfo.Life[0]>0 )	dwBabelPlayTime = dwPlayServTime+5000;
 		}
-/*
-		if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_KELVEZU ) {
-			if ( smCharInfo.Life[0]>0 )	dwKelvezuPlayTime = dwPlayServTime+5000;
-		}
-*/
 		if ( MotionInfo->State && MotionInfo->State<0x100 && moveStep ) {
 			if ( MotionInfo->State==CHRMOTION_STATE_WALK || MotionInfo->State==CHRMOTION_STATE_RUN ) {
 				OldPos.x = pX;
@@ -1812,13 +1765,6 @@ Skip_5:
 							lpChar->SetMotionFromCode(CHRMOTION_STATE_DEAD);
 							lpChar->smCharInfo.Life[0]=0;
 						}
-						/*
-						else {
-							chrAutoPlayer[cnt].Close();
-							((STG_AREA *)chrAutoPlayer[cnt].lpExt1)->MonsterCount--;
-							((STG_AREA *)chrAutoPlayer[cnt].lpExt1)->DeleteMonTable( &chrAutoPlayer[cnt] );
-						}
-						*/
 					}
 					else {
 						if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_NPC_MAGICMASTER ) {
@@ -2738,16 +2684,6 @@ Skip_5:
 						}
 					}
 					else SetMotionFromCode( CHRMOTION_STATE_STAND );
-	/*
-					if ( OverLapPosi && lpCharOverLap ) {
-						//캐릭터가 겹쳐 있음 ( 떨어지도록 노력 함 )
-						Angle.y = GetRadian2D( lpCharOverLap->pX>>FLOATNS , lpCharOverLap->pZ>>FLOATNS ,
-							pX>>FLOATNS , pZ>>FLOATNS );
-
-						SetMotionFromCode( CHRMOTION_STATE_WALK );
-						OverLapPosi2 = FALSE;
-					}
-	*/
 				}
 			}
 		}
@@ -2756,89 +2692,6 @@ Skip_5:
 		FrameCounter+=3;
 		break;
 
-		/*
-	case 12:	//NPC
-		if ( MotionInfo->State == CHRMOTION_STATE_WARP ) {
-			//워프 동작
-			frame += SERVER_CHAR_FRAME_STEP;
-
-			if ( frame>MotionInfo->EndFrame*160 ) {
-				Close();
-				return TRUE;
-			}
-			SavePlayBuff();
-			FrameCounter+=3;
-			break;
-		}
-
-
-		if ( MotionInfo->State && MotionInfo->State<0x100 ) {
-			if ( MotionInfo->State==CHRMOTION_STATE_WALK ) {
-				x=pX; z=pZ;
-
-				MoveAngle( SERVER_CHAR_SKIP );
-
-				if ( x==pX && z==pZ ) {
-					Angle.y = rand()%ANGCLIP;
-				}
-
-				if ( MotionInfo->State!=CHRMOTION_STATE_WALK ) SetMotionFromCode( CHRMOTION_STATE_WALK );
-			}
-			else {
-				if ( MotionInfo->State!=CHRMOTION_STATE_STAND ) SetMotionFromCode( CHRMOTION_STATE_STAND );
-			}
-		}
-
-		frame += SERVER_CHAR_FRAME_STEP;
-
-		if ( frame>MotionInfo->EndFrame*160 ) {
-
-			if ( MotionInfo->State == CHRMOTION_STATE_DEAD ) {
-				frame = MotionInfo->EndFrame*160;
-			}
-			else {
-
-				if ( MotionInfo->Repeat == TRUE ) {
-					frame = (MotionInfo->StartFrame*160)+(frame - MotionInfo->EndFrame*160);
-				}
-				else SetMotionFromCode( CHRMOTION_STATE_STAND );
-
-
-
-				if ( MotionInfo->State==CHRMOTION_STATE_STAND && smCharInfo.dwCharSoundCode!=snCHAR_SOUND_FURY ) {	//퓨리는 걷지 않게
-					cnt = rand()%ANGCLIP;
-					if ( ((cnt>>2)&3)==0 ) {
-						//때때로 하는 동작
-							if ( !SetMotionFromCode( TRUE ) ) {
-								if ( MoveSpeed ) Angle.y = cnt&ANGCLIP;
-
-								if ( DistAroundDbl )
-									SetMotionFromCode( CHRMOTION_STATE_WALK );
-								else
-									SetMotionFromCode( CHRMOTION_STATE_STAND );
-							}
-					}
-					else {
-						SetMotionFromCode( CHRMOTION_STATE_STAND );
-					}
-
-					if ( MotionInfo->State==CHRMOTION_STATE_WALK ) {
-						//거리를 벗어난경우 처리
-						x = (pX-PosiAround.x)>>FLOATNS;
-						z = (pZ-PosiAround.z)>>FLOATNS;
-						dist = x*x+z*z;
-						if ( dist>DistAroundDbl ) {
-							SetTargetPosi( PosiAround.x>>FLOATNS , PosiAround.z>>FLOATNS );
-						}
-					}
-				}
-				else SetMotionFromCode( CHRMOTION_STATE_STAND );
-			}
-		}
-		SavePlayBuff();
-		FrameCounter+=3;
-		break;
-		*/
 
 
 
@@ -3047,13 +2900,6 @@ Skip_5:
 				//frame += 80;
 			}
 
-/*
-			if ( PatDispMode==DISP_MODE_PATSUB && MotionInfo->State<0x100  ) {
-
-				compFrame = frame / 160;
-
-			}
-*/
 
 			AttackSkil = playBuff->wStickItems[smPLAYBUFF_ITEM_SKIL];
 			EventAttack();			//공격 이벤트
@@ -3133,15 +2979,6 @@ Skip_5:
 				AttackEffect = 0;
 			}
 
-/*
-			if ( compFrame>=smMotionInfo->MotionInfo[action].EndFrame ) {
-				if ( smMotionInfo->MotionInfo[action].Repeat ) {
-					ChangeMotion( action );
-				}
-				else 
-					frame = (smMotionInfo->MotionInfo[action].EndFrame)*160;
-			}
-*/
 
 			////// 장착한 아이템 코드 확인하여 변경 사항 적용 ////////////
 			if ( ( smCharInfo.State==smCHAR_STATE_USER || PkMode_CharState==smCHAR_STATE_USER ) && DisplayFlag ) {
@@ -3258,13 +3095,6 @@ Skip_5:
 				if ( sAddColorEffect[SMC_G]>0 ) sAddColorEffect[SMC_G]--;
 				if ( sAddColorEffect[SMC_B]>0 ) sAddColorEffect[SMC_B]--;
 			}
-			/*
-			else {
-				if ( RendSucess && RendPoint.z>0 && RendPoint.z<64*14*fONE && (Counter&1)==0 ) {
-					sinSetEffect( SIN_PARTICLE_ROTATE_RISE ,  pX,pY ,pZ , 1000 , 0 , 1500+(smCharInfo.SizeLevel*500) );
-				}
-			}
-			*/
 		}
 
 		if ( dwVisTenusTime && ( dwVisTenusTime<=dwPlayTime || MotionInfo->State==CHRMOTION_STATE_DEAD ) ) {
@@ -3332,13 +3162,6 @@ Skip_5:
 				SetMotionFromCode( CHRMOTION_STATE_STAND );
 
 //				ChangeMotion( action , AnimDispMode );
-/*
-				if ( MotionInfo->Repeat ) {
-					ChangeMotion( action , AnimDispMode );
-				}
-				else 
-					frame = (MotionInfo->EndFrame)*160;
-*/
 			}
 
 			//######################################################################################

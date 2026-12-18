@@ -962,14 +962,6 @@ public:
                         part.Dir.y += gravity.y;
                         part.Dir.z += gravity.z;
 						
-						/*
-						if(attachPosFlag == TRUE)
-						{
-							part.WorldPos.x = m_vPartSysPos.x;
-							part.WorldPos.y = m_vPartSysPos.y;
-							part.WorldPos.z = m_vPartSysPos.z;
-						}
-						*/
 
                         RunEvents(part);
                     }
@@ -1134,21 +1126,6 @@ public:
 		std::sort(Events.begin(), Events.end(), cf);
 
         //이 부분 에러가 난다 왜그런건지...
-        /*
-		#ifdef _DEBUG
-			// spit out the list of events, for debugging purposes.
-			OutputDebugString("\n\nSorted Events:");
-			for (std::vector<HoNewParticleEvent *>::iterator i = Events.begin(); i != Events.end(); i++)
-			{
-				std::vector<HoNewParticleEvent *>::iterator retVal;
-				char buf[256];
-				_snprintf(buf, sizeof(buf), "\nTime: %0.2f Type: %20s Fade: %c",
-				(*i)->GetActualTime(), typeid(*(*i)).name(), (*i)->IsFade() ? 'Y' : 'N');
-				OutputDebugString(buf);
-			}
-
-		#endif
-		*/
 	}
 	
 
@@ -1256,10 +1233,6 @@ public:
 	bool IsLoops(void)         { return(StrValue.find("LOOPS")           != std::string::npos); }
 	bool IsGravity(void)       { return(StrValue.find("GRAVITY")         != std::string::npos); }
     bool IsDelay(void)         { return(StrValue.find("DELAY")           != std::string::npos); }
-    /*
-	bool IsSrcBlendMode(void)  { return(StrValue.find("SOURCEBLENDMODE") != std::string::npos); }
-	bool IsDestBlendMode(void) { return(StrValue.find("DESTBLENDMODE")   != std::string::npos); }
-    */
     bool IsBlendMode(void)     { return(StrValue.find("SOURCEBLENDMODE") != std::string::npos); }
 	//bool IsCellSize(void)      { return(StrValue.find("CELLSIZE")        != std::string::npos); }
     bool IsParticleType(void)  { return(StrValue.find("PARTICLETYPE")    != std::string::npos); }
@@ -1495,50 +1468,6 @@ public:
 		}
 	}
 
-    /*
-    bool AddToken(std::vector<HoNewParticleEmitterTokenizer> *token)
-    {
-       StrLastError = "Script Starting";
-
-
-	    //HoNewParticleEmitterTokenizer *tokenizer;
-        InvalidateDeviceObjects();
-        init();
-
-        std::vector<HoNewParticleEmitterToken>::iterator TokenIter = token->begin();
-        std::vector<HoNewParticleEmitterToken>::iterator EndIter = token->end();
-
-	    if (token->TokenVector.size() < 2)
-	    	return false;
-
-
-    	if (token->Type != KeywordParticleSystem)
-		    return false;
-
-	    HoNewParticleEmitterTokenizer::NextToken(TokenIter, EndIter);
-        if (token->Type != Quote)
-		    return false;
-
-	    StrName = RemoveQuotes(TokenIter->StrValue);
-        HoNewParticleEmitterTokenizer::NextToken(TokenIter, EndIter);
-
-	    if (token->Type != RealNumber)
-		    return false;
-
-	    HoNewParticleEmitterTokenizer::NextToken(TokenIter, EndIter);
-        if (token->Type != OpenBrace)
-		    return false;
-
-	    if(!ProcessParticleSystemBlock(TokenIter, EndIter))
-		    return false;
-
-	    Pos = PosRange.GetRandomNumInRange();
-        RestoreDeviceObjects();
-
-        return true;
-
-    }
-    */
     
 
     bool Compile(const char *strScript)

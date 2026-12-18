@@ -274,81 +274,6 @@ void HoLowLevelPet::OnEvent(FsmStateEvent eEvent, FsmState eFsmState)
 							if(	randomCount <= 99 ) flag = true;
 						}
 
-/*
-						// 박재원 - 빌링 도우미 펫 공격 성공률 수정
-						if(m_TargetChar->smCharInfo.Level >= 1 && m_TargetChar->smCharInfo.Level <= 5) 
-						{
-							if(	randomCount <= 20 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 6 && m_TargetChar->smCharInfo.Level <= 10) 
-						{
-							if(	randomCount <= 23 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 11 && m_TargetChar->smCharInfo.Level <= 15) 
-						{
-							if(	randomCount <= 26 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 16 && m_TargetChar->smCharInfo.Level <= 20) 
-						{
-							if(	randomCount <= 29 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 21 && m_TargetChar->smCharInfo.Level <= 25) 
-						{
-							if(	randomCount <= 32 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 26 && m_TargetChar->smCharInfo.Level <= 30) 
-						{
-							if(	randomCount <= 35 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 31 && m_TargetChar->smCharInfo.Level <= 35) 
-						{
-							if(	randomCount <= 38 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 36 && m_TargetChar->smCharInfo.Level <= 40) 
-						{
-							if(	randomCount <= 41 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 41 && m_TargetChar->smCharInfo.Level <= 45) 
-						{
-							if(	randomCount <= 44 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 46 && m_TargetChar->smCharInfo.Level <= 50) 
-						{
-							if(	randomCount <= 47 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 51 && m_TargetChar->smCharInfo.Level <= 55) 
-						{
-							if(	randomCount <= 50 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 56 && m_TargetChar->smCharInfo.Level <= 60) 
-						{
-							if(	randomCount <= 53 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 61 && m_TargetChar->smCharInfo.Level <= 70) 
-						{
-							if(	randomCount <= 55 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 71 && m_TargetChar->smCharInfo.Level <= 80) 
-						{
-							if(	randomCount <= 57 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 81 && m_TargetChar->smCharInfo.Level <= 90) 
-						{
-							if(	randomCount <= 59 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 91 && m_TargetChar->smCharInfo.Level <= 100) 
-						{
-							if(	randomCount <= 60 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 101 && m_TargetChar->smCharInfo.Level <= 110) 
-						{
-							if(	randomCount <= 61 ) flag = true;
-						}
-						else if(m_TargetChar->smCharInfo.Level >= 111 && m_TargetChar->smCharInfo.Level <= 120) 
-						{
-							if(	randomCount <= 62 ) flag = true;
-						}
-*/	
 						if(flag)
 						{
  							SetFsmState(HoLowLevelPet::FsmState::SkillPre);
@@ -599,20 +524,6 @@ void HoLowLevelPet::OnEvent(FsmStateEvent eEvent, FsmState eFsmState)
 
 
 
-					/*
-					else if(m_Type == Type::Mute)
-					{
-  						if(m_iCurrentFrame >= (460 * 160) && m_bMyCharacterFlag)
-						{
-							m_bSkillFlag = true;
-							// 박재원 - 빌링 도우미 펫(무트 회복력 공식 수정)
-							sinSetLife( sinGetLife()+10 + short(m_TargetChar->smCharInfo.Level/2) );
-							if(m_TargetChar)
-								g_LowLevelPetAttackSerial = m_TargetChar->dwObjectSerial;
-
-						}
-					}
-					*/
 					
 				} 
 				break;

@@ -35,56 +35,6 @@
 #include "game/combat/damage.h"
 #include "network/transport/AreaServer.h"
 
-/*
-struct TRANS_SKIL_ATTACKDATA2 {
-	int size,code;
-
-	DWORD	dwDestObjectSerial;	//공격하는 캐릭터 고유번호
-
-	DWORD	dwChkSum;
-
-	int		x,y,z;			// 좌표
-	int		AttackState;	// 속성
-	int		AttackSize;		// 공격 범위
-	short	Power[2];		// 공격 파워
-	short	Power2[2];		// 공격 파워 ( 추가 공격 )
-	short	Critical[2];	// 크리티컬
-	int		SkillCode;		// 스킬코드
-	DWORD	dwTime;			// 클라이언트 시간
-	int		AttackCount;	// 공격 카운터
-	int		Temp[4];		// 예비
-
-	DWROD	dwMainTargetObject;		//주 타겟
-
-	int	TargetCount;
-	DWORD	dwTarObjectSerial[SKIL_ATTACK_CHAR_MAX];	//공격대상 캐릭터 고유번호
-};
-
-//새 공격 패킷
-#define smTRANSCODE_ATTACK_DAMAGE		0x50322000
-#define smTRANSCODE_RANGE_DAMAGE		0x50322010
-
-struct TRANS_ATTACKDATA2 {
-	int size,code;
-
-	DWORD	dwChkSum;
-
-	DWORD	dwDestObjectSerial;	//공격하는 캐릭터 고유번호
-	DWORD	dwTarObjectSerial;	//공격대상 캐릭터 고유번호
-
-	int		x,y,z;			// 좌표
-	int		AttackState;	// 속성
-	int		AttackSize;		// 공격 범위
-	short	Power[2];		// 공격 파워
-	short	Power2[2];		// 공격 파워 ( 추가 공격 )
-	short	Critical[2];	// 크리티컬
-	int		SkillCode;		// 스킬코드
-	DWORD	dwTime;			// 클라이언트 시간
-	int		AttackCount;	// 공격 카운터
-	int		Temp[4];		// 예비
-};
-
-*/
 
 //범위공격 설정후 전송
 //int dm_SendRangeDamage( int x, int y, int z, smCHAR *lpMainTraget ,int PowParam1, int PowParam2, int AttackState , int Registance ,  DWORD dwSkillCode )
@@ -882,17 +832,6 @@ int	SendMaxDamageToServer( WORD MinDamage , WORD MaxDamage , WORD Critical )
 
 	if ( wSum!=wDamage[4] || lpCurPlayer->smCharInfo.JOB_CODE==0 ) 
 		return FALSE;
-/*
-	if ( wDamage[3]==0 && !MinDamage && !MaxDamage && !Critical ) {
-		MinDamage = wDamage[0];
-		MaxDamage = wDamage[1];
-		Critical = wDamage[2];
-
-		wDamage[0]=0;
-		wDamage[1]=0;
-		wDamage[2]=0;
-	}
-*/
 	if ( wDamage[0]<MinDamage || wDamage[1]<MaxDamage || wDamage[2]<Critical || wDamage[3]==0 )
 	{
 		//신규 변경
@@ -1095,65 +1034,5 @@ int	dm_DecodePacket(DWORD dwObjectSerial, void *lpPacket)
 	return TRUE;
 }
 
-/*
-#define	DAMAGE_PACKET_KEY	0xBBAA3840
-#define	DAMAGE_PACKET_MUL	0x11223344
-
-int	dm_DecodePacket2( DWORD dwKey1, DWORD dwKey2 , void *lpPacket );
-
-int	dm_EncodePacket2( void *lpPacket )
-{
-	DWORD size,code;
-	DWORD cnt,cnt2,cnt3;
-	DWORD dwCode;
-	DWORD *lpDword = (DWORD *)lpPacket;
-
-	size = lpDword[0];
-	code = lpDword[1];
-	size /=4;
-
-
-	dwCode = (code^(code<<7)) + size*DAMAGE_PACKET_MUL;
-	cnt2 = (code+DAMAGE_PACKET_KEY)&0xF5ABCF;
-	cnt3 = cnt2&0x3C;
-
-	for( cnt=2;cnt<size;cnt++ ) {
-		dwCode = dwCode^(cnt2<<6)^lpDword[cnt];
-		lpDword[cnt] = dwCode;
-		cnt2+=cnt2+cnt3;
-	}
-
-	return TRUE;
-}
-
-
-int	dm_DecodePacket2( DWORD dwKey1, DWORD dwKey2 , void *lpPacket )
-{
-
-#ifdef _W_SERVER
-	DWORD size,code;
-	DWORD cnt,cnt2,cnt3;
-	DWORD dwCode;
-	DWORD dwCode2;
-	DWORD *lpDword = (DWORD *)lpPacket;
-
-	size = lpDword[0];
-	code = lpDword[1];
-	size /=4;
-
-	dwCode = (code^(code<<7)) + size*dwKey2;
-	cnt2 = (code+dwKey1)&0xF5ABCF;
-	cnt3 = cnt2&0x3C;
-
-	for( cnt=2;cnt<size;cnt++ ) {
-		dwCode2 = lpDword[cnt];
-		lpDword[cnt] = dwCode2^(cnt2<<6)^dwCode;
-		dwCode = dwCode2;
-		cnt2+=cnt2+cnt3;
-	}
-#endif
-	return TRUE;
-}
-*/
 
 

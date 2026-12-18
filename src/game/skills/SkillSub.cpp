@@ -500,19 +500,6 @@ int OpenPlaySkill( sSKILL *lpSkill )
 			flag++;
 		}
 		break;
-/*
-	case SKILL_LIGHTNING_JAVELIN:
-		//라이트닝 재블린
-		if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
-			lpCurPlayer->AttackSkil = SKILL_PLAY_LIGHTNING_JAVELIN;
-			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
-			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , 0 ,0,0,0 );
-
-			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-			flag++;
-		}
-		break;
-*/
 
 		//////////////////////////// 프리스티스 /////////////////////////////////////
 	case SKILL_HEALING:
@@ -534,33 +521,10 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				ResetEnergyGraph( 0 );
 
 
-/*
-				smTransCommand.size = sizeof(smTRANS_COMMAND);
-				smTransCommand.code = smTRANSCODE_PARTY_HEALING;
-				smTransCommand.WParam =	cnt;	//생명력
-				smTransCommand.LParam =	0;		//
-				smTransCommand.SParam =	0;		//사정거리
-				smTransCommand.EParam = lpCurPlayer->dwObjectSerial;
-
-				if ( smWsockUserServer && InterfaceParty.PartyMemberCount )
-					smWsockUserServer->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-*/
 				flag++;
 			}
 		}
 		break;
-/*
-	case SKILL_DIVINE_LIGHTNING:
-		if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
-			lpCurPlayer->AttackSkil = SKILL_PLAY_DIVINE_LIGHTNING;
-			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
-			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , 0 ,0,0,0 );
-
-			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-			flag++;
-		}
-		break;
-*/
 	case SKILL_DIVINE_LIGHTNING:
 		//디바인 라이트닝
 		if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
@@ -869,26 +833,6 @@ int OpenPlaySkill( sSKILL *lpSkill )
 		break;
 
 	//파이크맨
-		/*
-	case SKILL_ASSASSIN_EYE:
-		if ( lpCurPlayer->MotionInfo->State<0x100 && !lpCharSelPlayer ) {
-			if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
-
-				lpCurPlayer->AttackSkil = SKILL_PLAY_ASSASSIN_EYE;
-				lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
-				lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , 0 ,0,0,0 );
-
-				lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-				lpCurPlayer->MotionLoopSpeed = 80;
-				lpCurPlayer->MotionLoop = 1;
-
-				SendProcessSKillToServer( SKILL_PLAY_ASSASSIN_EYE , lpSkill->Point , 0, 0 );
-
-				flag++;
-			}
-		}
-		break;
-		*/
 	case SKILL_VAGUE:
 		if ( lpCurPlayer->MotionInfo->State<0x100 ) {
 			if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
@@ -1105,15 +1049,6 @@ int OpenPlaySkill( sSKILL *lpSkill )
 				//범위공격 설정후 전송
 				dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
 								
-/*
-				//테스트용
-				if ( dmSelected_CharCnt ) {
-					for(cnt=0;cnt<dmSelected_CharCnt;cnt++) {
-						lpSelected_Char[cnt]->PlayDistortion = 70*5;
-					}
-				}
-				
-				*/
 				flag++;
 			}
 			
@@ -1413,15 +1348,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-/*
-			//공격속도
-			cnt = lpCurPlayer->smCharInfo.Attack_Speed-6;
-			if ( cnt<0 ) cnt=0;
-			if ( cnt>6 ) cnt=6;
-			cnt+=2;					//속도 +2
-			lpCurPlayer->MotionLoopSpeed = (80*(fONE + 32*cnt))>>FLOATNS;
-			lpCurPlayer->MotionLoop = 1;
-*/
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
 				temp = lpCurPlayer->smCharInfo.Attack_Rating;
@@ -1470,13 +1396,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 	case SKILL_JUMPING_CRASH:
 		//점핑 클래시
 		if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
-			/*
-			RetryPlayAttack( lpChar ); //공격 재시도
-			lpCurPlayer->AttackCritcal = 1;
-			lpCurPlayer->BeginSkill(SKILL_PLAY_JUMPING_CRASH,0,lpChar,0,0,0);
-			lpCurPlayer->AttackSkil = SKILL_PLAY_JUMPING_CRASH;
-			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-			*/
 
 			RetryPlayAttack( lpChar ); //공격 재시도
 			lpCurPlayer->AttackSkil = SKILL_PLAY_JUMPING_CRASH;
@@ -1919,15 +1838,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 				lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 				break;
 			}
-/*
-			//공격속도
-			cnt = lpCurPlayer->smCharInfo.Attack_Speed-6;
-			if ( cnt<0 ) cnt=0;
-			if ( cnt>6 ) cnt=6;
-			cnt+=2;					//속도 +2
-			lpCurPlayer->MotionLoopSpeed = (80*(fONE + 32*cnt))>>FLOATNS;
-			lpCurPlayer->MotionLoop = 1;
-*/
 
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
@@ -1955,15 +1865,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-/*
-			//공격속도
-			cnt = lpCurPlayer->smCharInfo.Attack_Speed-6;
-			if ( cnt<0 ) cnt=0;
-			if ( cnt>6 ) cnt=6;
-			cnt+=2;					//속도 +2
-			lpCurPlayer->MotionLoopSpeed = (80*(fONE + 32*cnt))>>FLOATNS;
-			lpCurPlayer->MotionLoop = 1;
-*/
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
@@ -1992,15 +1893,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-/*
-			//공격속도
-			cnt = lpCurPlayer->smCharInfo.Attack_Speed-6;
-			if ( cnt<0 ) cnt=0;
-			if ( cnt>6 ) cnt=6;
-			cnt+=2;					//속도 +2
-			lpCurPlayer->MotionLoopSpeed = (80*(fONE + 32*cnt))>>FLOATNS;
-			lpCurPlayer->MotionLoop = 1;
-*/
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
@@ -2130,15 +2022,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-/*
-			//공격속도
-			cnt = lpCurPlayer->smCharInfo.Attack_Speed-6;
-			if ( cnt<0 ) cnt=0;
-			if ( cnt>6 ) cnt=6;
-			cnt+=2;					//속도 +2
-			lpCurPlayer->MotionLoopSpeed = (80*(fONE + 32*cnt))>>FLOATNS;
-			lpCurPlayer->MotionLoop = 1;
-*/
 			rect.left = -40;
 			rect.right = 40;
 			rect.top = 0;
@@ -2165,15 +2048,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
 			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-/*
-			//공격속도
-			cnt = lpCurPlayer->smCharInfo.Attack_Speed-6;
-			if ( cnt<0 ) cnt=0;
-			if ( cnt>6 ) cnt=6;
-			//cnt+=2;					//속도 +2
-			lpCurPlayer->MotionLoopSpeed = (80*(fONE + 32*cnt))>>FLOATNS;
-			lpCurPlayer->MotionLoop = 1;
-*/
 			//공격 연사와 속도 설정
 			if ( lpSkill->Point ) {
 				cnt = dm_SendTransDamage( lpChar , 0,0 , 0, 0, lpCurPlayer->AttackSkil , TRUE );
@@ -2186,18 +2060,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 				}
 			}
 
-/*
-			temp = (LastAttackRange*40)/100;			//40%위치
-			lpCurPlayer->AttackCritcal = 2;
-			lpCurPlayer->chrAttackTarget = lpChar;
-
-			GetMoveLocation( 0 , 0, temp , 0, lpCurPlayer->Angle.y , 0 );
-			x = lpCurPlayer->pX+GeoResult_X;
-			z = lpCurPlayer->pZ+GeoResult_Z;
-	
-			cnt = GetRandomPos( lpCurPlayer->smCharInfo.Attack_Damage[0] , lpCurPlayer->smCharInfo.Attack_Damage[1] );
-			Skil_RangeAttack( x, lpCurPlayer->pY, z, temp , cnt , 0 );
-*/
 			return TRUE;
 		}
 		//좌측공격
@@ -2257,27 +2119,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 		}
 		if ( lpSkill==sinSkill.pLeftSkill && RetryPlayAttack( lpChar ) ) break;
 		return TRUE;
-/*
-	case SKILL_FLAME_BRANDISH:
-		//프레임 브랜디쉬
-		if ( lpSkill->Skill_Info.FuncPointer()==TRUE ) {
-
-			RetryPlayAttack( lpChar ); //공격 재시도
-			lpCurPlayer->AttackSkil = SKILL_PLAY_FLAME_BRANDISH;
-			lpCurPlayer->AttackSkil |= (lpSkill->Point<<8);				//스킬 포인트 상위 바이트에 저장
-			lpCurPlayer->BeginSkill( lpCurPlayer->AttackSkil , 0 , lpChar ,0,0,0 );
-			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
-
-			//범위형 공격 범위 선정 (원)
-			dm_SelectRange( lpChar->pX, lpChar->pY, lpChar->pZ, 80 , FALSE );
-			//범위공격 설정후 전송
-			dm_SendRangeDamage( lpChar->pX, lpChar->pY, lpChar->pZ,  lpChar ,cSkill.GetSkillPoint(SKILL_BRANDISH), 0, 0, 0, lpCurPlayer->AttackSkil );
-
-			return TRUE;
-		}
-		if ( lpSkill==sinSkill.pLeftSkill && RetryPlayAttack( lpChar ) ) break;
-		return TRUE;
-*/
 	case SKILL_HOLY_INCANTATION:
 		//홀리인켄테이션
 		if ( lpChar->smCharInfo.Brood==smCHAR_MONSTER_UNDEAD && lpSkill->Skill_Info.FuncPointer()==TRUE ) {
@@ -2431,10 +2272,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 					lpCurPlayer->AttackCritcal = -1;				//빗나감
 				else
 					DamageExp( lpChar , cnt );					//데미지에 따른 경험치 상승
-/*
-				lpCurPlayer->smCharInfo.Attack_Damage[0] = temp;
-				lpCurPlayer->smCharInfo.Attack_Damage[1] = temp2;
-*/
 
 			return TRUE;
 		}
@@ -2722,10 +2559,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 				lpCurPlayer->AttackCritcal = -1;				//빗나감
 			else
 				DamageExp( lpChar , cnt );						//데미지에 따른 경험치 상승
-/*
-			lpCurPlayer->smCharInfo.Attack_Damage[0] = temp;
-			lpCurPlayer->smCharInfo.Attack_Damage[1] = temp2;
-*/
 			return TRUE;
 
 		}
@@ -3174,19 +3007,6 @@ int PlaySkillAttack( sSKILL *lpSkill , smCHAR *lpChar )
 			lpCurPlayer->BeginSkill(lpCurPlayer->AttackSkil,0,lpChar,0,0,0);
 			lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_SKILL );
 			//lpCurPlayer->HideWeapon = TRUE;
-/*
-			rect.left = -30;
-			rect.right = 30;
-			rect.top = 0;
-			rect.bottom=300;
-			rect.bottom+=20;
-			rect.bottom += 20;
-
-			//범위형 공격 범위 선정 (박스)
-			dm_SelectRangeBox( lpCurPlayer , &rect , FALSE );
-			//범위공격 설정후 전송
-			dm_SendRangeDamage( lpCurPlayer->pX, lpCurPlayer->pY, lpCurPlayer->pZ, 0 ,0, 0, 0, 0, lpCurPlayer->AttackSkil );
-*/
 		}
 		return TRUE;
 

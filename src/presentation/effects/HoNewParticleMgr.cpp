@@ -3,11 +3,6 @@
 
 //#include "..\\particle.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
-/*
-#include "presentation/effects/HoMinMax.h"
-#include "presentation/effects/HoNewParticle.h"
-#include "presentation/effects/HoNewParticleMgr.h"
-*/
 
 HoNewParticleResMgr  g_NewParticleResMgr;
 HoNewParticleMgr     g_NewParticleMgr;
@@ -31,15 +26,6 @@ void HoNewParticleResMgr::ResetMaterials()
     MatRes.reserve(192);
 }
 
-/*
-void HoNewParticleResMgr::clear()
-{
-	for(int index = 0; index < ScriptRes[index].size(); index++)
-	{
-		ScriptRes[index].
-	}
-}
-*/
 
 HoNewParticleScriptRes *HoNewParticleResMgr::FindScript(const char *find)
 {

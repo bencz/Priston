@@ -1018,12 +1018,6 @@ InitGuideHelp();
 	//								memset(&sSinHelp[i],0,sizeof(sSINHELP)); 
 								break;
 								case 4:
-									/*
-									sinJobList = GetJobDataCode(sinChar->JOB_CODE , sinChar->ChangeJob+1);
-									cMessageBox.ShowMessage3(MESSAGE_CHANGE_JOB,sinJobList->szName2);
-									HelpBoxKindIndex = 0;
-									memset(&sSinHelp[i],0,sizeof(sSINHELP)); 
-									*/
 
 								break;
 							}
@@ -1197,18 +1191,6 @@ InitGuideHelp();
 						HelpBoxKindIndex = 0;
 						memset(&sSinHelp[i],0,sizeof(sSINHELP)); 
 
-						/* 현제 하는일 엄따 -_-;
-						if(sSinHelp[i].KindFlag == SIN_HELP_KIND_POSTBOX){
-							if(cInvenTory.CheckInvenEmpty(sPostbox_Item[0].CODE)){
-								cMessageBox.ShowMessage3(MESSAGE_POSTBOX,sPostbox_Item[0].szName);
-							}
-							else{
-								cMessageBox.ShowMessage(MESSAGE_OVER_SPACE);
-							}
-							HelpBoxKindIndex = 0;
-							memset(&sSinHelp[i],0,sizeof(sSINHELP)); 
-						}
-						*/
 					break;
 					case SIN_SOD:
 						HelpBoxKindIndex = 0;
@@ -1577,21 +1559,6 @@ void cSINHELP::KeyDown()
 		//	sinShowHelp(SIN_HELP_KIND_NORMAL,150,150,6,6, RGBA_MAKE(128,15,15,125)); 
  
 		} 
-		/*
-		if(sinGetKeyClick('8')){  
-			//sinJobList = GetJobDataCode(sinChar->JOB_CODE , sinChar->ChangeJob+1);
-			//cMessageBox.ShowMessage3(MESSAGE_CHANGE_JOB,sinJobList->szName2);
-			/*
-			if(!KeyFlag){
-				TonyGetFileData();
-				KeyFlag = 1;
-			}
-			else{
-				memset(&sTonyTest,0,sizeof(sTONY_TEST_IMAGE)*10);
-				KeyFlag = 0;
-
-			}
-			*/
 		//	for(int i=0 ; i < 64 ; i++){
 		//		sinReadFileDataDivide(&szHelpDocBuff[i][0],128);
 
@@ -1599,11 +1566,6 @@ void cSINHELP::KeyDown()
 		//	sinShowHelp(SIN_HELP_KIND_NORMAL,150,150,6,5, RGBA_MAKE(0,128,15,125)); 
 
 		//}
-		/*
-		if(sinGetKeyClick('5')){          
-			//sinShowHelp(SIN_HELP_KIND_NORMAL,175,93,7,5, RGBA_MAKE(0,15,128,125)); 
-		}
-		*/
 	}
 	sinGetKeyScrollDown(); // 파일 스크롤
 }
@@ -1659,11 +1621,6 @@ void cSINHELP::DrawText()
 			//TempLine4 -= 16;
 			//if(
 
-			/*
-			SelectObject( hdc, sinFont);
-			SetBkMode( hdc, TRANSPARENT ); 
-			SetTextColor( hdc, RGB(255,255,180) ); 
-			*/
 			//haGoon
 			haResearch.Number = 0;
 			//텔레포트 코어
@@ -1862,11 +1819,6 @@ void cSINHELP::DrawText()
 			SetBkMode( hdc, TRANSPARENT ); 
 			SetTextColor( hdc, RGB(255,200,100) ); 
 			if(sSinHelp[i].KindFlag == SIN_HELP_KIND_NORMAL){ //도움말            
-				/*
-				SelectObject( hdc, sinFont);
-				SetTextColor( hdc, RGB(255,255,255) ); 
-				dsTextLineOut(hdc,sSinHelp[i].TitlePosi.x+29 ,sSinHelp[i].TitlePosi.y+10,HelpTitle8,lstrlen(HelpTitle8)); 
-				*/
 				SelectObject( hdc, sinBoldFont);
 				SetTextColor( hdc, RGB(255,255,240) ); 
 				dsTextLineOut(hdc,sSinHelp[i].TitlePosi.x+35 ,sSinHelp[i].TitlePosi.y+9,HelpTitle8,lstrlen(HelpTitle8)); 
@@ -2148,14 +2100,6 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 						sSinHelp[i].sHelp_Box[j][k]->w = 64;
 						sSinHelp[i].sHelp_Box[j][k]->h = 32;
 
-						/*
-						sSinHelp[i].sHelp_Box[j][k]->Mat = cSinHelp.MatHelpCorner; 
-						sSinHelp[i].MatFlag[j][k] = 1;
-						sSinHelp[i].sHelp_Box[j][k]->x = (float)PosiX;
-						sSinHelp[i].sHelp_Box[j][k]->y = (float)PosiY;
-						sSinHelp[i].sHelp_Box[j][k]->surW = 0;
-						sSinHelp[i].sHelp_Box[j][k]->surH = 0;
-						*/
 
 					}
 					
@@ -2168,14 +2112,6 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 						sSinHelp[i].sHelp_Box[j][k]->w = 64;
 						sSinHelp[i].sHelp_Box[j][k]->h = 32;
 
-						/*
-						sSinHelp[i].sHelp_Box[j][k]->Mat = cSinHelp.MatHelpCorner;
-						sSinHelp[i].MatFlag[j][k] = 1;
-						sSinHelp[i].sHelp_Box[j][k]->x = (float)PosiX+((SizeW-1)*64);
-						sSinHelp[i].sHelp_Box[j][k]->y = (float)PosiY;
-						sSinHelp[i].sHelp_Box[j][k]->surW = 64;
-						sSinHelp[i].sHelp_Box[j][k]->surH = 0;
-						*/
 
 					}
 					///////우측 하단 
@@ -2187,14 +2123,6 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 						sSinHelp[i].sHelp_Box[j][k]->w = 64;
 						sSinHelp[i].sHelp_Box[j][k]->h = 64;
 
-						/*
-						sSinHelp[i].sHelp_Box[j][k]->Mat = cSinHelp.MatHelpCorner;
-						sSinHelp[i].MatFlag[j][k] = 1;
-						sSinHelp[i].sHelp_Box[j][k]->x = (float)PosiX+((SizeW-1)*64);
-						sSinHelp[i].sHelp_Box[j][k]->y = (float)PosiY+((SizeH-1)*64);
-						sSinHelp[i].sHelp_Box[j][k]->surW = 64;
-						sSinHelp[i].sHelp_Box[j][k]->surH = 64;
-						*/
 
 					}
 										
@@ -2208,14 +2136,6 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 						sSinHelp[i].sHelp_Box[j][k]->h = 64;
 
 
-						/*
-						sSinHelp[i].sHelp_Box[j][k]->Mat = cSinHelp.MatHelpCorner;
-						sSinHelp[i].MatFlag[j][k] = 1;
-						sSinHelp[i].sHelp_Box[j][k]->x = (float)PosiX;
-						sSinHelp[i].sHelp_Box[j][k]->y = (float)PosiY+((SizeH-1)*64);
-						sSinHelp[i].sHelp_Box[j][k]->surW = 0;
-						sSinHelp[i].sHelp_Box[j][k]->surH = 64;
-						*/
 
 					}
 					/////// 위중간 
@@ -2227,14 +2147,6 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 						sSinHelp[i].sHelp_Box[j][k]->w = 32;
 						sSinHelp[i].sHelp_Box[j][k]->h = 32;
 
-						/*
-						sSinHelp[i].sHelp_Box[j][k]->Mat = cSinHelp.MatHelpLine;
-						sSinHelp[i].MatFlag[j][k] = 1;
-						sSinHelp[i].sHelp_Box[j][k]->x = (float)PosiX+(j*64);
-						sSinHelp[i].sHelp_Box[j][k]->y = (float)PosiY;
-						sSinHelp[i].sHelp_Box[j][k]->surW = 0;
-						sSinHelp[i].sHelp_Box[j][k]->surH = 0;
-						*/
 
 					}
 
@@ -2247,14 +2159,6 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 						sSinHelp[i].sHelp_Box[j][k]->w = 64;
 						sSinHelp[i].sHelp_Box[j][k]->h = 32;
 
-						/*
-						sSinHelp[i].sHelp_Box[j][k]->Mat = cSinHelp.MatHelpLine; 
-						sSinHelp[i].MatFlag[j][k] = 1;
-						sSinHelp[i].sHelp_Box[j][k]->x = (float)PosiX+((SizeW-1)*64);
-						sSinHelp[i].sHelp_Box[j][k]->y = (float)PosiY+(k*64);
-						sSinHelp[i].sHelp_Box[j][k]->surW = 64;
-						sSinHelp[i].sHelp_Box[j][k]->surH = 0;
-						*/
 
 					}
 					/////// 아래쪽중간 
@@ -2266,14 +2170,6 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 						sSinHelp[i].sHelp_Box[j][k]->w = 32;
 						sSinHelp[i].sHelp_Box[j][k]->h = 64;
 
-						/*
-						sSinHelp[i].sHelp_Box[j][k]->Mat = cSinHelp.MatHelpLine;
-						sSinHelp[i].MatFlag[j][k] = 1;
-						sSinHelp[i].sHelp_Box[j][k]->x = (float)PosiX+(j*64);
-						sSinHelp[i].sHelp_Box[j][k]->y = (float)PosiY+((SizeH-1)*64);
-						sSinHelp[i].sHelp_Box[j][k]->surW = 64;
-						sSinHelp[i].sHelp_Box[j][k]->surH = 64;
-						*/
 					}
 					/////// 좌측중간 
 					if( j == 0 && k != SizeH-1 && k != 0){    
@@ -2285,14 +2181,6 @@ int  cSINHELP::sinShowHelp(int Kind , int PosiX , int PosiY , int SizeW , int Si
 						sSinHelp[i].sHelp_Box[j][k]->h = 32;
 
 
-						/*
-						sSinHelp[i].sHelp_Box[j][k]->Mat = cSinHelp.MatHelpLine;
-						sSinHelp[i].MatFlag[j][k] = 1;
-						sSinHelp[i].sHelp_Box[j][k]->x = (float)PosiX;
-						sSinHelp[i].sHelp_Box[j][k]->y = (float)PosiY+(k*64);
-						sSinHelp[i].sHelp_Box[j][k]->surW = 0;
-						sSinHelp[i].sHelp_Box[j][k]->surH = 64;
-						*/
 
 					}
 					sSinHelp[i].sHelp_Box[j][k]->surW = 0;
@@ -2326,27 +2214,6 @@ int sinDrawTexImage( int Mat, float x, float y, float w, float h, float surW, fl
 		tlVertex[cnt].specular  =  RGBA_MAKE( 0,0,0,0 );
 		tlVertex[cnt].sz = 0;
 	}
-/*
-	tlVertex[0].sx = x;  
-	tlVertex[0].sy = y;
-	tlVertex[0].tu = 0;
-	tlVertex[0].tv = 0;
-
-	tlVertex[1].sx = x+w;
-	tlVertex[1].sy = y;
-	tlVertex[1].tu = 0;
-	tlVertex[1].tv = 1;
-
-	tlVertex[2].sx = x;
-	tlVertex[2].sy = y+h;
-	tlVertex[2].tu = 1;
-	tlVertex[2].tv = 0;
-
-	tlVertex[3].sx = (x+w);
-	tlVertex[3].sy = (y+h);
-	tlVertex[3].tu = 1;
-	tlVertex[3].tv = 1;
-*/
 
 	tlVertex[0].sx = x+surW; 
 	tlVertex[0].sy = y+surH;
@@ -2534,56 +2401,6 @@ int cSINHELP::sinReadFileDataDivide(char *SaveBuf , int Linelen , int Size)
 	return TRUE;
 }
 
-/*
-int cSINHELP::sinReadFileDataDivide(char *SaveBuf , int Linelen , int Size)
-{
-
-	int i, bufC=0,cnt=0,cnt2=0;
-	char c;
-	int CheckByteFlag = 0;
-	int CountType = 0;
-	for(i=0; ; i++) {
-
-		while(1) { 
-			c = szFileReadBuf2[cnt++]; 
-			
-			if(c==0) break;	
-			if(c==13) {
-				cnt++;		//13, 10이 캐리지리턴으로 같이 있음.
-				break;
-			}
-
-
-			SaveBuf[i*Linelen + bufC] = c; 
-			bufC++;
-
-			//문자열을 깨지지않게 자른다 
-			CheckByteFlag = CheckCode_2Byte(&c);
-			
-			if(bufC > Size ){ //라인을 보정해준다 
-				if(CountType == 1){
-					CountType = 0;
-					break;
-
-				}
-				if(CheckByteFlag == 1){
-					break;
-
-				}
-				else if ( CheckByteFlag == 2 )
-					CountType = 1;
-
-				
-			}
-
-		}
-		bufC = 0;
-		if(c==0) break;					//끝이면 끝
-	}
-
-	return TRUE;
-}
-*/
 /*----------------------------------------------------------------------------*
 *						Tony의 테스트 파일 
 *-----------------------------------------------------------------------------*/	
@@ -2772,35 +2589,6 @@ int cSINHELP::ShowSodRanking(TRANS_SOD_RESULT *SodResult ,int MyGame)
 
 	
 	//테스트 
-	/*
-	SodResult->Result[0].Score = 9000;
-	lstrcpy(SodResult->Result[0].szName,"헝허덩덩");
-	SodResult->Result[0].Monster = 20;
-	SodResult->Result[0].JobCode = 1;
-
-	SodResult->Result[1].Score = 90003;
-	lstrcpy(SodResult->Result[1].szName,"짱가");
-	SodResult->Result[1].Monster = 12;
-	SodResult->Result[1].JobCode = 3;
-	SodResult->Result[2].Score = 900;
-	lstrcpy(SodResult->Result[2].szName,"에헴");
-	SodResult->Result[2].Monster = 4;
-	SodResult->Result[2].JobCode = 3;
-	SodResult->Result[3].Score = 96550;
-	lstrcpy(SodResult->Result[3].szName,"sinbaram");
-	SodResult->Result[3].Monster = 111;
-	SodResult->Result[3].JobCode = 5;
-	SodResult->Result[4].Score = 9;
-	lstrcpy(SodResult->Result[4].szName,"+_+");
-	SodResult->Result[4].Monster = 22420;
-	SodResult->Result[4].JobCode = 2;
-	SodResult->Result[5].Score = 9001;
-	lstrcpy(SodResult->Result[5].szName,"이방범순찰");
-	SodResult->Result[5].Monster = 201;
-	SodResult->Result[5].JobCode = 1;
-
-	SodResult->ResultCount = 6;
-	*/
 	
 	
 	memset(sScoreSort,0,sizeof(sSCORESORT)*11);
@@ -2900,15 +2688,6 @@ int haShowCastleTeleportMap()
 
 
 	// 장별 - 블레스 캐슬
-	/*
-	if ( sBiInfo && (sBiInfo->EventPlay[0]&BIMASK_ADULT_USER)!=0 ){
-		cSinHelp.sinShowHelp(SIN_HELP_KIND_C_TELEPORT,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),												haC_TeleportFilePath);  
-	}
-	else{
-		cMessageBox.ShowMessage(MESSAGE_NOT_CASTLE_TELEPORT);
-		cSinHelp.sinShowHelp(SIN_HELP_KIND_C_TELEPORT,QuestMessageBoxPosi2.x,QuestMessageBoxPosi2.y,QuestMessageBoxSize2.x,QuestMessageBoxSize2.y, RGBA_MAKE(0,15,128,125),												haC_Not_TeleportFilePath);  
-	}
-	*/
 	return TRUE;
 }
 //haGoon

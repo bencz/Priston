@@ -90,59 +90,6 @@ BOOL bKeyPageUp = FALSE;
 
 BOOL IsDrawGuideHelp = FALSE; //°¡ÀÌµå µµ¿ò¸»ÀÌ ¶°Á®ÀÖÀ½
 
-/*void GuidHelpMouse(int msg,WPARAM wParam, LPARAM lParam)
-{
-	switch(msg)
-	{
-	case WM_KEYUP:
-		switch(wParam)
-		{
-		case VK_DOWN:
-			GuideHelpButton[0] = FALSE; //°¡ÀÌµå µµ¿ò¸»
-			bKeyUp = FALSE;
-			bKeyDown = FALSE;
-			break;
-		case VK_UP:						
-			bKeyDown = FALSE;
-			bKeyUp = FALSE;
-			GuideHelpButton[0] = FALSE; //°¡ÀÌµå µµ¿ò¸»			
-			break;
-		}		
-		break;
-	case WM_KEYDOWN:
-		switch(wParam)
-		{
-		case VK_DOWN:
-			GuideHelpButton[0] = TRUE; //°¡ÀÌµå µµ¿ò¸»
-			bKeyDown = TRUE;
-			bKeyUp = FALSE;
-			nKeyDown++;
-			break;
-		case VK_UP:						
-			GuideHelpButton[0] = TRUE; //°¡ÀÌµå µµ¿ò¸»
-			bKeyUp = TRUE;
-			bKeyDown = FALSE;
-			nKeyUp++;
-			break;
-		}		
-		break;
-	case WM_LBUTTONDOWN:		
-		//À¯±¤¿­==============start
-		bKeyDown = FALSE;
-		bKeyUp = FALSE;
-		GuideHelpButton[0] = TRUE; //°¡ÀÌµå µµ¿ò¸»
-		LevelpUpButton[0]=TRUE; //·¹º§¾÷ µµ¿ò¸»
-		//end
-		break;
-	case WM_LBUTTONUP:
-		bKeyDown = FALSE;
-		bKeyUp = FALSE;
-		GuideHelpButton[0] = FALSE; //°¡ÀÌµå µµ¿ò¸»
-		LevelpUpButton[0]=FALSE; //·¹º§¾÷ µµ¿ò¸»
-		break;
-	}
-}
-*/
 void clan_Mouse(int msg,WPARAM wParam)
 {
 	switch(msg){
@@ -283,82 +230,6 @@ void InitHelp()
 	if(!g_Help.CheckLevel(sinChar->Level,sinChar->JOB_CODE)) return;
 	g_Help.SetHelpN(LEVELUP_HELP);
 	g_Help.menuInit(LEVELUP_HELP);
-	/*switch(ng)
-	{
-	case 1:
-		g_Help.CheckLevel(1,2);
-		break;
-	case 2:
-		g_Help.CheckLevel(1,5);
-		break;
-	case 3:
-		g_Help.CheckLevel(2,2);
-		break;
-	case 4:
-		g_Help.CheckLevel(3,2);
-		break;
-	case 5:
-		g_Help.CheckLevel(4,2);
-		break;
-	case 6:
-		g_Help.CheckLevel(5,2);
-		break;
-	case 7:
-		g_Help.CheckLevel(6,2);
-		break;
-	case 8:
-		g_Help.CheckLevel(8,2);
-		break;
-	case 9:
-		g_Help.CheckLevel(10,2);
-		break;
-	case 10:
-		g_Help.CheckLevel(10,5);
-		break;
-	case 11:
-		g_Help.CheckLevel(12,2);
-		break;
-	case 12:
-		g_Help.CheckLevel(15,2);
-		break;
-	case 13:
-		g_Help.CheckLevel(17,2);
-		break;
-	case 14:
-		g_Help.CheckLevel(20,2);
-		break;
-	case 15:
-		g_Help.CheckLevel(22,2);
-		break;
-	case 16:
-		g_Help.CheckLevel(25,2);
-		break;
-	case 17:
-		g_Help.CheckLevel(30,2);
-		break;
-	case 18:
-		g_Help.CheckLevel(40,2);
-		break;
-	case 19:
-		g_Help.CheckLevel(50,2);
-		break;
-	case 20:
-		g_Help.CheckLevel(60,2);
-		break;
-	case 21:
-		g_Help.CheckLevel(65,2);
-		break;
-	case 22:
-		g_Help.CheckLevel(70,2);
-		break;
-	case 23:
-		g_Help.CheckLevel(80,2);
-		ng = 0;
-		break;
-	}
-	
-	
-	ng++;*/
 }
 
 void InitGuideHelp()
@@ -410,49 +281,6 @@ void CLAN_MENU::GuideHelpDraw()
 		}
 	}
 }
-/*//========¼­¹ö¿¡¼­ ¿þÀÌºê ¹Þ±â ¼¼ÆÃ===================================================
-int GoWavDown_Check = 0;
-
-char szWavUrl[255] = {0,};
-BOOL bWavError = FALSE;
-
-//1.¼­¹ö url¸¦ °¡Áö°í ¿Â´Ù
-void GetWaveUrl(char* url)
-{	
-	if((url == NULL)||(url[0] == 0 ))
-	{
-		bWavError = TRUE;
-		return;
-	}
-	
-	ZeroMemory(szWavUrl,sizeof(szWavUrl));
-	strcpy(szWavUrl,url);
-	GoWavDown_Check = 1;
-}
-
-//2.¸ÞÀÎ¿¡¼­ ½ÇÇàÇÏ´Â ÇÔ¼ö
-int DoWavDown_check(char* FileName)
-{
-	if(OpenFlag == 1) return -1;  //´Ù¸¥°Ô ¿­·ÁÀÖÀ¸¸é ¾ÈÇÏ°í ³ªÁß¿¡ ÇÑ´Ù.
-
-	GoWavDown_Check = 1;
-	if(GoWavDown_Check == 1)
-	{
-		void DoWavDown(char* FileName);
-		DoWavDown(FileName);
-	}
-
-	return 0;
-}
-
-void DoWavDown(char* FileName)
-{
-	C_menuN = -1;
-	OpenFlag = 1;
-	g_cNpcWav.SetNpcWavNum(NPCWAVE_CALL);
-	g_cNpcWav.SetFileName(FileName);
-}
-*/
 //=============°×µé¾î°¡±âÁ÷Àü¿¡ ³ª¿À´Â °æ°í ¸Þ¼¼Áö=====================
 int GoNotice_chking = 0;
 int m_nNoticeCount = -1;
@@ -1122,11 +950,6 @@ int ReadClanInfo(DWORD dwClanNum)
 	ClanMark[g_ClanCount] = dwClanNum; 
 	//============================
 
-	/*
-	if(OpenFlag==1) {
-		return -1;		//ÀÌ ¸Þ´º°¡ ´ÝÇôÀÖÀ»¶§¸¸ °¡´ÉÇÔ.
-	}
-	*/
 
 	g_ViewClanInfo.SearchClan(dwClanNum);
 	return ClanInfo_nNum;		//0~99;
@@ -1379,20 +1202,6 @@ void menu_joinOpen(char *chipCharID)
 //Á¶ÀÎ¸Þ´º´Â Å¬·£¯…ÀÌ ±ÇÀ¯ÇÏ¸é ±ÇÀ¯¹ÞÀº »ç¶÷ÇÑÅ× ¸Þ´º°¡ ¶á´Ù.
 int CLAN_MENU::menu_joinOpen(char *chipCharID)		//¯…ÀÇ Ä³¸¯ÅÍ id
 {
-	/*
-	if(OpenFlag==1) return 0;					//ÀÌ ¸Þ´º°¡ ´ÝÇôÀÖÀ»¶§¸¸ °¡´ÉÇÔ.
-	if( cldata.myPosition == 100 ||				//100(Å¬·£¿ø), 101:Å¬·£¯…¿¡°Ô ±ÇÀ¯ÇÒ¼ö ¾ø´Ù.
-		cldata.myPosition == 101)				return 0;
-
-	strcpy(cldata.chipCharID, chipCharID);
-	C_menuN   = CLAN_JOIN_before;		//Á¶ÀÎ¿¡ ÀûÇÕÇÑÁö ¿©ºÎ.
-	C_menuN2  = 0;
-	OpenFlag  = 1;
-	joinAnswer= 0;
-
-	//ktj
-	ClanCharMove = 1;
-	*/
 
 	return 1;
 	
@@ -1471,13 +1280,6 @@ jmp1:
 		return 0;
 	}
 
-	/*
-	if(joinOK==0) {
-		C_menuN= CLAN_JOIN_chip_NO	;		//Å¬·£¿¡ °¡ÀÔÇÏ±â¸¦ °ÅºÎÇÔ.
-		C_menuN2= -1;
-	}
-	else {
-		*/
 		C_menuN = CLAN_JOIN_chip		;	//Å¬·£¿¡ µî·Ï½ÃÅ²´Ù.
 		Priston::Text::Copy(cldata.clanJoinID, clanWonID);
 		Priston::Text::Copy(cldata.clanJoinCharID, clanWonCharID);
@@ -1517,10 +1319,6 @@ int CLAN_MENU::Main(int sw)
 		//if(m_nNoticeCount > -1)
 				cClanNotice.Main();	//±×¸ÞÀÎ
 	}
-/*	if(!bWavError)
-	{
-		g_cNpcWav.Main(); //npc ¿þÀÌºê¹Þ±â ¸ÞÀÎÇÔ¼ö
-	}*/
 	g_Help.Main();
 	g_GuideHelp.Main();
 
@@ -1672,15 +1470,6 @@ int CLAN_MENU::Draw()
 
 
 
-	/*
-	wsprintf(buf, "Å¬·£Ã¤ÆÃ¸®½ºÆ®·Îµå´Â  %s ================ ", loadis);
-	Draw_C_Text(buf, 0,32,   0);
-	wsprintf(buf, "Å¬·£Ã¤ÆÃ¸®½ºÆ®·Îµå2   %s ================ ", loadis2);
-	Draw_C_Text(buf, 0,32+16,   0);
-
-	wsprintf(buf, "¾øµ¥ÀÌÆ®Ä«¿îÆ® %s ================ ", updateis);
-	Draw_C_Text(buf, 0,64,   0);
-	*/
 	
 	
 	
@@ -2032,15 +1821,6 @@ jmp1:
 				dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
 			}
 			
-			/*
-			if(sw==2){
-				SetTextColor( hdc, RGB(255, 255, 255));	//Å¬·£ÀÌ¸§ÀÔ·Â½Ã Èò»ö				
-			}
-			else {
-				SetTextColor( hdc, RGB(230, 255, 240));	//ÀÏ¹Ý±ÛÀÚ»ö
-			}
-			dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
-			*/
 			
 
 			ZeroMemory(strbuf, sizeof(strbuf));
@@ -2181,18 +1961,6 @@ int CLAN_MENU::DrawBox(int x,int y,int x_width,int y_height)
 
 void CLAN_MENU::RenderMenu()
 {
-	/*
-	HDC hdc,sorDC;
-	HBITMAP oldbmp;
-
-	hdc = GetDC(g_hwnd);
-	sorDC  = CreateCompatibleDC(hdc );
-	oldbmp = (HBITMAP)SelectObject(sorDC,membmp->membmp);
-	BitBlt(hdc,0,0,800,600,sorDC,0,0,SRCCOPY);
-	SelectObject(sorDC,oldbmp);	
-	DeleteDC(sorDC);
-	ReleaseDC(g_hwnd,hdc);
-	*/
 }
 /*///////////////////////////////////////////////////////////////////////////
 : Å¬¶ó½º ¸í: class CLAN_MENU
@@ -2419,88 +2187,6 @@ void CLAN_MENU::Load()
 	//box===========================================================================end
 
 
-	/*
-	//ktj : scroll
-	hScl_Bar_tj= CreateTextureMaterial( "image\\Sinimage\\Help\\scl_bar.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA );
-	hScl_icon_tj = CreateTextureMaterial( "image\\Sinimage\\Help\\scl_icon.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA );
-
-	hOk_Gray  = LoadUiImage("image\\Sinimage\\MessageBox\\Button_Ok_Glay.bmp");
-	hOk_Yellow= LoadUiImage("image\\Sinimage\\MessageBox\\Button_Ok_Yellow.bmp");
-	//hCancel_Gray = LoadUiImage("image\\Sinimage\\MessageBox\\Button_Cancel_Glay.bmp");
-	//hCancel_Yellow = LoadUiImage("image\\Sinimage\\MessageBox\\Button_Cancel_Yellow.bmp");
-	hYes_Gray = LoadUiImage("image\\Sinimage\\MessageBox\\Button_Yes_Glay.bmp");
-	hYes_Yellow = LoadUiImage("image\\Sinimage\\MessageBox\\Button_Yes_Yellow.bmp");
-	//hNo_Gray = LoadUiImage("image\\Sinimage\\MessageBox\\Button_No_Glay.bmp");
-	//hNo_Yellow =  LoadUiImage("image\\Sinimage\\MessageBox\\Button_No_Yellow.bmp");
-
-	//CLAN CHIP
-	//hMark = LoadUiImage("image\\Sinimage\\chipbutton\\Mark.bmp");
-	hClanName = LoadUiImage("image\\Sinimage\\Help\\box-test-title.bmp");
-	hWareHouse[0]= LoadUiImage("image\\clanImage\\chipbutton\\whc.bmp");
-	hWareHouse[1] = LoadUiImage("image\\clanImage\\chipbutton\\whc1.bmp");
-	hWHRight[0] = LoadUiImage("image\\clanImage\\chipbutton\\whr.bmp");
-	hWHRight[1] = LoadUiImage("image\\clanImage\\chipbutton\\whr1.bmp");
-	//hClanMark[0] = LoadUiImage("image\\clanImage\\chipbutton\\m.bmp");
-	hClanMark[1] = LoadUiImage("image\\clanImage\\chipbutton\\m1.bmp");
-	hRemove[0] = LoadUiImage("image\\clanImage\\chipbutton\\r.bmp");
-	hRemove[1] = LoadUiImage("image\\clanImage\\chipbutton\\r1.bmp");
-	hClanRelease[0] = LoadUiImage("image\\clanImage\\chipbutton\\cr.bmp");
-	hClanRelease[1] = LoadUiImage("image\\clanImage\\chipbutton\\cr1.bmp");
-	hHelp[0] = LoadUiImage("image\\clanImage\\chipbutton\\h.bmp");
-	hHelp[1] = LoadUiImage("image\\clanImage\\chipbutton\\h1.bmp");
-	hOut[0] = LoadUiImage("image\\clanImage\\MessageBox\\o.bmp");
-	hOut[1] = LoadUiImage("image\\clanImage\\MessageBox\\o1.bmp");
-	//Å¬·£ ±¸¼º¿ø
-	hSecession[0] = LoadUiImage("image\\clanImage\\chipbutton\\s.bmp");
-	hSecession[1] = LoadUiImage("image\\clanImage\\chipbutton\\s1.bmp");
-	//Ãß¹æ,Ã¢°í ±ÇÇÑ
-	hIcon = LoadUiImage("image\\party\\party_man_0.bmp");
-	hIcon_Click = LoadUiImage("image\\party\\party_man_1.bmp");
-
-										
-	hClose[0] = LoadUiImage("image\\clanImage\\MessageBox\\c.bmp");
-	hClose[1] = LoadUiImage("image\\clanImage\\MessageBox\\c1.bmp");
-	//ÇïÇÁ
-	hHelp1 = LoadUiImage("image\\Sinimage\\chipbutton\\help1.bmp");
-
-
-	//hButton_Box = LoadUiImage("image\\Sinimage\\Help\\box-test-title2.bmp");
-	hClanTitle = LoadUiImage("image\\clanImage\\chipbutton\\title.bmp");
-
-
-
-	//Ãß¹æ¸Þ´º¾È¿¡¼­ Ãß¹æ ¹öÆ°
-	hRemoveToMenu[0]= LoadUiImage("image\\clanImage\\MessageBox\\Button_deport_Glay.bmp");
-	hRemoveToMenu[1] = LoadUiImage("image\\clanImage\\MessageBox\\Button_deport_Yellow.bmp");
-
-	//½ºÅ©·Ñ¹Ù
-	hScl_Bar= LoadUiImage("image\\clanImage\\chipbutton\\scl_bar.bmp");
-	hScl_icon = LoadUiImage("image\\clanImage\\chipbutton\\msBox.bmp");
-	
-	hClanNameInput = LoadUiImage("image\\clanImage\\chipbutton\\clan_name.bmp");
-
-	//====Å¬·£ ¹öÅÏ¼³¸í ºÎºÐ
-	hTxt_Remove[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_r_.bmp");
-
-	hTxt_Remove[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_r.bmp");
-
-	hTxt_Release[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_cr_.bmp");
-
-	hTxt_Release[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_cr.bmp");
-
-	hTxt_Mark[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_m_.bmp");
-
-	hTxt_Mark[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_m.bmp");
-
-	hTxt_Help[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_h_.bmp");
-
-	hTxt_Help[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_h.bmp");
-
-	hTxt_Secession[0] = LoadUiImage("image\\clanImage\\chipbutton\\txt_out_.bmp");
-
-	hTxt_Secession[1] = LoadUiImage("image\\clanImage\\chipbutton\\txt_out.bmp");
-
-	*/
 
 }
 
@@ -2515,56 +2201,6 @@ void clanMENU_close()
 void CLAN_MENU::Close()
 {
 
-	/*if(	hOk_Gray ) {   hOk_Gray->Release();  hOk_Gray = NULL;}
-	if(	hOk_Yellow ) {   hOk_Yellow->Release();  hOk_Yellow= NULL;}
-	if(	hCancel_Gray ) {   hCancel_Gray->Release();  hCancel_Gray= NULL;}
-	if(	hCancel_Yellow) {   hCancel_Yellow->Release();  hCancel_Yellow= NULL;}
-	if(	hYes_Gray ) {   hYes_Gray->Release();  hYes_Gray = NULL;}
-	if(	hYes_Yellow ) {   hYes_Yellow->Release();  hYes_Yellow = NULL;}
-	if(	hNo_Gray ) {   hNo_Gray->Release();  hNo_Gray = NULL;}
-	if(	hNo_Yellow ) {   hNo_Yellow ->Release();  hNo_Yellow = NULL;}
-
-	//CLAN CHIP
-	if(	hMark ) {   hMark->Release();  hMark = NULL;}
-	if(	hClanName ) {   hClanName->Release();  hClanName = NULL;}
-	
-
-
-	for(int i=0 ; i <2; i++)
-	{
-		if(hWHRight[i]) { hWHRight[i]->Release(); hWHRight[i]= NULL; } 
-		if(hWareHouse[i]) { hWareHouse[i]->Release(); hWareHouse[i] = NULL;}
-		if(hClanMark[i]) { hClanMark[i]->Release(); hClanMark[i] = NULL;}
-		if(hRemove[i]) { hRemove[i]->Release(); hRemove[i] = NULL;}
-		if(hClanRelease[i]) { hClanRelease[i]->Release(); hClanRelease[i] = NULL;}
-		if(hHelp[i]) { hHelp[i]->Release(); hHelp[i] = NULL;}	
-		if(hOut[i]) { hOut[i]->Release(); hOut[i] = NULL;}	
-		if(hClose[i]) { hClose[i]->Release(); hClose[i] = NULL;}	
-		if(hSecession[i]) { hSecession[i]->Release(); hSecession[i] = NULL;}	
-		if(hTxt_Remove[i]) { hTxt_Remove[i]->Release(); hTxt_Remove[i] = NULL;}	
-		if(hTxt_Release[i]) { hTxt_Release[i]->Release(); hTxt_Release[i] = NULL;}	
-		if(hTxt_Mark[i]) { hTxt_Mark[i]->Release(); hTxt_Mark[i] = NULL;}	
-		if(hTxt_Help[i]) { hTxt_Help[i]->Release(); hTxt_Help[i] = NULL;}	
-		if(hTxt_Secession[i]) { hTxt_Secession[i]->Release(); hTxt_Secession[i] = NULL;}
-		
-		
-	}
-
-	//Ãß¹æ
-	if(	hIcon ) {   hIcon->Release();  hIcon = NULL;}
-	//ÇïÇÁ
-	if(	hHelp1 ) {   hHelp1->Release();  hHelp1 = NULL;}
-
-	if(	hButton_Box) {   hClanTitle ->Release();  hClanTitle = NULL;}
-	if(	hClanTitle ) {   hClanTitle ->Release();  hClanTitle = NULL;}
-
-
-	//ygy ½ºÅ©·Ñ
-	if(	hScl_Bar) {   hScl_Bar->Release();  hScl_Bar = NULL;}
-	if(	hScl_icon ) {   hScl_icon->Release();  hScl_icon = NULL;}
-
-	//ygyÅ¬·£ÀÌ¸§ ÀÔ·Â ÀÌ¹ÌÁö
-	if(	hClanNameInput ) {   hClanNameInput->Release();  hClanNameInput = NULL;}*/
 	
 
 
@@ -2654,14 +2290,6 @@ void CreateSaveData_dir()
 
 //npcwav µð·ºÅä¸® ¸¸µé±â=========================start
 
-/*void CreateNPCWav_dir()
-{
-	if(!SearchDirectory(NPCWAV_DIR))
-	{
-		MakeDirectory(NPCWAV_DIR);
-	}
-}
-*/
 
 
 //Å¬·£ ¸Þ¼¼Áö Ãâ·ÂÇÏ±â ==========================================================================start
@@ -2973,55 +2601,6 @@ int ReadMessage(char *save,char *savename,char *readbuf)
 	strcpy(save, szReadData);
 	return 1;
 
-	/*
-	char szTemp[256];
-	char *pBuf;
-	char szReadData[1024];
-	int nCount =0;
-	int nCount1 =0;
-	BOOL bFlag = FALSE;
-
-	ZeroMemory(szReadData,sizeof(szReadData));
-	wsprintf(szTemp,"*%s",savename);
-
-	pBuf = strstr(readbuf,szTemp);
-    if( pBuf == NULL)	//¹ß°ßÇÒ ¼ö ¾ø¾ú´Ù.
-	{
-		return -1;
-	}	
-
-	pBuf = pBuf + strlen(szTemp) + 2;
-	nCount = (int)(pBuf - readbuf);
-
-	if(readbuf[nCount] == 0x0a){
-		nCount++;
-	}
-
-	//DRZ_EDIT (prevent buffer overrun)
-	while (nCount < (int)strlen(szReadData))
-	{		
-		if((readbuf[nCount] == 0x5c)) 
-		{				
-			szReadData[nCount1] = '\n';		
-			nCount1++;				
-			nCount +=3;			
-			if(readbuf[nCount] == 0x0a)
-			{	
-				nCount++;
-				continue;
-			}			
-			
-		}
-		if((readbuf[nCount] == 0x0d) ||(readbuf[nCount] == 0x0a)) break;
-		szReadData[nCount1] = readbuf[nCount];		
-		nCount++;
-		nCount1++;
-		
-	}
-
-	strcpy(save,szReadData);
-	return 1;
-	*/
 }
 
 

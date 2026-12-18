@@ -694,12 +694,6 @@ int smCHAR::EventAttack(int Flag)
 				break;
 
 				////////////////////////////////////////////////////
-				/*
-				if (chrAttackTarget) {
-				GetMoveLocation( 0 , 0, 54*fONE , 0, Angle.y , 0 );
-				StartEffectMonster( pX+GeoResult_X, pY+48*fONE,pZ+GeoResult_Z, MONSTER_HULK_HIT1);
-				}
-				*/
 			case snCHAR_SOUND_DARKPHALANX:
 				if (chrAttackTarget) {
 					GetMoveLocation(0, 0, 70 * fONE, 0, Angle.y, 0);

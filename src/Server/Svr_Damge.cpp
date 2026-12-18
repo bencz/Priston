@@ -426,11 +426,6 @@ int rsRecvAttackData_Old( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA *lpTransAtta
 			if ( lpPlayInfo->EventMode!=rsHARDCORE_EVENT_FLAG ) {
 				return FALSE;
 			}
-			/*
-			if ( lpPlayInfo->EventScore>100000 ) {
-				lpTransAttackData->Power>>=1;			//10만 이상 점수 획득한 경우 공격력을 반으로 감소 ( 너무 잘해서 의심 )
-			}
-			*/
 		}
 
 		if ( lpChar ) {
@@ -1677,18 +1672,6 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 						}
 						else if ( lpTransSkilAttackData->AttackState==5 ) {
 							//쉴드 스트라이크
-							/*
-							pow = ( lpTransSkilAttackData->Power * lpChar->smCharInfo.Absorption )/100;
-							pow = lpTransSkilAttackData->Power-pow;
-							if ( pow>0 ) {
-								//명중 ( 공격 성공 )
-								AddSaturated( lpChar->smCharInfo.Life[0] , -static_cast<long long>(pow) );
-								if ( lpChar->lpAttackDamageList ) rsRecordCharDamage( lpPlayInfo , lpChar , pow );	//받은공격 기억하는 몹
-
-							}
-							lpChar->PlayStunCount = 16*10;			//중립상태 10초
-							lpChar->PlayStunCount = ( lpChar->PlayStunCount * rs )/100;
-							*/
 							rsSendAttackUser( lpPlayInfo , lpCharInfo , lpTransSkilAttackData->Power/PK_POWER_DIVIDE , 0x80 , -SKILL_PLAY_SHIELD_STRIKE , (10*rs)/100 );
 
 
@@ -1748,21 +1731,6 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 							}
 							Dmg2 = pow;
 
-/*
-							lpChar->PlaySlowCount = time;		//속도 느려짐
-							lpChar->PlaySlowSpeed = SlowSpeed;
-
-							lpChar->PlayStunCount = 0;			//중립모드 해제
-
-							if ( rs ) {
-								if ( rs<0 ) rs = 0;
-								lpChar->PlaySlowCount -= (rs*time)/100;
-								if ( lpChar->PlaySlowCount<0 ) lpChar->PlaySlowCount = 0;
-							}
-
-							//if ( (10-rs/10)
-							//10-(몬스터속성/10) 초
-*/
 							if ( pow>0 ) {
 								//명중 ( 공격 성공 )
 								rsSendAttackUser( lpPlayInfo , lpCharInfo , pow/PK_POWER_DIVIDE , 0x80 , -SkillCode , time );
@@ -1798,13 +1766,6 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 			
 					if ( lpCharInfo->dwObjectSerial==lpTransSkilAttackData->dwTarObjectSerial[cnt] ) {
 						if ( !rsUserInAttackArea( lpTransSkilAttackData->x,lpTransSkilAttackData->y, lpTransSkilAttackData->z, lpCharInfo , dDist ) ) break;
-/*
-							lpChar->PlaySlowCount = time;		//속도 느려짐
-							lpChar->PlaySlowSpeed = rs;
-							lpChar->PlayDistortion = time;
-
-							lpChar->PlayStunCount = 0;			//중립모드 해제
-*/
 							rsSendAttackUser( lpPlayInfo , lpCharInfo , 1 , 0x80 , -SkillCode , time );
 
 							break;
@@ -3240,14 +3201,6 @@ int rsSetSkillAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTACKDATA
 
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
-			/*
-
-			pow1 += lpTransAttackData2->Critical[1]/8;
-			pow2 += lpTransAttackData2->Critical[1]/4;
-
-			pow1 += lpTransAttackData2->Power2[0];
-			pow2 += lpTransAttackData2->Power2[1];
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			pow1 += lpTransAttackData2->Power2[0];  // 무민
@@ -4546,15 +4499,6 @@ int rsRecvAttackData( rsPLAYINFO *lpPlayInfo , TRANS_ATTACKDATA2 *lpTransAttackD
 	int					pow;
 	DWORD				dwCode;
 
-/*
-#ifdef DISP_DAMAGE
-///////////////////////// 디버그용 데미지 적용 출력 //////////////////////
-if ( lpPlayInfo->AdminMode>2 ) {
-wsprintf( szDispDamage , "> 공격패킷 입수" );
-rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
-}
-#endif
-*/
 	dm_DecodePacket(lpPlayInfo->dwObjectSerial, lpTransAttackData);			//Decryption
 
 	if ( lpTransAttackData->dwChkSum!=dm_GetDamgeChkSum(lpTransAttackData) )	//패킷 검사
@@ -5176,13 +5120,6 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
-			/*
-			pow1 +=lpTransRangeAttack->Critical[1]/8;
-			pow2 +=lpTransRangeAttack->Critical[1]/4;
-
-			pow1 += lpTransRangeAttack->Power2[0];
-			pow2 += lpTransRangeAttack->Power2[1];
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			pow1 += lpPlayInfo->smCharInfo.Level/2;
@@ -5212,13 +5149,6 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
-			/*
-			pow1 += lpTransRangeAttack->Critical[1]/8;
-			pow2 += lpTransRangeAttack->Critical[1]/4;
-
-			pow1 += lpTransRangeAttack->Power2[0];
-			pow2 += lpTransRangeAttack->Power2[1];
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			pow1 += lpPlayInfo->smCharInfo.Level/2;
@@ -5267,21 +5197,6 @@ int rsSetSkillRangeAttack( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , TRANS_ATTAC
 			lpTransAttackData->AttackState |= (sITEMINFO_POISON+1)<<16;		//독 속성
 
 			return TRUE;
-/*
-		case SKILL_PLAY_BLADE_OF_BLAZE:		//불레이디 오브 블레이즈
-			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_PIKEMAN ) return FALSE;	//파이크맨 전용
-
-			if ( lpTransRangeAttack->Power[0]<lpTransRangeAttack->Power2[0] || lpTransRangeAttack->Power[1]<lpTransRangeAttack->Power2[1] ) {
-				//무기데미지 오류
-				return FALSE;
-			}
-			pow1 = B_Of_Blaze_Damage[Point][0] + lpTransRangeAttack->Power2[0];
-			pow2 = B_Of_Blaze_Damage[Point][1] + lpTransRangeAttack->Power2[1];
-
-			lpTransSkillAttackData->Power = GetRandomPos( pow1 , pow2 );
-			lpTransSkillAttackData->AttackState = 100;
-			return TRUE;
-*/
 
 		case SKILL_PLAY_ELEMENTAL_SHOT:		//엘리멘탈샷 (전기)
 			if ( lpPlayInfo->smCharInfo.JOB_CODE!=JOBCODE_ARCHER ) return FALSE;	//아쳐 전용
@@ -5518,13 +5433,6 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
-			/*
-			pow1 +=lpTransRangeAttack->Critical[1]/8;
-			pow2 +=lpTransRangeAttack->Critical[1]/4;
-
-			pow1 += lpTransRangeAttack->Power2[0];
-			pow2 += lpTransRangeAttack->Power2[1];
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			pow1 += lpPlayInfo->smCharInfo.Level/2;
@@ -5556,13 +5464,6 @@ rsDisplayDamgeToClient( lpPlayInfo , szDispDamage );
 
 			rsSpellBoost( lpPlayInfo , pow1 , pow2 );
 
-			/*
-			pow1 +=lpTransRangeAttack->Critical[1]/8;
-			pow2 +=lpTransRangeAttack->Critical[1]/4;
-
-			pow1 += lpTransRangeAttack->Power2[0];
-			pow2 += lpTransRangeAttack->Power2[1];
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			pow1 += lpPlayInfo->smCharInfo.Level/3; // Lv/3
@@ -5749,63 +5650,6 @@ int rsRecvRangeAttackData( rsPLAYINFO *lpPlayInfo , TRANS_SKIL_ATTACKDATA2 *lpTr
 /////////////////////////////////// 암호화 모듈 ///////////////////////////////////////////
 //////////// 보안 철저 요구 /////////////
 
-/*
-//모듈 내용 - 원래 소스
-#define	DAMAGE_PACKET_KEY	0xBBAA3840
-#define	DAMAGE_PACKET_MUL	0x11223344
-
-int	dm_EncodePacket2( void *lpPacket )
-{
-	DWORD size,code;
-	DWORD cnt,cnt2,cnt3;
-	DWORD dwCode;
-	DWORD *lpDword = (DWORD *)lpPacket;
-
-	size = lpDword[0];
-	code = lpDword[1];
-	size /=4;
-
-
-	dwCode = (code^(code<<7)) + size*DAMAGE_PACKET_MUL;
-	cnt2 = (code+DAMAGE_PACKET_KEY)&0xF5ABCF;
-	cnt3 = cnt2&0x3C;
-
-	for( cnt=2;cnt<size;cnt++ ) {
-		dwCode = dwCode^(cnt2<<6)^lpDword[cnt];
-		lpDword[cnt] = dwCode;
-		cnt2+=cnt2+cnt3;
-	}
-
-	return TRUE;
-}
-
-//데미지 암호 풀기 함수
-int	dm_DecodeDamagePacket( rsPLAYINFO *lpPlayInfo , void *lpPacket )
-{
-	DWORD size,code;
-	DWORD cnt,cnt2,cnt3;
-	DWORD dwCode;
-	DWORD dwCode2;
-	DWORD *lpDword = (DWORD *)lpPacket;
-
-	size = lpDword[0];
-	code = lpDword[1];
-	size /=4;
-
-	dwCode = (code^(code<<5)) + size*0x00003434;
-	cnt2 = (code+0x00008989)&0xBCAFF5;
-	cnt3 = cnt2&0x5E;
-
-	for( cnt=2;cnt<size;cnt++ ) {
-		dwCode2 = lpDword[cnt];
-		lpDword[cnt] = dwCode2^(cnt2<<7)^dwCode;
-		dwCode = dwCode2;
-		cnt2+=cnt2+cnt3;
-	}
-
-	return TRUE;
-}
-*/
 
 
 
@@ -5824,13 +5668,6 @@ int rsRecordDamageError( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransComman
 
 
 //ATTACK_DAMAGE_LIST_MAX
-/*
-//데미지를 준 유저를 기억시킴
-struct	ATTACK_DAMAGE_LIST	{
-	DWORD	dwUserCode;
-	int		DamageCount;
-};
-*/
 
 //캐릭터 데미지 기록
 int	rsRecordCharDamage( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int Damage )
@@ -6081,14 +5918,6 @@ int	rsBillingItemSkill( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar , int HitMonster
 
 	if ( lpPlayInfo->dwTime_PrimeItem_ManaRecharg ) {
 		if ( lpPlayInfo->dwTime_PrimeItem_ManaRecharg>dwServTime_T ) {
-/*
-			fps = float(lpPlayInfo->smCharInfo.Spirit+Power)/50+1;
-			fp2 = (1.0f-((float)HitMonsters)/20.0f);
-			cps = (int)fp2;
-			for(cnt=0;cnt<cps;cnt++) {
-				fps *= fps;
-			}
-*/
 			// pluto 마나 리차징 포션 수치 변경
 			fp1 = float(lpPlayInfo->smCharInfo.Spirit+(((float)Power)/10.0f))/13.0f;
 			fp2 = (1.0f+(((float)HitMonsters)/10.0f));

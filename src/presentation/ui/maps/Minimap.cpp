@@ -210,11 +210,6 @@ int DrawFieldMap()
 	int sz;
 	int flCode;
 	int	dSpe;
-/*
-	if ( VRKeyBuff['1'] ) FieldMapDrawMode=0;
-	if ( VRKeyBuff['2'] ) FieldMapDrawMode=1;
-	if ( VRKeyBuff['3'] ) FieldMapDrawMode=2;
-*/
 	if ( lpCurPlayer->dwTradeMsgCode )		//개인상점 오픈중
 		return FALSE;
 
@@ -350,15 +345,6 @@ int	DrawMapNPC( int px, int py )
 	fy = (float)py;
 
 	TransNum = 127;
-/*
-	TransNum = dwPlayTime>>3;
-	if ( (TransNum&0x80)==0 ) {
-		TransNum &= 0x7F;
-	}
-	else {
-		TransNum = 127-(TransNum&0x7F);
-	}
-*/
 
 	for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
 		if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].smCharInfo.State==smCHAR_STATE_NPC ) {
@@ -436,12 +422,6 @@ int DrawFieldMap( sCOMPACT_MAP *lpCompactMap , int px, int py , int size )
 	right = x+size;
 	top = z-size;
 	bottom = z+size;
-/*
-	fx = ((float)(left/w))/fONE;
-	fw = ((float)(right/w))/fONE;
-	fy = ((float)(top/h))/fONE;
-	fh = ((float)(bottom/h))/fONE;
-*/
 	dx = (float)px;
 	dy = (float)py;
 	dw = 126;

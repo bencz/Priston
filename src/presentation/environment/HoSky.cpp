@@ -391,22 +391,6 @@ void HoSky::ParticleEffectSpawn()
  	AssaParticle_TerrainFire(&curPos, &desPos);
 	
 	
-	/*
-	POINT3D curPos;
-	POINT3D desPos;
-
-  	GetMoveLocation(0, 0, -200*fONE, 0, smRender.CameraAngY, 0);
-	curPos.x = smRender.CameraPosiX + GeoResult_X;
-	curPos.y = smRender.CameraPosiY + 50000;
-	curPos.z = smRender.CameraPosiZ + GeoResult_Z;
-
- 	GetMoveLocation(-200*fONE, 0, 0, 0, smRender.CameraAngY, 0);
-	desPos.x = curPos.x+GeoResult_X;
-	desPos.y = -200000;
-	desPos.z = curPos.z+GeoResult_Z;
-	
- 	AssaParticle_TerrainFire(&curPos, &desPos);
-	*/
 
 }
 
@@ -929,18 +913,6 @@ unsigned int HoSky::SetNextDrawIndex()
 		DrawIndex = 0;
 	if(DrawIndex != -1)
  	{
-		/*
-		int testNum = SkyDrawInfoList[DrawIndex].ChangeSkyNum;
-
-		if(SkyDrawInfoList[DrawIndex].ChangeSkyNum != -1)
-		{
-			SkyChangeFlag = TRUE;
-			SkyChangeState = 0;
-			SkyChangeTimeCount = 0;
-
-			//SkyChangeTimeCount = SkyDrawInfoList[DrawIndex].ChangeSkyTime;
-		}
-		*/
 
  		if(SkyDrawInfoList[DrawIndex].FogFlag)
 		{
@@ -980,13 +952,6 @@ unsigned int HoSky::SetNextDrawIndex()
 	DrawNextOldAlphaCount = 100;
 	DrawNextFlag = FALSE;
 	
-	/*
-	if(DrawTimeAlphaCountState == 4)
-	{
-		DrawTimeAlphaCount = 0;
-		DrawTimeAlphaCountState = 0;
-	}
-	*/
 
 	TimeCount = 0;
 	

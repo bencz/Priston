@@ -1,10 +1,3 @@
-/*
-#define sinNPC_SHOP				0x00000001	//상점 NPC
-#define sinNPC_MIX				0x00000002	//조합 NPC
-#define sinNPC_AGING			0x00000004	//에이징 NPC
-#define sinNPC_WARE				0x00000008	//창고 NPC
-#define sinNPC_SKILL			0x00000010	//스킬 NPC
-*/
 
 int	rsHackTrap_FieldNPC[FIELD_MAX] = {
 	sinNPC_SHOP,															//0

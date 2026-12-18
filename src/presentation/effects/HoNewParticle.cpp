@@ -3,11 +3,6 @@
 #include "app/HoLinkHeader.h"
 #include "presentation/effects/HoNewParticleLinkHeader.h"
 
-/*
-#include "presentation/effects/HoMinMax.h"
-#include "presentation/effects/HoNewParticle.h"
-#include "presentation/effects/HoNewParticleMgr.h"
-*/
 
 //HoNewParticleEmitter g_NewParticleEmitter;
 
@@ -1598,17 +1593,6 @@ bool HoNewParticleEmitter::ProcessEventSequenceBlock(HoNewParticleEventSequence 
         HoNewParticleEmitterTokenizer::NextToken(TokenIter, EndIter); 
         HoNewParticleEmitterTokenizer::ProcessAlphaBlendMode(alphablendmode, TokenIter, EndIter);
 
-        /*
-        if (savedtoken.IsSrcBlendMode())
-			{ seq.SetSrcBlendMode(alphablendmode); }
-        else if (savedtoken.IsDestBlendMode())
-			{ seq.SetDestBlendMode(alphablendmode); }
-        else
-		{
-          OutputDebugString("Unknown sequence alpha blending mode property!");
-		  return false;
-        }
-        */
 
         if (savedtoken.IsBlendMode())
             seq.SetSrcBlendMode(alphablendmode);
@@ -2341,15 +2325,6 @@ bool HoNewParticleEventSequence::AddFaceThree(smFACE2D *face, Priston::Render::F
     width = face->width/2;
     height = face->height/2;
 
-    /*
-	currentPos.x   = x;
-    currentPos.y   = y+height;
-    currentPos.z   = z;
-
-    destPos.x   = x;
-    destPos.y   = y-height;
-    destPos.z   = z;
-    */
 
     currentPos.x   = 0;
     currentPos.y   = height;
@@ -2508,15 +2483,6 @@ bool HoNewParticleEventSequence::AddFaceTrace(HoNewParticle *part)
         currentPos.y = int(part->WorldPos.y*fONE+i->y*fONE);
         currentPos.z = int(part->WorldPos.z*fONE+i->z*fONE);
 
-        /*
-        destPos.x = int(part->WorldPos.x*fONE+part->LocalPos.x*fONE);
-        destPos.y = int(part->WorldPos.y*fONE+part->LocalPos.y*fONE);
-        destPos.z = int(part->WorldPos.z*fONE+part->LocalPos.z*fONE);
-
-        currentPos.x = int(part->WorldPos.x*fONE);
-        currentPos.y = int(part->WorldPos.y*fONE);
-        currentPos.z = int(part->WorldPos.z*fONE);
-        */
         
         if(GetCameraCoord(currentPos) == FALSE)
 			return FALSE;
@@ -2652,19 +2618,6 @@ bool HoNewParticleEventSequence::AddFaceTrace(HoNewParticle *part)
                 dx = 1;
             float m = (float)destPos.y-(float)currentPos.y/dx;
 
-            /*
-            if(m > 1.0f)
-            {
-                firstX = (float)size;
-                lastX  = (float)size;
-            }
-
-            if(m < -1.0f)
-            {
-                firstX = -(float)size;
-                lastX = -(float)size;
-            }
-            */
 
             //firstX = 0.f;
             //firstY = (float)size;
@@ -3064,15 +3017,6 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
                 //Face2d.height = sizeExt<<FLOATNS;
                 Face2d.height = sizeExt;
 
-			/*
-            int size = (int)part.Size;
-            Face2d.width  = size<<FLOATNS;
-            Face2d.height = size<<FLOATNS;
-
-            int sizeExt = (int)part.SizeExt;
-            if(sizeExt != 0.0f)
-                Face2d.height = sizeExt<<FLOATNS;
-			*/
 
             //빌보드용..
             if(ParticleType == TYPE_ONE)
@@ -3117,20 +3061,6 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
             }
             else if(ParticleType == TYPE_THREE)
             {
-				/*
-				if(Angle.x != 0 || Angle.y != 0 || Angle.z != 0)
-				{
-					Priston::Render::Float3 worldAddAngle;
- 					memcpy(&worldAddAngle, &Angle, sizeof(Angle) );
-
-					worldAddAngle.x = worldAddAngle.x + part.PartAngle.x;
-					worldAddAngle.y = worldAddAngle.y + part.PartAngle.y;
-					worldAddAngle.z = worldAddAngle.z + part.PartAngle.z;
-
-					AddFaceThree(&Face2d, worldAddAngle);
-				}
-				else
-				*/
 				AddFaceThree(&Face2d, part.PartAngle);
             }
             //파티클의 자취를 따라 가는 폴리곤..
@@ -3159,88 +3089,3 @@ void HoNewParticleEventSequence::Draw(int x, int y, int z, int ax, int ay, int a
 
 
 
-/*
-//평면 폴리곤을 추가하는 루틴..
-bool AddFaceWorldPlane(smFACE2D *inface)
-{
-	int x,y,z;
-	int width , height;
-	
-	x = inface->x;
-	y = inface->y;
-	z = inface->z;
-	
-	width  = inface->width >> 1; //반으로 나눈다.
-	height = inface->height >> 1;
-	
-	Vertex[0].x   = x-width;
-	Vertex[0].y   = y;
-	Vertex[0].z   = z+height;
-	
-	Vertex[1].x   = x+width;
-	Vertex[1].y   = y;
-	Vertex[1].z   = z+height;
-	
-	Vertex[2].x   = x-width;
-	Vertex[2].y   = y;
-	Vertex[2].z   = z-height;
-	
-	Vertex[3].x   = x+width;
-	Vertex[3].y   = y;
-	Vertex[3].z   = z-height;
-
-    int index = 0;
-	for(index = 0; index < 4; index++)
-	{
-		Vertex[index].sDef_Color[0] = inface->r;
-		Vertex[index].sDef_Color[1] = inface->g;
-		Vertex[index].sDef_Color[2] = inface->b;
-		Vertex[index].sDef_Color[3] = inface->Transparency;
-	}
-	
-	//Texture 좌표 관련 초기화...
-	TexLink[0].hTexture = 0;
-	TexLink[0].NextTex = 0;
-	
-	TexLink[0].u[0] = 0.0f;
-	TexLink[0].v[0] = 0.0f;
-	TexLink[0].u[1] = 1.0f;
-	TexLink[0].v[1] = 0.0f;
-	TexLink[0].u[2] = 0.0f;
-	TexLink[0].v[2] = 1.0f;
-	
-	TexLink[1].hTexture = 0;
-	TexLink[1].NextTex = 0;
-	TexLink[1].u[0] = 0.0f;
-	TexLink[1].v[0] = 1.0f;
-	TexLink[1].u[1] = 1.0f;
-	TexLink[1].v[1] = 0.0f;
-	TexLink[1].u[2] = 1.0f;
-	TexLink[1].v[2] = 1.0f;
-
-	
-	//삼각형 컬링 때문에....
-	FlatFace[0].Vertex[0] = 0;
-	FlatFace[0].Vertex[1] = 1;
-	FlatFace[0].Vertex[2] = 2;
-	FlatFace[0].Vertex[3] = inface->MatNum;
-	FlatFace[0].lpTexLink = &TexLink[0];
-	FlatFace[0].sum = 0;
-
-	FlatFace[1].Vertex[0] = 2;
-	FlatFace[1].Vertex[1] = 1;
-	FlatFace[1].Vertex[2] = 3;
-	FlatFace[1].Vertex[3] = inface->MatNum;
-	FlatFace[1].lpTexLink = &TexLink[1];
-	FlatFace[1].sum = 0;
-	
-
-	smRender.InitStageMesh(Vertex, SumCount);
-
-	for(index = 0; index < 2; index++)
-		smRender.AddStageFace(&FlatFace[index]);
-	SumCount++;
-	
-	return true;
-}
-*/

@@ -103,23 +103,6 @@ int sinPublicEffectTestKey()
 
 	}
 
-	/*
-	if(sinGetKeyClick('9')){      
-		//sinEffect_Ratoo(lpCurPlayer);
-		//sinEffect_MutentTree_Attack(lpCurPlayer,lpCharSelPlayer);
-		//sinEffect_WideLine(&Posi,MatLine2[0],128,30);
-		//sinEffect_BombParticle(&Posi,MatLine2[0],1000,30);
-		//sinEffect_Light5(&Posi,10000);
-		//sinEffect_SpoutParticle(&Posi,MatLine2[0],1,500,30,10); 
-		//sinEffect_GatherLine(lpCurPlayer,MatLine2[0],70);
-		//sinEffect_WideContinueLine(lpCurPlayer,MatLine2[0],70,7000);
-		//Posi.y -= 3000;
-		//sinEffect_GatherCircleParticle(&Posi,MatLine2[0]);
-		//sinEffect_Hit2(&Posi,MatHit2Circle[0]);
-		//sinEffect_Hit2(&Posi,MatLine2[0]);
-
-	} 
-	*/
 
 	return TRUE;  
 }
@@ -189,14 +172,6 @@ void sinPublicEffectMove(cSINEFFECT2 *pEffect)
 			pEffect->Angle.z +=16;
 			pEffect->Angle.z &= ANGCLIP;
 			
-			/*
-			pEffect->RanderAngle.y = (-pEffect->Angle.y+ANGLE_180)&ANGCLIP;    
-			pEffect->Posi.x  -= pEffect->MoveSpeed.x;
-			pEffect->Posi.y  -= pEffect->MoveSpeed.y;
-			pEffect->Posi.z  -= pEffect->MoveSpeed.z;
-			pEffect->Angle.z +=16;
-			pEffect->Angle.z &= ANGCLIP;
-			*/
 
 
 		break; 
@@ -229,12 +204,6 @@ void sinPublicEffectMove(cSINEFFECT2 *pEffect)
 			pEffect->sinFace.x =  pEffect->Posi.x +	pEffect->RotatePosi.x;
 			pEffect->sinFace.z =  pEffect->Posi.z + pEffect->RotatePosi.z;
 			
-			/*
-			if(pEffect->Index == 1)
-				pEffect->sinFace.y +=  200;
-			else
-				pEffect->sinFace.y -=  200;
-			*/
 
 			//pEffect->Posi.x = lpCurPlayer->pX+pEffect->RotatePosi.x;
 			//pEffect->Posi.z =lpCurPlayer->pZ+pEffect->RotatePosi.z;
@@ -517,13 +486,6 @@ int sinEffect_GatherLine2(smCHAR *pChar , int Mat )
 	cSinEffect2[Index2].AlphaTime = cSinEffect2[Index2].Max_Time - 10;
 	//cSinEffect2[Index2].Time = (i%10)*-1;
 
-	/*
-	if(cSinEffect2[Index2].pChar){  
-		cSinEffect2[Index2].MoveSpeed.x = (cSinEffect2[Index2].Posi.x - pChar->pX)/50; 
-		cSinEffect2[Index2].MoveSpeed.y = (cSinEffect2[Index2].Posi.y - pChar->pY)/50;
-		cSinEffect2[Index2].MoveSpeed.z = (cSinEffect2[Index2].Posi.z - pChar->pZ)/50;
-	}
-	*/
 
 	//페이드 인
 	cSinEffect2[Index2].AlphaFadeInFlag = 1;
@@ -1082,90 +1044,7 @@ int sinEffect_MutentTree_Attack_Particle(POINT3D *pPosi)
 	return TRUE;
 }
 
-/*
-int EffectCount5;
-int sinEffect_MutentTree_Attack_Particle2(POINT3D *pPosi) //뮤턴트 트리 
-{
-	EffectCount5++;                 
-	if(EffectCount5 <= 0)return FALSE;
-	EffectCount5 = 0;
 
-	int Size = 2000;      
-	int Cnt = 2;
-	while(Cnt--){
- 	Index2 = sinSearchEmptyIndex();                                          
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_FACE ,  0,pPosi,0);
-	cSinEffect2[Index2].sinFace.MatNum = MatFireBolt[0]; 
-	cSinEffect2[Index2].sinFace.height = Size; 
-	cSinEffect2[Index2].sinFace.width  = Size; 
-	cSinEffect2[Index2].Max_Time = EffectRandom()%15+20;
-	cSinEffect2[Index2].CODE = SIN_EFFECT_MUTENTTREE_ATTACK_PARTICLE2;
-	cSinEffect2[Index2].AniCount = 1;
-	cSinEffect2[Index2].AlphaAmount = 5;
-	cSinEffect2[Index2].AlphaCount = 1;
-	cSinEffect2[Index2].AlphaTime = cSinEffect2[Index2].Max_Time - 30;
-	cSinEffect2[Index2].SizeDecreTime = cSinEffect2[Index2].Max_Time-10;
-	cSinEffect2[Index2].SizeAmount = 100; 
-	cSinEffect2[Index2].Angle.x = (EffectRandom()%2047&ANGCLIP)+2047;
-	cSinEffect2[Index2].Angle.y = EffectRandom()%4096&ANGCLIP;
-	cSinEffect2[Index2].MoveSpeed.y = EffectRandom()%100 + 100;
-	sinGetMoveLocation2(&cSinEffect2[Index2]);
-	GetMoveLocation( 0 , 0, 64*4, cSinEffect2[Index2].Angle.x, cSinEffect2[Index2].Angle.y, 0 );
-	cSinEffect2[Index2].sinFace.x  += GeoResult_X;
-	cSinEffect2[Index2].sinFace.y  += GeoResult_Y;
-	cSinEffect2[Index2].sinFace.z  += GeoResult_Z;
-
-	}
-	return TRUE;
-
-}
-*/
-
-/*
-int sinEffect_MutentTree_Hit_Particle(POINT3D *pPosi)
-{
-	int Size = 2000;
-	int Cnt = 20;
-	while(Cnt--){
- 	Index2 = sinSearchEmptyIndex();                                                
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_FACE ,  0,pPosi,0);
-	cSinEffect2[Index2].sinFace.MatNum = MatFireBolt[0]; 
-	cSinEffect2[Index2].sinFace.height = Size; 
-	cSinEffect2[Index2].sinFace.width  = Size; 
-	cSinEffect2[Index2].Max_Time = EffectRandom()%10+20;
-	cSinEffect2[Index2].CODE = SIN_EFFECT_MUTENTTREE_HIT;
-	cSinEffect2[Index2].AlphaAmount =5;
-	cSinEffect2[Index2].AlphaCount = 1;
-	cSinEffect2[Index2].AlphaTime = 1;
-	cSinEffect2[Index2].Angle.x = (EffectRandom()%2047&ANGCLIP)+2047;
-	cSinEffect2[Index2].Angle.y = EffectRandom()%4096&ANGCLIP;
-	cSinEffect2[Index2].MoveSpeed.y = EffectRandom()%25 + 25;
-	cSinEffect2[Index2].sinFace.r = 0;
-	cSinEffect2[Index2].sinFace.g = EffectRandom()%150+100;
-	cSinEffect2[Index2].sinFace.b = 0;
-	}
-	///////라이트
-	Index2 = sinSearchEmptyIndex();                           
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_FACE ,  0,pPosi,0);
-	cSinEffect2[Index2].sinFace.MatNum = MatLight5[0];
-	cSinEffect2[Index2].sinFace.height = 5000*2; 
-	cSinEffect2[Index2].sinFace.width  = 5000*2; 
-	cSinEffect2[Index2].Max_Time = 50;
-	cSinEffect2[Index2].CODE = SIN_EFFECT_LIGHT5;
-	cSinEffect2[Index2].AniCount = 1;
-	cSinEffect2[Index2].AlphaAmount = 10;
-	cSinEffect2[Index2].AlphaCount = 1;
-	cSinEffect2[Index2].AlphaTime = cSinEffect2[Index2].Max_Time - 22;
-	cSinEffect2[Index2].lpMatAni = MatLight5;
-	cSinEffect2[Index2].AniMax = 5;
-	cSinEffect2[Index2].AniCount = 10;
-	cSinEffect2[Index2].AniTime = 10;
-	cSinEffect2[Index2].SizeIncreTime = 1;
-	cSinEffect2[Index2].SizeAmount = 100;
-	return TRUE;
-
-}
-*/
 
 int sinEffect_Ratoo(smCHAR *pChar) //라투 (현제 미적용)
 {

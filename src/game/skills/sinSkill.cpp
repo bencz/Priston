@@ -797,30 +797,8 @@ void cSKILL::Draw()
 {
 	int i=0;
 
-	/*
-	//지속 스킬을 그린다
-	for(i = 0 ; i < MAX_CONTINUE_SKILL ; i++){     
-		if(TempContinueSkill[i].Flag){
-			if(TempContinueSkill[i].MatIcon){
-				if(!TempContinueSkill[i].IconFlag){
-					dsDrawTexImage(MatSkillIconBackGround , 10+TempContinueSkill[i].IconPosiX, 10, 32, 32 , TempContinueSkill[i].IconAlpha );       
-					SkillBarDraw(&TempContinueSkill[i],10+16+TempContinueSkill[i].IconPosiX,10+16,TempContinueSkill[i].IconAlpha);  
-					dsDrawTexImage(TempContinueSkill[i].MatIcon , 10+TempContinueSkill[i].IconPosiX, 10, 32, 32 , TempContinueSkill[i].IconAlpha );       
-				}
-			}
-		}
-	}
-	*/
 
 	/////////////이미지 테스트 
-/*
-	for(i=0; i <  9 ; i++){
-		if(lpWeaponIcon[i]){
-			DrawSprite(100+(i*20),100,lpWeaponIcon[i],0,0,18,24);
-			
-		} 
-	}
-*/
 	/////////////////스킬 박스 
 	//dsDrawTexImage( MatSkill[0] , 0, 600-sinMoveKindInter[SIN_SKILL], 256, 256 , 255 );       
 	//dsDrawTexImage( MatSkill[1] , 256, 600-sinMoveKindInter[SIN_SKILL], 256, 256 , 255 );   
@@ -983,12 +961,6 @@ void cSKILL::Draw()
 				lpSkillBoxBack,0,0,49,46);
 
 	}
-	/*  인터페이스에 가리는 관계로 이동한다 
-	if(ShowSkillClose){ //닫기 버튼 
-		DrawSprite(269,571+(256-sinMoveKindInter[SIN_SKILL]),cShop.lpExit,0,0,20,20);
-		DrawSprite(269,571-27+(256-sinMoveKindInter[SIN_SKILL]),cInvenTory.lpExitInfo,0 ,0 , 47,27);
-	}
-	*/
 
 }
 /*----------------------------------------------------------------------------*
@@ -1706,29 +1678,6 @@ void cSKILL::DrawSkillText()
 						}
 
 						// +데미지는 색을 달리해준다 (하려고했느데 걍 관둘란다 ㅡ,.ㅡ )
-						/*
-						char szColorDamage[128];
-						int count6 = 0 ;
-						int CheckFlag2 = 0; 
-						int ColorDamagePosi = 0;
-						lstrcpy(szColorDamage,pSkillInfo2[Count]);
-						int len5 = lstrlen(szColorDamage); 
-						for(int p = 0 ; p < len5 ; p++){  
-							count6++;
-							if(szColorDamage[p] == '+' || CheckFlag2){
-								if(szColorDamage[p] == ')'){
-									CheckFlag2 = 0;
-									continue;
-								}
-								SelectObject( hdc, sinBoldFont); 
-								SetBkMode( hdc, TRANSPARENT );
-								SetTextColor( hdc, RGB(255,255,0) );
-								ColorDamagePosi = SetTextXposi2+(count6*5);
-								dsTextLineOut(hdc,ColorDamagePosi,SkillInfoBoxPosi.y+28+((Count-1)*15), &szColorDamage[p] , 1 );
-								CheckFlag2 = 1;
-							}
-						}
-						*/
 						if(!BoldFlag){
 							dsTextLineOut(hdc,SetTextXposi,SkillInfoBoxPosi.y+28+((Count-1)*15), pSkillInfo[Count] , Textlen );
 							dsTextLineOut(hdc,SetTextXposi2,SkillInfoBoxPosi.y+28+((Count-1)*15), pSkillInfo2[Count] , Textlen2 );
@@ -1853,39 +1802,6 @@ void cSKILL::DrawSkillText()
 
 
 	/////////////////TEST
-/*
-	TempLenght = (float)(35/(sinSkill.UseSkill[j].Mastery/2));
-			if(TempLenght <35){
-				SkillCountTime[j]++;
-				if(  SkillCountTime[j] >= 70){
-					sinSkill.UseSkill[j].GageLength2 += TempLenght;
-					SkillCountTime[j] = 0;
-					if(sinSkill.UseSkill[j].GageLength2 < 35)
-
-				}
-
-
-			}
-			else{
-				sinSkill.UseSkill[j].GageLength2++;
-				SkillCountTime2[j] +=2;
-
-			}
-
-
-*/
-/*	
-	for(int j=1;j < SIN_MAX_USE_SKILL; j++){
-		if(sinSkill.UseSkill[j].Flag && sinSkill.UseSkill[j].Point){
-			wsprintf(strBuff,"%d",sinSkill.UseSkill[j].UseSkillMastery); //현재 보유 잔여 포인트
-			dsTextLineOut(hdc,100+(j*100),200,strBuff,lstrlen(strBuff));
-			wsprintf(strBuff,"%d",sinSkill.UseSkill[j].Mastery); 
-			dsTextLineOut(hdc,100+(j*100),200+100,strBuff,lstrlen(strBuff));
-
-
-		}
-	}
-*/
 
 	renderDevice.ReleaseUiTextDC(hdc);
 	}
@@ -3086,9 +3002,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_CHAIN_LANCE:
 			AddSkillInfoLine(LineCount, DamageAddName, "%d%s\r",SkillLevels<SKILL_CHAIN_LANCE, SkillColumn::Damage>()[pSkill->Point+i-1],"%");
 
-			/*
-			AddSkillInfoLine(LineCount, IncreAttack_RateName, "%d\r",Chain_Lance_AttackRate[pSkill->Point+i-1]);
-			*/
 			break;
 
 		///////////////////// 아쳐 
@@ -3182,9 +3095,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			break;
 		case SKILL_PERFORATION:
-/*
-			AddSkillInfoLine(LineCount, PiercingPercent, "%d%s\r",Perforation_Percent[pSkill->Point+i-1],"%");
-*/
 
 			AddSkillInfoLine(LineCount, AddShootingRange, "%d\r",SkillLevels<SKILL_PERFORATION, SkillColumn::AttackRange>()[pSkill->Point+i-1]);
 
@@ -3203,22 +3113,8 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		//////////////// 나이트 그룹 
 		case SKILL_SWORD_BLAST:
 			AddSkillInfoLine(LineCount, DamageName, "%d-%d(+LV/2)\r",SkillLevelRanges<SKILL_SWORD_BLAST, SkillColumn::Damage>()[pSkill->Point+i-1][0],SkillLevelRanges<SKILL_SWORD_BLAST, SkillColumn::Damage>()[pSkill->Point+i-1][1]);
-			/*
-			lstrcpy(szTempSkillDoc,sinMaxDamageAdd);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,"LV/3\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
-			*/
 
 			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",SkillLevels<SKILL_SWORD_BLAST, SkillColumn::ShootingRange>()[pSkill->Point+i-1]);
-			/*
-			lstrcpy(szTempSkillDoc,sinDamagePiercing);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
-			*/
 		break;
 		case SKILL_HOLY_BODY:
 			AddSkillInfoLine(LineCount, IncreAsorb, "%d%s\r",SkillLevels<SKILL_HOLY_BODY, SkillColumn::Absorb>()[pSkill->Point+i-1],"%");
@@ -3310,9 +3206,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 		//////////////// 아탈란타 그룹 
 		case SKILL_SHIELD_STRIKE:
-			/*
-			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",110);
-			*/
 			Priston::Text::Copy(szTempSkillDoc,sinDamagePiercing);
 			Priston::Text::Append(szSkillInfoBuff,szTempSkillDoc);
 			Priston::Text::Copy(szTempSkillDoc2,"\r");
@@ -3393,12 +3286,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_HEALING: 
 			PlusMinD = 0;
 			PlusMaxD = 0;
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			*/
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			PlusMinD += cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0]/3;
 			PlusMaxD += cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1]/3;
@@ -3411,12 +3298,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_HOLY_BOLT:
 			PlusMinD = 0;
 			PlusMaxD = 0;
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			*/
 			//PlusMinD += sinChar->Spirit/DivideMin;
 			//PlusMaxD += sinChar->Spirit/DivideMax;
 
@@ -3436,12 +3317,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 		case SKILL_MULTISPARK:
 			PlusMinD = 0;
 			PlusMaxD = 0;
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			*/
 			//PlusMinD += sinChar->Spirit/DivideMin;
 			//PlusMaxD += sinChar->Spirit/DivideMax;
 
@@ -3485,14 +3360,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			PlusMinD += sinChar->Spirit/DivideMin;
-			PlusMaxD += sinChar->Spirit/DivideMax;
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			PlusMinD = sinChar->Level/2;
@@ -3518,12 +3385,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			PlusMinD += cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0]/3;
@@ -3541,14 +3402,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			PlusMinD += sinChar->Spirit/DivideMin;
-			PlusMaxD += sinChar->Spirit/DivideMax;
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			PlusMinD = sinChar->Level/2;
@@ -3593,12 +3446,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			*/
 			//PlusMinD += sinChar->Spirit/DivideMin;
 			//PlusMaxD += sinChar->Spirit/DivideMax;
 
@@ -3619,13 +3466,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			Priston::Text::Append(szSkillInfoBuff2,szTempSkillDoc2);
 			LineCount++;
 
-			/*
-			lstrcpy(szTempSkillDoc,sinMaxDamageAdd);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,"LV\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
-			*/
 
 			AddSkillInfoLine(LineCount, ShootingRangeName, "%d\r",200);
 
@@ -3635,42 +3475,14 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 
 			AddSkillInfoLine(LineCount, CountinueTime, "%d%s\r",SkillLevels<SKILL_ZENITH, SkillColumn::Time>()[pSkill->Point+i-1],SecName);
 		
-			/*
-			lstrcpy(szTempSkillDoc,sinPartyIncreElement);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
-			*/
 
 
 		break;
 		case SKILL_FIRE_BALL: 
-			/*
-			lstrcpy(szTempSkillDoc,sinFireBallDamage2);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;]
-
-			lstrcpy(szTempSkillDoc,sinFireBallDamage3);
-			lstrcat(szSkillInfoBuff,szTempSkillDoc);
-			lstrcpy(szTempSkillDoc2,"\r");
-			lstrcat(szSkillInfoBuff2,szTempSkillDoc2);
-			LineCount++;
-			*/
 
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			PlusMinD += sinChar->Spirit/DivideMin;
-			PlusMaxD += sinChar->Spirit/DivideMax;
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			PlusMinD = sinChar->Level/2;
@@ -3707,14 +3519,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			PlusMinD += sinChar->Spirit/DivideMin;
-			PlusMaxD += sinChar->Spirit/DivideMax;
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			PlusMinD = sinChar->Level/2;
@@ -3749,14 +3553,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			PlusMinD += sinChar->Spirit/DivideMin;
-			PlusMaxD += sinChar->Spirit/DivideMax;
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			PlusMinD = sinChar->Level/2;
@@ -3789,14 +3585,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			PlusMinD += sinChar->Spirit/DivideMin;
-			PlusMaxD += sinChar->Spirit/DivideMax;
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			PlusMinD = sinChar->Level/2;
@@ -3828,12 +3616,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			*/
 			//PlusMinD += sinChar->Spirit/DivideMin;
 			//PlusMaxD += sinChar->Spirit/DivideMax;
 
@@ -4130,14 +3912,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			PlusMinD += sinChar->Spirit/DivideMin;
-			PlusMaxD += sinChar->Spirit/DivideMax;
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			PlusMinD = sinChar->Level/2;
@@ -4180,14 +3954,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			PlusMinD += sinChar->Spirit/DivideMin;
-			PlusMaxD += sinChar->Spirit/DivideMax;
-			*/
 		
 			// 장별 - 스킬밸런스 조정(10.08.10)
 
@@ -4244,14 +4010,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			PlusMinD += sinChar->Spirit/DivideMin;
-			PlusMaxD += sinChar->Spirit/DivideMax;
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			PlusMinD = sinChar->Level/2;
@@ -4286,14 +4044,6 @@ int cSKILL::ShowSkillInfo(sSKILL *pSkill , sSKILLBOX *pSkillBox ,  int Icon )
 			PlusMinD = 0;
 			PlusMaxD = 0;
 
-			/*
-			if(sInven[0].ItemIndex && !cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.NotUseFlag){
-				PlusMinD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[0];
-				PlusMaxD = cInvenTory.InvenItem[sInven[0].ItemIndex-1].sItemInfo.Damage[1];
-			}
-			PlusMinD += sinChar->Spirit/DivideMin;
-			PlusMaxD += sinChar->Spirit/DivideMax;
-			*/
 
 			// 장별 - 스킬밸런스 조정(10.08.10)
 			PlusMinD = sinChar->Level/3;
@@ -4879,15 +4629,6 @@ int cSKILL::ReformSkillPointForm(sSKILL *pSkill)
 //스킬포인트 첫포인트를 저장한다 
 int cSKILL::InitReformSkillPointForm()
 {
-	/*
-	DWORD	dwXorKey = lpCurPlayer->dwObjectSerial&0x5F;
-	
-	for(int j=1;j < SIN_MAX_USE_SKILL; j++){
-		if(sinSkill.UseSkill[j].Flag && sinSkill.UseSkill[j].Use && sinSkill.UseSkill[j].Point){
-			CheckSkillPointData[j] = ( sinSkill.UseSkill[j].Point^dwXorKey);
-		}
-	}
-	*/
 	
 	return TRUE;
 }
@@ -5615,74 +5356,3 @@ int cSKILL::CheckMaturedSkill(int ChangeJob)
 	else
 		return FALSE;  // 사용 불가능
 }
-/*
-//원그리기
-int cSKILL::SkillBarDraw(sSKILL *pSkill , int x , int y)
-{
-
-	Priston::Render::ScreenVertex tlVertex[72][4];  //4개로 나눠서 노가다 좌표로 구한다
-
-	int Time = 0; 
-	float Time2 = 0;
-
-	Time = (int)(((float)pSkill->CheckTime/((float)pSkill->UseTime*70.0f))*72.0f);   
-	Time2++;
-
-	float fx , fy =0; 
-	
-	int i = 0 , j = 0;
-	int sinY,cosY;
-	for( i = 0 ; i < Time ; i++){  
-		for( j = 0 ; j < 4 ; j++){
-			tlVertex[i][j].rhw = 1;
-			tlVertex[i][j].color	= RGBA_MAKE(255,0,0,255);
-			tlVertex[i][j].specular  =  RGBA_MAKE( 0,0,0,0 );
-			tlVertex[i][j].sz = 0;
-		}
-
-
-		sinY = GetSin[ (i* 56)&ANGCLIP];      
-		cosY = GetCos[ ((i* 56)+ANGLE_180)&ANGCLIP ];
-
-		fx = (float) (( 16*sinY + 16*cosY )>>8); 
-		fy = (float) (( 16*cosY - 16*sinY )>>8);
-		fx /= 256;
-		fy /= 256;
-
-		//dsDrawColorBox( sinInvenColor[0] ,fx+x,fy+y, 16, 16 );
-
-		tlVertex[i][0].sx = (float)(fx+x);  
-		tlVertex[i][0].sy = (float)(fy+y);
-		tlVertex[i][0].tu = 0;
-		tlVertex[i][0].tv = 0;
-
-		tlVertex[i][1].sx = float(x);
-		tlVertex[i][1].sy = float(y);
-		tlVertex[i][1].tu = 0;
-		tlVertex[i][1].tv = 1.0f;
-
-
-		sinY = GetSin[ ((i+1)* 56)&ANGCLIP];
-		cosY = GetCos[ (((i+1)* 56)+ANGLE_180)&ANGCLIP ];
-
-		fx = (float) (( 16*sinY + 16*cosY )>>8);
-		fy = (float) (( 16*cosY - 16*sinY )>>8);
-		fx /= 256;
-		fy /= 256;
-
-		tlVertex[i][2].sx = (float)(fx+x);
-		tlVertex[i][2].sy = (float)(fy+y);
-		tlVertex[i][2].tu = 1.0f;
-		tlVertex[i][2].tv = 0;
-		
-
-	}
-
-
-	renderDevice.SetTexture( 0, 0 );
-	for( i = 0 ; i < 72 ; i++){
-		renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleFan, tlVertex[i], 3);
-	}
-	return TRUE;
-}
-*/

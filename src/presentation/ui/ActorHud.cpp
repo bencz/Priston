@@ -96,19 +96,6 @@ int smCHAR::DrawStateBar( int x, int y, int width )
 		dwColor = RGBA_MAKE( 255-Percent3 , 255 , 0, 255 );
 
 	//Percent = (DispLifeBar*STATE_BAR_SIZE)/smCharInfo.Life[1];
-/*
-	if( Percent==STATE_BAR_SIZE ) {
-		dsDrawTexImage(MatEnergyBox[1] , x , y , STATE_BAR_WIDTH , STATE_BAR_HEIGHT,
-			128 , 16 , 0 , 0, STATE_BAR_WIDTH , 16, 255);
-	}
-	else {
-		dsDrawTexImage(MatEnergyBox[1] , x , y , Percent+3 , STATE_BAR_HEIGHT,
-			128 , 16 , 0 , 0,(float)Percent+3 , 16, 255);
-
-		dsDrawTexImage(MatEnergyBox[0] , x+Percent+3 , y , 100-Percent+3 , STATE_BAR_HEIGHT,
-			128 , 16 , (float)Percent+4 , 0, 101 , 16, 255);
-	}
-*/
 	dsDrawTexImageFloat(MatEnergyBox[0] , (float)x , (float)y , (float)width , STATE_BAR_HEIGHT,
 		128 , 16 , 0 , 0, STATE_BAR_WIDTH , 15, 255);
 
@@ -144,19 +131,6 @@ int smCHAR::DrawStateBar2( int x, int y )
 		dwColor = RGBA_MAKE( 255 , Percent3 , 0, 255 );
 	else
 		dwColor = RGBA_MAKE( 255-Percent3 , 255 , 0, 255 );
-/*
-	if( Percent==STATE_BAR_SIZE ) {
-		dsDrawTexImageFloat(MatEnergyBox[1] , (float)x , (float)y , STATE_BAR_WIDTH*0.6f , STATE_BAR_HEIGHT*0.7f,
-			128 , 16 , 0 , 0, STATE_BAR_WIDTH , 15, 255);
-	}
-	else {
-		dsDrawTexImageFloat(MatEnergyBox[1] , (float)x , (float)y , ((float)Percent+3)*0.6f , STATE_BAR_HEIGHT*0.7f,
-			128 , 16 , 0 , 0,(float)Percent+3 , 15, 255);
-
-		dsDrawTexImageFloat(MatEnergyBox[0] , (float)x+((float)Percent+3)*0.6f , (float)y , (100-(float)Percent+3)*0.6f , STATE_BAR_HEIGHT*0.7f,
-			128 , 16 , (float)Percent+4 , 0, 101 , 15, 255);
-	}
-*/
 
 	dsDrawTexImageFloat(MatEnergyBox[0] , (float)x , (float)y , STATE_BAR_WIDTH*0.6f , STATE_BAR_HEIGHT*0.7f, 128 , 16 , 0 , 0, STATE_BAR_WIDTH , 15, 255);
 	dsDrawTexImageFloatColor(MatEnergyBox[1] , (float)x , (float)y , ((float)Percent+3)*0.6f , STATE_BAR_HEIGHT*0.7f, 128 , 16 , 0 , 0,(float)Percent+3 , 15, dwColor );

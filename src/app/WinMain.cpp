@@ -677,11 +677,6 @@ LRESULT CALLBACK EditWndProc01(HWND hWnd, UINT message, WPARAM wParam, LPARAM lP
 			//SetWindowText( hWnd , "" );
 
 
-/*
-			for(int cnt=0;cnt<10;cnt++) {
-				lstrcpy( szIME_Buff[cnt] , IMETest.m_szCandList[cnt].GetBuffer( IMETest.m_szCandList[cnt].GetLength() ) );
-			}
-*/
 			break;
    }
    return CallWindowProc(OldEditProc01,hWnd,message,wParam,lParam);
@@ -889,75 +884,6 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 								break;
 							}
 						}
-/*
-						//######################################################################################
-						//작 성 자 : 오 영 석
-						if( smConfig.DebugMode )
-						{
-							int   Alpha;
-							char  szBuff[64] = {0,};
-							char *pos = GetWord( szBuff, strBuff );
-
-							if( smRender.m_FogIsRend )
-							{
-								if( _stricmp( szBuff, "/포그모드") == 0 )
-								{
-									pos = GetWord( szBuff, pos );
-									smRender.m_FogMode = atoi( szBuff );
-								}
-								else if( smRender.m_FogMode )
-								{
-									if( _stricmp( szBuff, "/포그시작") == 0 )
-									{
-										pos = GetWord( szBuff, pos );
-										smRender.m_fFogStNum = (float)atof( szBuff );
-										renderDevice.SetFogStart(smRender.m_fFogStNum);
-									}
-									else if( _stricmp( szBuff, "/포그끝") == 0 )
-									{
-										pos = GetWord( szBuff, pos );
-										smRender.m_fFogEndNum = (float)atof( szBuff );
-										renderDevice.SetFogEnd(smRender.m_fFogEndNum);
-									}
-									else if( _stricmp( szBuff, "/포그칼라") == 0 )
-									{
-										int r,g,b,a;
-										pos = GetWord( szBuff, pos );
-										r = atoi( szBuff );
-										pos = GetWord( szBuff, pos );
-										g = atoi( szBuff );
-										pos = GetWord( szBuff, pos );
-										b = atoi( szBuff );
-										pos = GetWord( szBuff, pos );
-										a = atoi( szBuff );
-
-										smRender.m_dwFogColor = RGBA_MAKE(r,g,b,a);
-										renderDevice.SetFogColor(smRender.m_dwFogColor);
-									}
-								}
-							}
-
-							if( PostEffectsEnabled() )
-							{
-								if( _stricmp( szBuff, "/정상모드") == 0 )
-									SetFilterEffect( FILTER_EFFECT_NULL, 0 );
-								else if( _stricmp( szBuff, "/모션블러") == 0 )
-								{
-									pos = GetWord( szBuff, pos ); 
-									Alpha = atoi(szBuff);
-									if( Alpha < 80 || Alpha > 200 )		Alpha = 80;
-								}
-								else if( _stricmp( szBuff, "/뽀샤시") == 0 )
-								{
-									pos = GetWord( szBuff, pos );
-									Alpha = atoi(szBuff);
-									if( Alpha < 160 || Alpha > 200 )	Alpha = 180;
-									SetFilterEffect( FILTER_EFFECT_SET_BRIGHT_CONTRAST, Alpha );
-								}
-							}
-						}
-						//######################################################################################
-*/
 
 						if ( GameMode==2 ) {
 							if ( !usehFocus )
@@ -1044,13 +970,6 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 						//ImmSetConversionStatus( hImcEdit , IME_CMODE_ALPHANUMERIC,IME_CMODE_ALPHANUMERIC );
 					}
 				}
-/*
-				IMETest.SetHWND(hFocusWnd);
-				IMETest.GetInfoPerTime();
-				for(int cnt=0;cnt<10;cnt++) {
-					lstrcpy( szIME_Buff[cnt] , IMETest.m_szCandList[cnt].GetBuffer( IMETest.m_szCandList[cnt].GetLength() ) );
-				}
-*/
 				SendMessage( hFocusWnd, messg , wParam , lParam );
 				break;
 			}
@@ -1084,13 +1003,6 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 			if ( GameMode==2 ) {
 				if ( GameWindowMessage( hWnd, messg, wParam , lParam )==FALSE ) break;
 			}
-/*
-			else {
-				if ( smConfig.DebugMode && wParam == VK_F8 && VRKeyBuff[ wParam ]==0 ) {
-					SetGameMode( 2 );
-				}
-			}
-*/
 			if ( GameMode==2 && lpCurPlayer->OnStageField>=0 && StageField[lpCurPlayer->OnStageField] && 
 				StageField[lpCurPlayer->OnStageField]->State==FIELD_STATE_ROOM )
 			{
@@ -1242,12 +1154,6 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 							SetMousePlay( 4 );
 				}
 
-	/*
-				if ( wParam==MK_LBUTTON ) {
-					angY += MousemX/4;
-					angX -= MousemY/4;
-				}
-	*/
 			}
 			//######################################################################################
 
@@ -2531,12 +2437,6 @@ int SetMousePlay( int flag )
 	case 4:
 		if ( DebugPlayer )
 		{
-				/*
-				msXo = WinSizeX>>1;
-				msYo = WinSizeY>>1;
-
-				SetCursorPos( msXo, msYo );
-				*/
 
 				ay = msY*2;
 				ax = msX*2;
@@ -3170,19 +3070,6 @@ DWORD GameWindowMessage( HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam )
 					if ( VRKeyBuff[VK_CONTROL] && wParam == 'E' && VRKeyBuff['E']==0 ) {
 						//연결 효과음 삽입
 						//PlayBGM_Direct( BGM_CODE_SOD1 );
-/*
-						if ( !BellatraEffectInitFlag ) {
-							CreateBellatraFontEffect();
-							BellatraEffectInitFlag = TRUE;
-						}
-
-						SetBellatraFontEffect(E_BL_CHANGE_TRUE);
-*/
-/*
-extern char	szSOD_String[64];
-extern BYTE	bSOD_StringColor[4];
-extern int	SOD_StringCount;
-*/
 						Priston::Text::Copy( szSOD_String , "Score up 5000 pts" );
 						bSOD_StringColor[0] = 128;
 						bSOD_StringColor[1] = 255;
@@ -3210,12 +3097,6 @@ extern int	SOD_StringCount;
 							else
 								Priston::Render::projectedGeometry.dwMatDispMask = sMATS_SCRIPT_NOTVIEW;
 						}
-/*
-						if ( wParam==VK_F11 && VRKeyBuff[wParam]==0 ) {
-							if ( DispInterface==0 ) DispInterface=TRUE;
-							else DispInterface=FALSE;
-						}
-*/
 
 						if ( wParam == VK_F8 && VRKeyBuff[wParam]==0 ) {
 							//클랜 정보 표시

@@ -58,70 +58,6 @@ bool HoParticle::Main()
 			Size    += SizeDelta * (TimeCount);
 			Gravity += GravityDelta * (TimeCount);
 			
-			/*
-			//날아가는 방향으로 회전을 하는 경우...
-			if ( Parent->GetVelocityRotateState() )
-			{
-				Priston::Render::Float3 velocityLocation;
-				Priston::Render::Float3 localLocation;
-				Parent->GetLocation(velocityLocation);
-				
-				localLocation.x = Location.x-velocityLocation.x;
-				localLocation.y = Location.y-velocityLocation.y;
-				localLocation.z = Location.z-velocityLocation.z;
-				
-				double x;
-				double y;
-				
-				
-				int localAngle = ANGLE_360/60;
-				float hoSin = float(GetSin[localAngle]);
-				float hoCos = float(GetCos[localAngle]);
-				
-				hoSin = hoSin/65536.f;
-				hoCos = hoCos/65536.f;
-				
-				x = (localLocation.x*hoCos - localLocation.y*hoSin);
-				y = (localLocation.x*hoSin + localLocation.y*hoCos);
-
-				PrevLocation = Location;
-				Location.x = float(x+velocityLocation.x);
-				Location.y = float(y+velocityLocation.y);
-			}
-			
-			if( Parent->GetAttractiveState() )
-			{
-				Priston::Render::Float3 attractLocation;
-				Parent->GetLocation(attractLocation);
-				attractLocation.x = attractLocation.x - Location.x;
-				attractLocation.y = attractLocation.y - Location.y;
-				attractLocation.z = attractLocation.z - Location.z;
-
-				Priston::Render::Float3 attractDir = attractLocation;
-				
-				float length;
-				length = (float)sqrt(attractDir.x*attractDir.x+attractDir.y*attractDir.y+attractDir.z*attractDir.z);
-				
-				//length = length*0.5;
-				float speed = float(EffectRandom()%10+5);
-				
-				if(speed < 4)
-				{
-					speed *= 0.9f;
-				}				
-				Velocity.x += attractDir.x/length * speed * TimeCount;
-				Velocity.y += attractDir.y/length * speed * TimeCount;
-				Velocity.z += attractDir.z/length * speed * TimeCount;
-
-
-				if(length < 5000)
-				{
-					Velocity.x *= 0.9f;
-					Velocity.y *= 0.9f;
-					Velocity.z *= 0.9f;
-				}
-			}
-			*/
 			
 		}
 		TimeCount = 0;
@@ -593,53 +529,6 @@ int HoParticleSystem::Start(int x, int y, int z, int matNum, int particleCode)
 		break;
 
 
-		/*
-		case MONSTER_FORZENMIST_SHOT2:	// 아이스볼트
-		{
-			StartFlag = TRUE;
-			MaterialNum = matNum;
-			AutoDieFlag = FALSE;
-			
-			ColorStart.r	= 255.0f;
-			ColorStart.g    = 100;
-			ColorStart.b	= 50.0f;
-			
-			ColorEnd.r	= 255.0f;
-			ColorEnd.g	= 50.0f;
-			ColorEnd.b	= 50.0f;
-			
-			AlphaStart	=  200.0f;
-			AlphaEnd	=    0.0f;
-
-			SizeStart	= 12.0f;
-			SizeEnd		= 1.0f;
-
-			Speed		= 200.0f;
-			Theta		= 180.0f;
-			
-
-			Life		= 0.10f;
-			GravityStart	= 0.0f;
-			GravityEnd		= 0.0f;
-			
-			ParticlesPerSec	= EngineFps*10;
-			
-			Age = 0.9f;
-			
-			Direction.x = 0.0f;
-			Direction.y = 0.0f;
-			Direction.z = 0.0f;
-			
-			TimeCount = 0.0f;
-			
-			Location.x = (float)x;
-			Location.y = (float)y;
-			Location.z = (float)z;
-			
-			PrevLocation.x = (float)Location.x;
-			PrevLocation.y = (float)Location.y;
-			PrevLocation.z = (float)Location.z;
-			*/
 
 	}
 	return true;
@@ -1002,78 +891,6 @@ int HoParticleBow::Main()
 	return TRUE;
 }
 
-/*
-int HoParticleBow::Start(int x, int y, int z, int angleX, int angleY, int angleZ, int r, int g, int b, int a, int matNum)
-{
-	if(StartFlag)
-		return FALSE;
-	VectorInFlag = FALSE;
-	AttractiveFlag = FALSE;
-	VelocityRotateFlag = TRUE;
-	StartFlag = TRUE;
-
-	MaterialNum = matNum;
-	
-	ColorStart.r	= (float)r;
-	ColorStart.g	= (float)g;
-	ColorStart.b	= (float)b;
-	
-	ColorVar.r	= 0;
-	ColorVar.g	= 0;
-	ColorVar.b	= 0;
-	
-	ColorEnd.r	= float(r/2);
-	ColorEnd.g	= float(g/2);
-	ColorEnd.b	= float(b/2);
-
-	AlphaStart	=   (float)a;
-	AlphaVar	=   0.0f;
-	AlphaEnd	=   0.0f;
-
-	SizeStart	= 2.0f;
-	SizeVar		= 0.0f;
-	SizeEnd		= 1.0f;
-
-	Speed		= 150.0f;
-	SpeedVar	= 0.0f;
-
-	Theta		= 180.0f;
-	
-	Life		= 0.8f;
-	LifeVar	    = 0.0f;
-	
-	GravityStart	= 0.0f;
-	GravityVar		= 0.0f;
-	GravityEnd		= 0.0f;
-	
-	ParticlesPerSec	= EngineFps;
-	
-	Age = 0.2f;
-	EmissionResidue = 0.0f;
-
-	Direction.x = 0.0f;
-	Direction.y = 0.0f;
-	Direction.z = 0.0f;
-	
-	TimeCount = 0.0f;
-	
-	//Test
-	Location.x = (float)x;
-	Location.y = (float)y;
-	Location.z = (float)z;
-	//Location.z = 0;
-
-	PrevLocation.x = (float)x;
-	PrevLocation.y = (float)y;
-	PrevLocation.z = (float)z;
-	
-	AngleX = angleX;
-	AngleY = angleY;
-	AngleZ = angleZ;
-
-	return TRUE;
-}
-*/
 
 int HoParticleBow::Start(int x, int y, int z, int r, int g, int b, int a, int matNum)
 {
@@ -1631,164 +1448,7 @@ int HoParticleDest::Start(int worldX, int worldY, int worldZ, int destX, int des
 	return TRUE;
 }
 
-/*
-int HoParticleDest::Start(int WorldX, int WorldY, int WorldZ, int destX, int destY, int destZ, int startLength, int matNum)
-{
-	//Ground Pike 용...
-	StartLength = startLength;
 
-	DestX = destX;
-	DestY = destY;
-	DestZ = destZ;
-
-
-	StartFlag = TRUE;
-	MaterialNum = matNum;
-	AttractiveFlag = FALSE;
-
-	ColorStart.r	= 100.0f;
-	ColorStart.g	= 100.0f;
-	ColorStart.b	= 100.0f;
-	
-	ColorVar.r	= 0.0f;
-	ColorVar.g	= 0.0f;
-	ColorVar.b	= 0.0f;
-
-	ColorEnd.r	= 0.0f;
-	ColorEnd.g	= 0.0f;
-	ColorEnd.b	= 0.0f;
-	
-
-	AlphaStart	=  200.0f;
-	AlphaVar	=   0.0f;
-	AlphaEnd	=   0.0f;
-
-	SizeStart	= 15.0f;
-	SizeVar		= 1.0f;
-	SizeEnd		= 5.0f;
-
-	Speed		= 150.0f;
-	SpeedVar	= 0.0f;
-
-	Theta		= 180.0f;
-	
-	Life		= 0.5f;
-	LifeVar	    = 0.0f;
-	
-	GravityStart	= 0.0f;
-	GravityVar		= 0.0f;
-	GravityEnd		= 0.0f;
-	
-	ParticlesPerSec	= EngineFps/2;
-	
-	Age = 0.8f;
-	//	TimeLastUpdate = 0.0f;
-	EmissionResidue = 0.0f;
-
-	Direction.x = 0.0f;
-	Direction.y = 0.0f;
-	Direction.z = 0.0f;
-	
-	TimeCount = 0.0f;
-	
-	Location.x = WorldX;
-	Location.y = WorldY;
-	Location.z = WorldZ;
-	
-	PrevLocation.x = Location.x;
-	PrevLocation.y = Location.y;
-	PrevLocation.z = Location.z;
-}
-*/
-
-/*
-//불관련 클래스...
-HoParticleFire::HoParticleFire()
-{
-	ColorStart.r	= 255.0f;
-	ColorStart.g	= 200.0f;
-	ColorStart.b	= 100.0f;
-	
-	ColorVar.r	= 0.0f;
-	ColorVar.g	= 0.0f;
-	ColorVar.b	= 0.0f;
-
-	ColorEnd.r	= 255.0f;
-	ColorEnd.g	= 0.0f;
-	ColorEnd.b	= 0.0f;
-
-	AlphaStart	=  200.0f;
-	AlphaVar	=   0.0f;
-	AlphaEnd	=  0.0f;
-
-	SizeStart	= 8.0f;
-	SizeVar		= 0.0f;
-	SizeEnd		= 4.0f;
-
-	Speed		= 20.0f;
-	SpeedVar	= 0.0f;
-
-	Theta		= 180.0f;
-	
-	Life		= 0.5f;
-	LifeVar	    = 0.5f;
-	
-	
-	GravityStart	= -0.15f;
-	GravityVar		= 0.0f;
-	GravityEnd		= -0.01f;
-	
-
-
-	ParticlesPerSec	= EngineFps;
-	
-	Age = 0.0f;
-
-	EmissionResidue = 0.0f;
-
-	Direction.x = 0.0f;
-	Direction.y = 1.0f;
-	Direction.z = 0.0f;
-	
-	Location.x = 0.0f;
-	Location.y = 0.0f;
-	Location.z = 0.0f;
-
-	PrevLocation.x = 0.0f;
-	PrevLocation.y = 0.0f;
-	PrevLocation.z = 0.0f;
-	
-	TimeCount = 0.0f;
-	
-	//Test
-	Location.x = 10000;
-	Location.y = 10000;
-	Location.z = -115*fONE;
-	//Location.z = 0;
-
-	PrevLocation.x = Location.x;
-	PrevLocation.y = Location.y;
-	PrevLocation.z = Location.z;	
-}
-
-HoParticleFire::~HoParticleFire()
-{
-
-}
-
-int HoParticleFire::Main()
-{
-	HoParticleSystem::Main();
-	
-	return true;
-}
-
-int HoParticleFire::Draw(int x, int y, int z, int ax, int ay, int az)
-{
-	HoParticleSystem::Draw(x, y, z, ax, ay, az);
-	return TRUE;
-}
-*/
 
 void HoParticleSpark::Init()
 {
@@ -2169,11 +1829,6 @@ bool HoParticleSpark::AddFace2D(smFACE2D *face, int particleIndex)
 
 	
 	
-	/*
-	int x,y,z;
-	int rx , ry, rz;
-	int width , height;
-	*/
 
 	smRENDVERTEX *v[4];
 	smRENDFACE	 *rf;
@@ -2219,12 +1874,6 @@ bool HoParticleSpark::AddFace2D(smFACE2D *face, int particleIndex)
 	height = face->height >> 1;
 
 	//렌더링 버텍스 추가 ( 좌표 직접 입력 )
-	/*
-	v[0] = smRender.AddRendVertex ( x-width , y-height , z, sColor );
-	v[1] = smRender.AddRendVertex ( x+width , y-height , z, sColor );
-	v[2] = smRender.AddRendVertex ( x-width , y+height , z, sColor );
-	v[3] = smRender.AddRendVertex ( x+width , y+height , z, sColor );
-	*/
 	
 	float dx    = endProj.x - begProj.x;
 	float dy    = endProj.y - begProj.y;

@@ -35,12 +35,6 @@ void ConfigureRicarten(int& cnt)
 	sField[cnt].SetCenterPos( 2596 , -18738 );
 	sField[cnt].AddStartPoint( 2592 , -18566 );
 	sField[cnt].AddStartPoint( -1047 , -16973 );
-/*
-	sField[cnt].AddStartPoint( 2080 , -17550 );
-	sField[cnt].AddStartPoint( 2917 , -17439 );
-	sField[cnt].AddStartPoint( 2929 , -17439 );
-	sField[cnt].AddStartPoint( 2929 , -16500 );
-*/
 
 	sField[cnt].AddWarpGate( 734 , -20119 , 312 , 64 , 32 );					// 입구
 	sField[cnt].AddWarpOutGate( &sField[cnt] , 822, -19956, 254 );				// 출구

@@ -888,28 +888,6 @@ void CLANEntity_user::Main()
 				void SetClanWon();
 				SetClanWon();
 
-				/*
-				//=============================================================
-				cldata.myPosition = CLANNO_REGESTER;
-				ZeroMemory(cldata.name, sizeof(cldata.name)  );
-				ZeroMemory(cldata.explanation, sizeof(cldata.explanation)  );
-				ZeroMemory(cldata.ClanZang_Name, sizeof(cldata.ClanZang_Name)  );
-				ZeroMemory(cldata.ClanMark, sizeof(cldata.ClanMark)  );
-				cldata.intClanMark = 0;
-				ZeroMemory(cldata.PFlag, sizeof(cldata.PFlag));
-				#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
-				if(cldata.hClanMark) {
-					cldata.hClanMark->Release(); 
-					cldata.hClanMark = NULL;
-
-				}
-				if(cldata.hClanMark16){
-					cldata.hClanMark16->Release(); 
-					cldata.hClanMark16 = NULL;
-				}
-				#endif
-				//=============================================================
-				*/
 #ifdef CLAN_DEBUG
 			DebugMessage("CLAN_RECONF_SECESSION¿¡¼­ Å»Åð¼º°ø(%d)",ANSdata.ret_val);
 #endif
@@ -931,33 +909,6 @@ void CLANEntity_user::Main()
 #endif
 
 				break;
-			/*case 3://Å»Åð´Â ¼º°øÇßÀ¸³ª Å¬·£È¸¿ø¼ö°¡ 6¸íÀÌÇÏ·Î ¶³¾îÁ³À» °æ¿ì(LimitDate ¼³Á¤)
-				WebDB.Suspend(); //À¥db ÁßÁö
-				//ygy : »ì¸±°Í
-				wsprintf(szErrorMsg, szSecession6DownMsg);
-				C_menuN = CLAN_ERROR;
-				cClanReport.InitMsg(szSecession6DownMsg);
-				cClanReport.menuInit(C_menuN);
-
-				//=============================================================
-
-				void SetClanWon();
-				SetClanWon();
-
-
-				cldata.myPosition = CLANNO_REGESTER;
-				ZeroMemory(cldata.name, sizeof(cldata.name)  );
-				ZeroMemory(cldata.explanation, sizeof(cldata.explanation)  );
-				ZeroMemory(cldata.ClanZang_Name, sizeof(cldata.ClanZang_Name)  );
-				ZeroMemory(cldata.ClanMark, sizeof(cldata.ClanMark)  );
-				cldata.intClanMark = 0;
-				ZeroMemory(cldata.PFlag, sizeof(cldata.PFlag));
-				//=============================================================
-
-				
-				CLAN_ERROR_ret=255;		//¿¡·¯¸Þ´ºº¸¿©ÁØÈÄ±×³É³¡³½´Ù.
-				C_menuN2=-1;
-				break;*/
 			case 4://Å»ÅðÇÏ·Á´Â ÀÚ°¡ ÇöÀç Å¬·£ÀÇ Å¬·£ÀåÀÏ °æ¿ì(¿À·ù)
 				WebDB.Suspend(); //À¥db ÁßÁö
 				//ygy : »ì¸±°Í
@@ -1234,25 +1185,6 @@ void CLANEntity_user::Main()
 
 
 						//=============================================================
-						/*cldata.myPosition = CLANNO_REGESTER;
-						ZeroMemory(cldata.name, sizeof(cldata.name)  );
-						ZeroMemory(cldata.explanation, sizeof(cldata.explanation)  );
-						ZeroMemory(cldata.ClanZang_Name, sizeof(cldata.ClanZang_Name)  );
-						ZeroMemory(cldata.ClanMark, sizeof(cldata.ClanMark)  );
-						cldata.intClanMark = 0;
-						ZeroMemory(cldata.PFlag, sizeof(cldata.PFlag));
-						#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
-						if(cldata.hClanMark) {
-							cldata.hClanMark->Release(); 
-							cldata.hClanMark = NULL;
-
-						}
-						if(cldata.hClanMark16){
-							cldata.hClanMark16->Release(); 
-							cldata.hClanMark16 = NULL;
-						}
-						#endif
-						*/
 #ifdef CLAN_DEBUG
 				DebugMessage("CLANUSER_RELEASE_FLAG¿¡¼­ ÇÃ·¡±× »ðÀÔ¼º°ø 1");
 #endif
@@ -1439,18 +1371,6 @@ void CLANEntity_user::Main()
 			case 1://Á¤»óÀûÀ¸·Î Å¬·£¸âº¸µ¥ÀÌÅ¸¹Þ¾Æ ÆÄ½Ì
 				WebDB.Suspend();
 				ParsigClanWon(ANSdata.ret_Buf);
-				/*if(strcmp(cldata.stats,"0") == 0)
-				{
-					C_menuN = CLAN_USER_NOMAKE;	//stats°¡ 0ÀÌ¸é 6¸íÀÌÇÏÀÌ¹Ç·Î ´õ ¸ðÁýÇÏ¶ó´Â¸Þ½ÃÁöº¸³¿
-					menuInit(C_menuN );
-					C_menuN2=-1;
-				}
-				else
-				{
-					C_menuN = CLAN_USER;	//¹Ù·Î Å¬·£¯…¸Þ´º·Î °£´Ù.
-					menuInit(C_menuN );									
-					C_menuN2=-1;
-				}*/
 
 
 //npcÁ¢±ÙÇßÀ»¶§ Å¬·£Ä¨ ÀÌÀÓ,ºÎÅ¬·£Ä¨ ÀÓ¸í,ÇØÀÓ °ü·Ã¸Þ¼¼Áö Ãâ·Â.......
@@ -2720,14 +2640,6 @@ void CLANEntity_user::Draw()
 			}
 			nIconPos+=1;
 		}
-		/*nIconPos=1;
-		for(i=0; i < CLANHELPICON_DISPLAY_MAX; i++)
-		{
-			if(i == g_nClanIconNum) break;
-			nIconPos+=1;									
-			strcpy(szClanWon,ClanHelpIcon[i+nScl_Bar].szName);
-			Draw_C_Text(szClanWon, menuPos[nIconPos].left+ CLANHELPICON_WIDTH + 20, menuPos[nIconPos].top+CLANHELPTEXT_Y);	
-		}*/
 		nIconPos = 6;
 		if(g_nClanIconNum>CLANHELPICON_DISPLAY_MAX)
 		{			
@@ -2768,12 +2680,6 @@ void CLANEntity_user::Draw()
 		nIconPos = 5;
 		if(g_HelpDisPlay> HLEPDISPLAY_MAX)
 		{
-			/*
-			DrawSprite(menuPos[nIconPos].left,menuPos[nIconPos].top, hScl_Bar,  0, 0, 8, 256, 1);			
-
-			//ktj : ½ºÅ©·Ñ ¾ÆÀÌÄÜ ±×¸®±â
-			DrawSprite(scrIconPos.left, scrIconPos.top, hScl_icon,  0, 0, 16, 16, 1);			
-			*/
 
 			DrawSprite(menuPos[nIconPos].left, menuPos[nIconPos].top, hScl_Bar,   
 				0, 0, 8, 160, 1);	

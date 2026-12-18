@@ -682,26 +682,6 @@ int HoDrawTexImage( int Mat, int x, int y, int texX, int texY, int texW, int tex
 	float u2 = ( ( float )texX + texW ) / ( float )texSizeWidth;
 	float v2 = ( ( float )texY + texH ) / ( float )texSizeHeight;
 
-	/*
-	if(u1 < 0 || v1 < 0 || u2 > 1 || v2 > 1)
-	{
-	OutputDebugString("kslfdlksfdkl");
-
-	}
-
-	if( (texX+texW) > texSizeWidth ||
-	(texY+texH) > texSizeHeight)
-	{
-	OutputDebugString("dkfj");
-	}
-
-	float test1 = (float)texW/(float)texH;
-	float test2 = (u2-u1)/(v2-v1);
-	if( test1 != test2)
-	{
-	OutputDebugString("kslfdlksfdkl");
-	}
-	*/
 
 	//x1, y1, x2, y2 는 클립된 사각영역이다..
 	Priston::Render::ScreenVertex tlVertex[4];

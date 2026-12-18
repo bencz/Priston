@@ -315,17 +315,6 @@ int sinContinueSkillSet(sSKILL *lpSkill)
 int sinCheckContinueSkill()
 {
 	//템스크론 cpp에서 체크하고있음
-	/*
-	for(int i = 0 ; i < MAX_CONTINUE_SKILL ; i++){
-		if(ContinueSkill[i].Flag){
-			ContinueSkill[i].Time[0]++;
-			if(ContinueSkill[i].Time[0] >= ContinueSkill[i].Time[1]*70){
-				memset(&ContinueSkill[i],0,sizeof(sSKILL));
-				cInvenTory.SetItemToChar(); //셋팅을 변경한다 
-			}
-		}
-	}
-	*/
 	return TRUE;
 }
 /*----------------------------------------------------------------------------*
@@ -333,37 +322,6 @@ int sinCheckContinueSkill()
 *-----------------------------------------------------------------------------*/	
 int sinSwitchSkill(sSKILL *pSkill)
 {
-	/* 파티원 스킬때문에 스킬을 스위치하지않는다 
-	int i = 0;
-	switch(pSkill->CODE){
-		case SKILL_HOLY_VALOR:
-			for(i = 0; i < 10 ; i++){
-				if(ContinueSkill[i].CODE == SKILL_HOLY_BODY || ContinueSkill[i].CODE == SKILL_DRASTIC_SPIRIT){
-					memset(&ContinueSkill[i],0,sizeof(sSKILL));
-					cInvenTory.SetItemToChar();
-
-				}
-			}
-		break;
-		case SKILL_HOLY_BODY:
-			for(i = 0; i < 10 ; i++){
-				if(ContinueSkill[i].CODE == SKILL_HOLY_VALOR || ContinueSkill[i].CODE == SKILL_DRASTIC_SPIRIT){
-					memset(&ContinueSkill[i],0,sizeof(sSKILL));
-					cInvenTory.SetItemToChar();
-				}
-			}
-		break;
-		case SKILL_DRASTIC_SPIRIT:
-			for(i = 0; i < 10 ; i++){
-				if(ContinueSkill[i].CODE == SKILL_HOLY_VALOR || ContinueSkill[i].CODE == SKILL_DRASTIC_SPIRIT){
-					memset(&ContinueSkill[i],0,sizeof(sSKILL));
-					cInvenTory.SetItemToChar();
-				}
-			}
-		break;
-
-	}
-	*/
 
 	return TRUE;
 }

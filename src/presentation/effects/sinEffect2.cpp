@@ -478,22 +478,6 @@ int sinMoveEffect2(cSINEFFECT2 *pEffect)
 			}
 		break;
 		case SIN_MOVE_TORNADO: 
-			/*
-			X축을 중심으로 회전.
-
-			y' = ycos( ? ) - zsin( ? );
-			z' = ysin( ? ) + zcos( ? );
-
-			Y축을 중심으로 회전.
-
-			x' = xcos( ? ) + zsin( ? );
-			z' =-xsin( ? ) + zcos( ? );
-
-			Z축을 중심으로 회전.
-
-			x' = xcos( ? ) - ysin( ? );
-			y' = xsin( ? ) + ycos( ? );
-			*/
 
 			pEffect->RotatePosi.x =  pEffect->RotateDistance.y*GetCos[ pEffect->RotateSpeedCnt&ANGCLIP ] + pEffect->RotateDistance.z*GetSin[ pEffect->RotateSpeedCnt&ANGCLIP ];     
 			pEffect->RotatePosi.z = -pEffect->RotateDistance.y*GetSin[ pEffect->RotateSpeedCnt&ANGCLIP ] + pEffect->RotateDistance.z*GetCos[ pEffect->RotateSpeedCnt&ANGCLIP ];
@@ -1325,42 +1309,6 @@ int sinParticleLine(int Mat , POINT3D Posi , int R ,int G , int B)
 
 	}
 
-/*
-	int  i = 0;
-	int  Size = 0;
-	for(i = 0 ; i < 30 ; i++){   
-		Index = sinSearchEmptyIndex();                                      
-		cSinEffect2[Index].Flag = 1;    
-		cSinEffect2[Index].sinFace.MatNum = MatParticleLine;
-		cSinEffect2[Index].Size.x = 64; 
-		cSinEffect2[Index].Size.y = 16*256; 
-
-		cSinEffect2[Index].sinFace.width = 64;
-		cSinEffect2[Index].sinFace.height = 16*256; 
-
-		cSinEffect2[Index].Posi.x = Posi.x;
-		cSinEffect2[Index].Posi.y = Posi.y;
-		cSinEffect2[Index].Posi.z = Posi.z;
-		cSinEffect2[Index].sinFace.x = cSinEffect2[Index].Posi.x;
-		cSinEffect2[Index].sinFace.y = cSinEffect2[Index].Posi.y;
-		cSinEffect2[Index].sinFace.z = cSinEffect2[Index].Posi.z;
-
-		cSinEffect2[Index].sinFace.r = 255; 
-		cSinEffect2[Index].sinFace.g = 255;
-		cSinEffect2[Index].sinFace.b = 255;
-		cSinEffect2[Index].sinFace.Transparency = 255;
-		cSinEffect2[Index].sinFace.TexRect = sinTexRect;
-		
-		cSinEffect2[Index].Max_Time = 100;
-		cSinEffect2[Index].Angle.x = ((EffectRandom()%(4096/2))-ANGLE_90)&ANGCLIP; 
-		cSinEffect2[Index].Angle.z = 0;
-		cSinEffect2[Index].Angle.y = EffectRandom()%4096;
-		cSinEffect2[Index].MoveSpeed.z = 256;
-		//sinCreateObject(&cSinEffect2[Index]);
-		cSinEffect2[Index].MoveKind = SIN_MOVE_LINE;
-
-	}
-*/
 
 
 	return TRUE;
@@ -1510,28 +1458,6 @@ int sinSongPyeunEffect(POINT3D Posi)
 
 
 	}
-	/*
-	int  i = 0; 
-	int  Size = 0; 
-	for( i = 0 ; i < 30 ; i++){
-		Index = sinSearchEmptyIndex();                                          
-		SetDynLight( Posi.x  , Posi.y , Posi.z ,100, 100,100, 255, 100 ,1);        
-		Index = sinSearchEmptyIndex();                                     
-		sinEffectDefaultSet(Index , SIN_EFFECT_FACE ,  0,&Posi,5000); //테스트할때 +10000을 해줬다 
-		Size = EffectRandom()%1000 + 500;
-		cSinEffect2[Index].sinFace.height = Size;
-		cSinEffect2[Index].sinFace.width  = Size;
-		cSinEffect2[Index].sinFace.MatNum = MatSongPyeun;//Mat;
-		cSinEffect2[Index].Max_Time = EffectRandom()%50+50;
-		cSinEffect2[Index].RotateDistance.z = cSinEffect2[Index].Gravity+10;
-		cSinEffect2[Index].RotateSpeedCnt = EffectRandom()%4096;
-		cSinEffect2[Index].MoveKind = SIN_MOVE_SONGPYEUN;
-		cSinEffect2[Index].MoveSpeed.y = -(EffectRandom()%2+1);
-		cSinEffect2[Index].AlphaTime = cSinEffect2[Index].Max_Time - 30;
-		cSinEffect2[Index].AlphaCount = 1;
-		cSinEffect2[Index].AlphaAmount = 5;
-	}
-	*/
 
 	return TRUE;
 }

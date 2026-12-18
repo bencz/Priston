@@ -108,17 +108,6 @@ void smCHAR::Init()
 
 //	int		ColorBlink;
 //	short	sColors[4];
-	/*
-	HvRightHand.sColors[SMC_R] = 0;
-	HvRightHand.sColors[SMC_G] = 0;
-	HvRightHand.sColors[SMC_B] = 190;
-	HvRightHand.sColors[SMC_A] = 96;
-
-	HvLeftHand.sColors[SMC_R] = 0;
-	HvLeftHand.sColors[SMC_G] = 0;
-	HvLeftHand.sColors[SMC_B] = 0;
-	HvLeftHand.sColors[SMC_A] = -180;
-	*/
 
 
 	wStickItems[0] = -1;

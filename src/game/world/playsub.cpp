@@ -277,17 +277,6 @@ InvenItem[sInven[2].ItemIndex-1] //갑옷
 				}
 				//믹스 아이템 색상 점멸 이펙트
 				if ( lpItemInfo->ItemKindCode==ITEM_KIND_CRAFT ) {
-					/*
-					cnt = lpItemInfo->ItemAgingNum[0];
-					if ( cnt>=6 && cnt<=10 ) {
-						cnt -= 6;
-						lpCurPlayer->HvRightHand.ColorBlink = 9;
-						lpCurPlayer->HvRightHand.sColors[SMC_R] = CraftBlinkColor[cnt][0];
-						lpCurPlayer->HvRightHand.sColors[SMC_G] = CraftBlinkColor[cnt][1];
-						lpCurPlayer->HvRightHand.sColors[SMC_B] = CraftBlinkColor[cnt][2];
-						lpCurPlayer->HvRightHand.sColors[SMC_A] = CraftBlinkColor[cnt][3];
-					}
-					*/
 					cnt = lpItemInfo->ItemAgingNum[0];
 					if ( cnt>=6 && cnt<=10 ) {
 						cnt -= 5;
@@ -453,14 +442,6 @@ int sinThrowItemToFeild(sITEM *pItem)
 		SubInvenItemCode( &pItem->sItemInfo );
 		pItem->Flag = 0;
 //		ResetInvenItemCode();				//이벤 아이템 코드 초기화
-/*
-		//몬스터 소환 동작 ( 공격 동작으로 대신 사용 )
-		if ( (pItem->sItemInfo.CODE&sinITEM_MASK2)==sinGP1 && pItem->sItemInfo.PotionCount==100 ) {
-			if ( lpCurPlayer->MotionInfo->State<0x100 && lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->State!=FIELD_STATE_VILLAGE ) {
-				lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_ATTACK );
-			}
-		}
-*/
 
 		return TRUE;
 	}
@@ -588,83 +569,6 @@ smCHAR *CheckOtherPlayPosi( int x, int y, int z )
 
 
 
-/*
-struct sITEMINFO{
-
-	DWORD	dwSize;						//아이템 구조 크기
-	
-	sITEM_CREATE	ItemHeader;			//아이템 생성 정보
-
-	short	Durability[2];				//내구력
-
-	DWORD	CODE;				//아이템 코드 	
-	char	ItemName[32];		//아이템 이름 	
-
-	int     Weight;				//무게 		
-	int     Price;				//가격
-
-	/////////////////////////////////////////
-	int		Index;				//인덱스
-	int		PotionCount;		//포션카운터
-	////////////////////////////////////////
-
-	short	Resistance[8];		//원소에대한 저항력 
-
-	int		Sight;				//시야
-
-	DWORD	Temp0;
-
-	short	Damage[2];			//공격력 
-	int     Shooting_Range;		//사정거리 
-	int     Attack_Speed;		//공격속도 
-	int     Attack_Rating;		//명중력 
-	int     Critical_Hit;		//1.5배 데미지확율  
-
-
-	float	fAbsorb;				//흡수력 
-  	int     Defence;			//방어력 
-	float   fBlock_Rating;		//(방패)블럭율 
-
-	float     fSpeed;				//이동 속도 
-
-
-	int		Potion_Space;		//소켓 공간 할당 
-	
-	float   fMagic_Mastery;     //마법숙련도 
-	float   fMana_Regen;		//마나 재생 
-	float   fLife_Regen;		//라이프 재생 
-	float   fStamina_Regen;	    //스테미나 재생 
-	float   fIncrease_Life;     //라이프 최대치상승 
-	float   fIncrease_Mana;     //마나 최대치상승
-	float   fIncrease_Stamina;  //스테미나 최대치상승
-
-	int     Level;				//레벨 
-	int     Strength;			//힘 	
-	int     Spirit;				//정신력 
-	int     Talent;				//재능 
-	int     Dexterity;			//민첩성 
-	int     Health;				//건강 
-
-	short   Mana[2];            //마나회복(최소)(최대)
-	short   Life[2];            //라이프회복(최소)(최대) 
-	short   Stamina[2];         //스테미너회복(최소)(최대)
-	
-
-	int		Money;				//보유한 돈
-	int     NotUseFlag;         //사용불가능 플랙
-
-
-	DWORD	dwTemp1[7];			//예비
-
-	DWORD	DispEffect;			//아이템 표시 이펙트 (예정)
-
-
-	DWORD			JobCodeMask;		//특화 직업	(직업별 비트 마스크)
-	sITEM_SPECIAL	JobItem;			//특화 아이템 성능
-
-	DWORD	dwTemp[16];			//예비
-};
-*/
 static DWORD iFormCode;
 static DWORD iFromCnt;
 
@@ -1113,24 +1017,6 @@ static DWORD GetRefromCharState( smCHAR_INFO *lpCharInfo , int Key ) {
 	iFormCode = 0;
 	iFromCnt = Key;
 
-	/*
-	int   Level;			//레벨 
-	int   Strength;			//힘 
-	int   Spirit;			//정신력 
-	int   Talent;			//재능 
-	int   Dexterity;		//민첩성 
-	int   Health;			//건강 
-
-	short	Resistance[8];			//원소에대한 저항력 
-	short	Attack_Resistance[8];	//원소에대한 공격력 
-	short   Life[2];			//0 현재 1 최대치 
-	short   Mana[2];			//0 현재 1 최대치 
-	short   Stamina[2];			//0 현재 1 최대치
-	int		Exp;
-	int		Next_Exp;
-	int		Money;				//보유한 돈
-	int		StatePoint;			//능력치 포인트
-	*/
 
 	ReformStateCode( (char *)&lpCharInfo->szModelName2 , 64 );
 
@@ -1270,13 +1156,6 @@ int CheckItemForm( sITEMINFO *lpItemInfo )
 {
 	DWORD dwCode;
 	//DWORD dwChkCode;
-/*
-	if ( !lpWareHouse->WareHouseItem[cnt].ItemHeader.dwTime ) {
-		//코드 위장
-		sRecordItem.sItemInfo.ItemHeader.dwTime = 
-			(sRecordItem.sItemInfo.ItemHeader.Head>>2)^(sRecordItem.sItemInfo.ItemHeader.dwChkSum<<2);
-	}
-*/
 
 	//돈또는 물약일 경우 일반 인증 첵크 사용
 	if ( lpItemInfo->CODE==(sinGG1|sin01) || (lpItemInfo->CODE&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
@@ -1284,25 +1163,6 @@ int CheckItemForm( sITEMINFO *lpItemInfo )
 		if ( lpItemInfo->ItemHeader.dwChkSum==dwCode ) return TRUE;
 		return FALSE;
 	}
-/*
-	dwChkCode = (lpItemInfo->ItemHeader.Head>>2)^(lpItemInfo->ItemHeader.dwChkSum<<2);
-	if ( dwChkCode==lpItemInfo->ItemHeader.dwTime ) {
-		//위장코드일때 새로 인증 받기
-		dwCode = GetRefromItemCode( lpItemInfo , lpItemInfo->ItemHeader.Head );
-		if ( lpItemInfo->ItemHeader.dwChkSum!=dwCode ) return FALSE;
-
-		//서버용 재 인증 아이템
-		dwCode = rsGetRefromItemCode( lpItemInfo , lpItemInfo->ItemHeader.dwChkSum );
-		dwCode = dwCode ^ ((lpItemInfo->ItemAgingProtect[0]*7)^(lpItemInfo->ItemAgingProtect[1]*9));	//추가 (믹스/에이징) 프로텍트
-		dwCode+= lpItemInfo->dwCreateTime>>8;
-		dwCode = dwCode ^ lpItemInfo->ItemHeader.Head;
-
-
-		lpItemInfo->ItemHeader.dwTime = dwCode;
-
-		return 0x100;
-	}
-*/
 
 	//아이템 서버 인증값 얻기
 	dwCode = rsGetItemForm_Server( lpItemInfo );
@@ -1318,37 +1178,6 @@ int CheckItemForm( sITEMINFO *lpItemInfo )
 int CheckItemForm( sITEMINFO *lpItemInfo )
 {
 	DWORD dwCode;
-/*
-	if ( lpItemInfo->ItemHeader.dwVersion==0 ) {
-		//구버전 인증 확인 후 새버전으로 재 인증
-		dwCode = GetRefromItemCode_Old( lpItemInfo , lpItemInfo->ItemHeader.Head );
-		if ( lpItemInfo->ItemHeader.dwChkSum==dwCode ) {
-			//구버전 조작 아이템 제거
-			if ( lpItemInfo->fAbsorb>=20 || lpItemInfo->Defence>=200 || lpItemInfo->Damage[1]>=40 ) {
-				return FALSE;
-			}
-			//구버전 인증 확인 / 새 인증 발급 
-			ReformItem( lpItemInfo );
-			return TRUE;
-		}
-		return FALSE;
-	}
-
-	if ( lpItemInfo->ItemHeader.dwVersion==10 ) {
-		//구버전 인증 확인 후 새버전으로 재 인증
-		dwCode = GetRefromItemCode_V10( lpItemInfo , lpItemInfo->ItemHeader.Head );
-		if ( lpItemInfo->ItemHeader.dwChkSum==dwCode ) {
-			//구버전 조작 아이템 제거
-			if ( lpItemInfo->fAbsorb>=20 || lpItemInfo->Defence>=200 || lpItemInfo->Damage[1]>40 ) {
-				return FALSE;
-			}
-			//구버전 인증 확인 / 새 인증 발급 
-			ReformItem( lpItemInfo );
-			return TRUE;
-		}
-		return FALSE;
-	}
-*/
 	dwCode = GetRefromItemCode( lpItemInfo , lpItemInfo->ItemHeader.Head );
 
 	if ( lpItemInfo->ItemHeader.dwChkSum==dwCode ) return TRUE;
@@ -1545,13 +1374,6 @@ int CheckTrade( void *lpTrade )
 	return FALSE;
 }
 
-/*
-	short   ItemAgingNum[2];	//0은 에이징+몇 1은 에이징이 되고있나 아닌가?
-	short   ItemAgingCount[2];	//0아이템 숙련 카운트 1숙련치 최대 
-	short	ItemAgingProtect[2];
-
-//ItemAgingProtect
-*/
 
 //아이템 에이징 인증코드
 short GetMixItemForm( sITEMINFO *lpItemInfo )
@@ -1680,14 +1502,6 @@ float GetItemAbsorb( sITEMINFO *lpItemInfo )
 			case (sinDA1|sin20):
 				fAborb+=8.4f;
 				break;
-/*
-			case (sinDA1|sin21):
-				fAborb+=10.0f;
-				break;
-			case (sinDA1|sin22):
-				fAborb+=12.0f;
-				break;
-*/
 		}
 	}
 	else if ( dwCode==sinDA2 ) {
@@ -1753,14 +1567,6 @@ float GetItemAbsorb( sITEMINFO *lpItemInfo )
 			case (sinDA2|sin20):
 				fAborb+=8.0f;
 				break;
-/*	// 흡수력 수정
-			case (sinDA2|sin21):
-				fAborb+=9.5f;
-				break;
-			case (sinDA2|sin22):
-				fAborb+=11.4f;
-				break;
-*/
 
 		}
 	}
@@ -1832,14 +1638,6 @@ float GetItemAbsorb( sITEMINFO *lpItemInfo )
 			case (sinDB1|sin20):
 				fAborb+=3.1f;
 				break;
-/*
-			case (sinDB1|sin21):
-				fAborb+=3.2f;
-				break;
-			case (sinDB1|sin22):
-				fAborb+=3.3f;
-				break;
-*/
 		}
 	}
 	else if ( dwCode==sinDG1 ) {//&& smConfig.DebugMode ) {
@@ -1908,14 +1706,6 @@ float GetItemAbsorb( sITEMINFO *lpItemInfo )
 			case (sinDG1|sin20):
 				fAborb+=2.9f;
 				break;
-/*
-			case (sinDG1|sin21):
-				fAborb+=3.2f;
-				break;
-			case (sinDG1|sin22):
-				fAborb+=3.3f;
-				break;
-*/
 		}
 	}
 	else if ( dwCode==sinDS1 ) {//&& smConfig.DebugMode ) {
@@ -1984,14 +1774,6 @@ float GetItemAbsorb( sITEMINFO *lpItemInfo )
 			case (sinDS1|sin20):
 				fAborb+=2.4f;
 				break;
-/*
-			case (sinDS1|sin21):
-				fAborb+=3.2f;
-				break;
-			case (sinDS1|sin22):
-				fAborb+=3.3f;
-				break;
-*/
 		}
 	}
 //#endif
@@ -2304,14 +2086,6 @@ struct	sCOPY_ITEM_INFO	{
 };
 
 sCOPY_ITEM_INFO	sCopyItemList[] = {
-/*
-#include "SrcCopyItems/공병부코드.h"
-#include "SrcCopyItems/마천사코드.h"
-#include "SrcCopyItems/Dragon_신검 코드.h"
-
-	//클레이머 [파이터특 13-24,46명중 [믹스] - 그리브 아이템중 - 복사본 ( 당진경찰서 )
-	{	sinWS2|sin11,	481819,		1127932		},
-*/
 	{	0,0,0	}
 
 };
@@ -3438,17 +3212,6 @@ int		TeamMarkSort[4] = { 3 , 0 , 2 , 1 };
 int		SoDGateFlag;
 
 
-/*
-struct  SBL_EventScore
-{
-	int  TeamNum;
-	int  TeamMarkBuff[4];
-	char szTeamPointBuff[4][32];
-
-	int  EntryTeamNum;
-	int  EntryTeamMarkBuff[2];
-};
-*/
 
 //SOD 점수 출력표 작성
 int	SetSodScoreResult()

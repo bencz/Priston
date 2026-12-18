@@ -131,18 +131,6 @@ struct sQUEST_CHANGEJOB3{ //템스크론 모라이온 3차전직
 	int   AgingCount;   //현재에이징 레벨
 
 };
-/*
-struct sQUEST_LEVEL{	//레벨퀘스트
-	DWORD CODE;
-	DWORD BackUpCode;
-	int   Kind;
-	int   State;        //숙성 Count
-	short Monster[2];   //0 몬스터 종류 1 몬스터 카운트
-	int   StartLevel;   //전업시작시 레벨
-	int   AgingCount;   //현재에이징 레벨
-
-};
-*/
 
 /*----------------------------------------------------------------------------*
 *						Wing Item Quest

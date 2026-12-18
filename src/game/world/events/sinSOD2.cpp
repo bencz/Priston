@@ -770,45 +770,6 @@ vector<string> cSINSOD2::Split_ClanMessage(const string& s , const int Len[])
 		}
 	}
 
-	/*
-	int LenCnt = 0;  
-	vector<string> ret; 
-	typedef string::size_type string_size; 
-	string_size i = 0;
-	string_size j = 0;
-	string_size k = 0;
-	while(i < s.size()){ 
-		if(s[i] & 0x80){
-			i +=2;
-			if(i == s.size()){
-				ret.push_back(s.substr(j,i-j));
-				break;
-			}
-			continue;
-		}
-		else{
-			if( (int)i-(int)j >= Len[LenCnt]){
-				if(isspace(s[i])){
-					if(Len[LenCnt+1] == 0){
-						i = s.size(); //Â¥Åõ¸® ±Û¾¾´Â ´ÙÂï¾îÁØ´Ù
-						ret.push_back(s.substr(j,i-j));
-						break;
-					}
-					ret.push_back(s.substr(j,i-j));
-					++i; 
-					j = i;
-					LenCnt++;
-				}
-			}
-			++i;
-			if(i == s.size()){
-				ret.push_back(s.substr(j,i-j));
-				break;
-			}
-
-		}
-	}
-	*/
 	return ret;		
 }
 
@@ -862,16 +823,6 @@ vector<string> cSINSOD2::Split_Sod2DaTa(const string& s)
 				Temp2.clear();
 				Temp2 = ret[i].substr(k+1,ret[i].size()-(k+1));
 
-				/*
-				if(k+1 == ret[i].size()){
-					if(i+1 != ret.size()){
-						if(ret[i+1][0] != 'C'){  //¶Ç¶«»§ -_- ¹Ù»Ú´Ùº¸´Ï ÇÒ¼ö¾ø´Ù
-							Temp2.clear();
-							Temp2 = ret[i+1].c_str();
-						}
-					}
-				}
-				*/
 				
 				if(Temp == "Code"){
 					NumTemp = atoi(Temp2.c_str());

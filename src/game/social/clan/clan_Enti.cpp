@@ -714,20 +714,6 @@ void CLANEntity::Main()
 				{
 					C_menuN = CLAN_USER_ReadDATA;		
 					C_menuN2=0;	
-					/*if(strcmp(cldata.stats,"0") == 0)
-					{
-						C_menuN = CLAN_USER_NOMAKE;
-						menuInit(C_menuN );									
-						C_menuN2=0;
-						//C_menuN2=-1;
-					}
-					else
-					{
-						C_menuN = CLAN_USER;
-						menuInit(C_menuN );									
-						C_menuN2=0;
-						//C_menuN2=-1;
-					}*/				
 				}
 				if(cldata.myPosition == CLANCHIP)
 				{
@@ -749,12 +735,6 @@ void CLANEntity::Main()
 				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (48)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
-				/*
-				wsprintf(szErrorMsg, szReadClanMarkErrorMsg);
-				C_menuN = CLAN_REAMMAKR_ERROR;
-				//cClanReport.InitMsg(szReadClanMarkErrorMsg);
-				menuInit(C_menuN);
-				*/
 				//CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후그냥끝낸다.			
 				C_menuN2=-1;	
 #ifdef CLAN_DEBUG
@@ -769,11 +749,6 @@ void CLANEntity::Main()
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 
-				/*
-				wsprintf(szErrorMsg, szServerConnectErrorMsg);
-				C_menuN = CLAN_REAMMAKR_ERROR;
-				//cClanReport.InitMsg(szServerConnectErrorMsg);				
-				menuInit(C_menuN);*/
 				C_menuN2=-1;	
 #ifdef CLAN_DEBUG
 		DebugMessage("CLAN_READ_CLANMARK에서 서버에 접속할수 없음");
@@ -948,26 +923,7 @@ void CLANEntity::Main()
 					menuInit(C_menuN);
 				}
 
-				/*
-				#ifdef  USE_PROSTONTALE
-				//일단 끝내야함.
-				C_menuN=CLAN_AllEnd;
-				#else
-				#endif
-				*/
 
-				/*tjy
-				fd2(" 답받음. ret_val == 100 ");
-				WebDB.Suspend(); //웹db 중지
-
-				//============================ ktj : 이부분 다시설정할것
-				C_menuN = CLAN_USER;
-				//============================ ktj : 이부분 다시설정할것
-
-				menuInit(C_menuN );
-
-				C_menuN2=0;
-				cldata.myPosition = CLANUSER;*/
 				//if(fp > 0) fclose(fp);
 				//if(fp2 > 0) fclose(fp2);
 				if(fp  != NULL) CloseHandle(fp);
@@ -1034,17 +990,6 @@ void CLANEntity::Main()
 				if(fp2  != NULL) CloseHandle(fp2);
 				
 
-				/*tjy
-				WebDB.Suspend();
-				C_menuN = CLAN_CHIP_ReadDATA;		
-				menuInit(C_menuN );
-
-				C_menuN2=0;
-				cldata.myPosition = CLANCHIP;
-
-				chk_readStrBuf("clanName=", ANSdata.ret_Buf, cldata.name);		//웹 db에서 온 스트링에서 원하는 스트링을 뽑아냄.
-				strncpy(cldata.ClanZang_Name,  cldata.ChaName, strlen(cldata.ChaName));
-				*/
 #ifdef CLAN_DEBUG
 			DebugMessage("CLAN_NPC_START에서 클랜장");
 #endif
@@ -1130,26 +1075,7 @@ void CLANEntity::Main()
 					menuInit(C_menuN);
 				}
 
-				/*
-				#ifdef  USE_PROSTONTALE
-				//일단 끝내야함.
-				C_menuN=CLAN_AllEnd;
-				#else
-				#endif
-				*/
 
-				/*tjy
-				fd2(" 답받음. ret_val == 100 ");
-				WebDB.Suspend(); //웹db 중지
-
-				//============================ ktj : 이부분 다시설정할것
-				C_menuN = CLAN_USER;
-				//============================ ktj : 이부분 다시설정할것
-
-				menuInit(C_menuN );
-
-				C_menuN2=0;
-				cldata.myPosition = CLANUSER;*/
 				if(fp  != NULL) CloseHandle(fp);
 				if(fp2  != NULL) CloseHandle(fp2);
 
@@ -1164,11 +1090,6 @@ void CLANEntity::Main()
 				std::snprintf(szErrorMsg, Priston::Text::Capacity(szErrorMsg),"%s (57)",clanszError_Msg.szMsg);
 				cClanReport.InitMsg(szErrorMsg);
 				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
-				/*
-				wsprintf(szErrorMsg, szServerConnectErrorMsg);
-				C_menuN = CLAN_REAMMAKR_ERROR;
-				menuInit(C_menuN);
-				*/
 				cldata.myPosition = CLAN_NOCONNECT;
 #ifdef CLAN_DEBUG
 			DebugMessage("CLAN_NPC_START에서 클랜서버에 접속할수 없음");
@@ -1184,9 +1105,6 @@ void CLANEntity::Main()
 					cClanReport.InitMsg(szErrorMsg);
 					cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
 
-					/*wsprintf(szErrorMsg, Replay);
-					C_menuN = CLAN_REAMMAKR_ERROR;
-					menuInit(C_menuN);*/
 					cldata.myPosition = CLAN_NOCONNECT;				
 					C_menuN2=0;
 #ifdef CLAN_DEBUG
@@ -1711,24 +1629,6 @@ void ParsingIsClanMember(char* data,int myposition)
 
 
 
-		/*cldata.myPosition = CLANNO_REGESTER;
-		ZeroMemory(cldata.name, sizeof(cldata.name)  );
-		ZeroMemory(cldata.explanation, sizeof(cldata.explanation)  );
-		ZeroMemory(cldata.ClanZang_Name, sizeof(cldata.ClanZang_Name)  );
-		ZeroMemory(cldata.ClanMark, sizeof(cldata.ClanMark)  );
-		cldata.intClanMark = 0;
-		ZeroMemory(cldata.PFlag, sizeof(cldata.PFlag));
-		#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-		if(cldata.hClanMark) {
-			cldata.hClanMark->Release(); 
-			cldata.hClanMark = NULL;
-
-		}
-		if(cldata.hClanMark16){
-			cldata.hClanMark16->Release(); 
-			cldata.hClanMark16 = NULL;
-		}
-	#endif*/
 		cldata.intClanMark = 0;
 		break;
 	case 5: //부클랜장
@@ -2000,35 +1900,6 @@ void CLANEntity::ParsigClanWon(char* data)
 			j++;
 		}
 	}	
-	/*
-	//원본
-	for(i = 0; i<nClanWon_Num; i++)
-	{
-		if(strcmp(clanWons[i].clanWon,g_ClanZang.szClanZang_ChaName) == 0)
-		{
-			if(!clanWons[i+1].clanWon[0])
-			{
-				memset(&clanWons[i],0,sizeof(szClanWon));
-				clanWons[i].bFlag = 0;
-				nClanWon_Num-=1;
-				
-			}
-			else
-			{
-				for(j=i+1; j<nClanWon_Num;j++,i++)
-				{
-				if(i == (nClanWon_Num-1)) break;
-				memset(clanWons[i].clanWon,0,sizeof(char)*30);
-				strcpy(szClanWon,clanWons[j].clanWon);
-				strncpy(clanWons[i].clanWon,szClanWon,strlen(szClanWon));
-				}
-			}
-			
-			
-			break;
-		}
-	}
-	*/
 
 	int ZangL = lstrlen( cldata.ChaName );
 	for(i = 0; i<nClanWon_Num; i++)
@@ -2198,37 +2069,6 @@ BOOL CLANEntity::ReadClanHelpScr(char *filename)
 			}
 			nCount++;
 		}	
-		/*if(bFileEnd) break;
-		nCount = 0;		
-		memset(szTemp,0x00,sizeof(char));
-		while(1)
-		{
-			bReturn = ReadFile(hFile,szTemp,1,&dwRead,NULL);
-			if(dwRead == 0) 
-			{				
-				bFileEnd = TRUE;
-			
-				break;
-			}
-			if((bReturn != FALSE) && (dwRead == 0))
-			{
-				bFileEnd = TRUE;
-				break;
-			}
-			if(szTemp[0] == 0x20)
-			{
-				break;
-			}
-			if((szTemp[0] == 0x0D) || (szTemp[0] == 0x0A))
-			{
-				break;
-			}
-			else
-			{
-				ClanHelpIcon[g_nClanIconNum].ImagePath3[nCount] = szTemp[0];
-			}
-			nCount++;
-		}		*/	
 		
 		if(bFileEnd) break;
 		nCount = 0;		
@@ -2354,45 +2194,6 @@ void CLANEntity::LoadHelp(char *help)
 				nCount=nCount;
 		}		
 	}
-	/*int nLen;
-	int nStrPos =0;
-	int nCount = 0;
-	nLen = lstrlen(help);
-	g_HelpDisPlay =0;
-
-	//for(g_HelpDisPlay = 0; g_HelpDisPlay< 100; g_HelpDisPlay++)
-	while(1)
-	{
-		if(help[nStrPos] == 0) break;
-		if(help[nStrPos] == 0x0D) 
-		{
-			nStrPos++;
-			continue;
-			
-		}
-		if(help[nStrPos] == 0x0A) 
-		{
-			if((help[nStrPos + 1] != 0x0D)&&(help[nStrPos + 2] != 0x0A))
-			{
-				if(help[nStrPos + 3] !=0)
-					g_HelpDisPlay++;
-			}
-			nStrPos++;
-			nCount=0;
-			
-
-		}
-		else
-		{
-			HelpContents[g_HelpDisPlay].szHelpContent[nCount] = help[nStrPos] ;
-			nCount++;
-			nStrPos++;
-		}
-		
-		//if(help[nStrPos] == 0) break;
-		//memcpy(HelpContents[g_HelpDisPlay].szHelpContent,&help[nStrPos],HELPWIDTH);
-		//nStrPos+=HELPWIDTH;
-	}	*/
 	CloseHandle(hFile);
 	
 	//g_HelpDisRest= g_HelpDisPlay  - HLEPDISPLAY_MAX;
@@ -2572,55 +2373,6 @@ void CLANEntity::menuInit(int num)
 	}
 }
 
-/*
-void CLANEntity::main()
-{
-	int i;
-	if(life ==0) return;
-
-	switch(C_menuN)
-	{
-	
-		//ycy
-	//=========클랜 구성원
-	case CLAN_REAMMAKR_ERROR:
-		
-		i = chkeckMenuN();
-		switch(i) {
-		case 0:
-			menuMouseOver[0] = 1;
-			break;
-		default:
-			memset(menuMouseOver,-1,sizeof(int)*30);
-			break;
-		}
-		if(MOUSE0())			
-		{	
-			MOUSE0()=0;
-			i = i;
-			switch(i) 
-			{
-			case 0:
-				C_menuN = CLAN_AllEnd;
-				//C_menuN = CLAN_ERROR_ret;		//나가기 : 끝내는걸로간다.
-				//menuInit(C_menuN );
-
-				C_menuN2 =-1;
-				CLAN_ERROR_ret=-1;
-				break;	
-			default:
-				i = i;
-				break;
-
-			}
-		}
-		break;
-		
-	
-	}
-}
-
-*/
 
 
 
@@ -2672,15 +2424,6 @@ jmp1:
 				dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
 			}
 			
-			/*
-			if(sw==2){
-				SetTextColor( hdc, RGB(255, 255, 255));	//클랜이름입력시 흰색				
-			}
-			else {
-				SetTextColor( hdc, RGB(230, 255, 240));	//일반글자색
-			}
-			dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
-			*/
 			
 
 			ZeroMemory(strbuf, sizeof(strbuf));
@@ -2759,15 +2502,6 @@ jmp1:
 				dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
 			}
 			
-			/*
-			if(sw==2){
-				SetTextColor( hdc, RGB(255, 255, 255));	//클랜이름입력시 흰색				
-			}
-			else {
-				SetTextColor( hdc, RGB(230, 255, 240));	//일반글자색
-			}
-			dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
-			*/
 			
 
 			ZeroMemory(strbuf, sizeof(strbuf));
@@ -2846,15 +2580,6 @@ jmp1:
 				dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
 			}
 			
-			/*
-			if(sw==2){
-				SetTextColor( hdc, RGB(255, 255, 255));	//클랜이름입력시 흰색				
-			}
-			else {
-				SetTextColor( hdc, RGB(230, 255, 240));	//일반글자색
-			}
-			dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
-			*/
 			
 
 			ZeroMemory(strbuf, sizeof(strbuf));
@@ -2951,15 +2676,6 @@ int CLANEntity::CheckMark(BOOL bFlag)
 				}
 			}
 
-			/*if(cldata.hClanMark16) {
-				cldata.hClanMark16->Release();
-				cldata.hClanMark16 = NULL;
-			}
-
-			if(cldata.hClanMark){
-				cldata.hClanMark->Release();
-				cldata.hClanMark = NULL;
-			}*/
 			
 
 		}

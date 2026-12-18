@@ -85,30 +85,6 @@ int	rsGetTradePotionInfo( rsPLAYINFO *lpPlayInfo , DWORD dwCode );
 int rsPutItem_PointTicket( rsPLAYINFO *lpPlayInfo , int Price );
 
 
-/*
-//아이템 비교
-#define ITEM_CODER_MAX		1000000
-#define COPY_ITEM_MAX		1000
-
-struct	sITEM_CODE_CMP {
-	DWORD	dwCode;
-	DWORD	dwKey;
-	DWORD	dwSum;
-
-	DWORD	OpenCounter;
-};
-
-struct sITEMCODER {
-	sITEM_CODE_CMP	sItemCode[ITEM_CODER_MAX];
-	int sItemCodeCount;
-	int CopyItemCount;
-};
-
-struct sCOPYITEM {
-	int sItemCodeCount;
-	sITEM_CODE_CMP sItemCode[COPY_ITEM_MAX];
-};
-*/
 
 //extern HINSTANCE hinst; 
 #include "presentation/ui/resource.h"
@@ -285,10 +261,6 @@ static int GetUserCode( char *szName )
 	len = lstrlen( szName );
 
 	ch = 0;
-	/*
-		if ( ch>='a' && ch<='z' ) {//대문자 소문자로
-			Sum2 += (ch-0x20)*(cnt+1);
-	*/
 
 	for(cnt=0;cnt<len;cnt++) {
 		if ( lpData[cnt]>='a' && lpData[cnt]<='z' ) {
@@ -473,19 +445,6 @@ int GetUserDataFile2( char *szName , char *szFileName , std::size_t size , char 
 {
 	char szTTServerPath[128];
 	GetTT_ServerPath( szServerID , szTTServerPath );
-/*
-	char szRealID[64];
-	int cnt,len;
-
-	len = lstrlen( szID );
-	lstrcpy( szRealID , szID );
-	for(cnt=len-1;cnt>=0;cnt--) {
-		if ( szRealID[cnt]=='@' ) {
-			szRealID[cnt] = 0;
-			break;
-		}
-	}
-*/
 	std::snprintf( szFileName , size , "%s\\DataServer\\%s\\%d\\%s.dat" , szTTServerPath, szRecordUserDataDir , GetUserCode(szName) , szName );
 
 	return TRUE;
@@ -677,50 +636,6 @@ DWORD	GetCharInfoCode( smCHAR_INFO *lpCharInfo )
 }
 
 //sUSESKILL sinSkill;
-/*
-/////////////스킬 테이블 구조체 
-struct sSKILL{  
-	char	sSkillName[32];			//스킬 이름 
-	DWORD	CODE;					//스킬 코드 
-	char    FileName[32];			//스킬 파일 이름 
-	int     Flag;					//사용가능 플랙 
-	int     Use;					//포인트 할당가능 플랙 
-	int     Point;					//스킬에 할당된 포인트 
-	int     ShortKey;				//펑션 키 
-	int     MousePosi;				//스킬 마우스 포지션 
-	int     Position;				
-	int     UseTime;				//사용 시간 
-	int     CheckTime;				//사용시간을 체크한다 
-	int     GageLength;				//마스터리 게이지 길이 
-	float     GageLength2;			//마스터리 게이지 길이 
-	float   Mastery;				//마스터리 증가 수치 
-	int     UseSkillCount;			//스킬사용 수치 
-	float	UseSkillMastery;		//사용시 올라가는 수치 
-	int     UseSkillMasteryGage;	//사용시 올라가는 게이지 
-	int     UseSkillFlag;			//1은 사용 0의 사용불가 
-	int     PlusState[5];			//플러스 
-	sSKILL_INFO Skill_Info;
-};
-
-/////////////현재 사용되고있는 스킬 구조체 
-struct sUSESKILL{
-	sSKILL UseSkill[SIN_MAX_USE_SKILL]; //사용할수있는 스킬 
-	sSKILLBOX SkillBox[SIN_MAX_USE_SKILL];
-	sSKILL *pLeftSkill;		//마우스 왼쪽 버튼에 할당된 스킬				
-	sSKILL *pRightSkill;	//마우스 오른쪽에 할당된 스킬 
-	int   SkillPoint;
-
-};
-//저장될 스킬 구조
-struct	RECORD_SKILL {
-	BYTE	bSkillPoint[SIN_MAX_USE_SKILL];			//스킬 포인트
-	WORD	wSkillMastery[SIN_MAX_USE_SKILL];		//스킬 숙련도
-	BYTE	bShortKey[SIN_MAX_USE_SKILL];			//펑션 키
-	WORD	wSelectSkill[2];						//선택된 스킬
-	//int		RemainPoint;
-};
-
-*/
 
 //스킬 저장
 int	RecordSkill( RECORD_SKILL *lpRecordSkill )
@@ -1042,13 +957,6 @@ int RestoreGameData( sGAME_SAVE_INFO *lpGameSaveInfo )
 	cHelpPet.PetShow = (int)lpGameSaveInfo->sPetInfo[1];
 	sinQuest_levelLog = lpGameSaveInfo->dwLevelQuestLog;
 	haElementaryQuestLog = lpGameSaveInfo->dwElementaryQuestLog;
-/*
-	if ( sBiInfo->PCRNo>0 ) {
-		//피시방 펫오픈
-		cPCBANGPet.PetKind = TRUE;
-		cPCBANGPet.ShowPet();
-	}
-*/
 	//블레스 캐슬 세율
 	cSinSiege.SetTaxRate( lpGameSaveInfo->BlessCastleTax );	//세율 설정
 	//블레스 캐슬 마스터 클랜 설정
@@ -1088,15 +996,6 @@ int FindLastQuestCode( WORD wQuestCode )
 	return FALSE;
 }
 
-/*
-#define	LAST_QUEST_MAX		32
-#define	LAST_QUEST_MASK		31
-
-struct	sLAST_QUEST_INFO {
-	WORD wLastQuest[LAST_QUEST_MAX];
-	int	LastQuestCount;
-}
-*/
 //기록 데이타 아이템 이상 유무 확인
 int CheckRecordDataItem( TRANS_RECORD_DATA *lpRecordData )
 {
@@ -1126,44 +1025,6 @@ int CheckRecordDataItem( TRANS_RECORD_DATA *lpRecordData )
 	}
 	return consumed == static_cast<std::size_t>(lpRecordData->DataSize) ? TRUE : FALSE;
 }
-/*
-//저장된 아이템 데이타를 150 포맷으로 인증변환
-int	ConvertItem_Server150(TRANS_RECORD_DATA *lpTransRecordData )
-{
-	BYTE	*lpRecItem;
-	sRECORD_ITEM	sRecordItem[INVENTORY_MAXITEM*2];
-
-	int cnt;
-	int CompSize;
-
-	lpRecItem = (BYTE *)lpTransRecordData->Data;
-
-	for( cnt=0;cnt<lpTransRecordData->ItemCount;cnt++ ) {
-		//압축 데이타 해독 ( Z/NZ 방식 )
-		DecodeCompress( (BYTE *)lpRecItem , (BYTE *)&sRecordItem[cnt] , sizeof(sRecordItem[cnt]) );
-		rsReformItem_Server( &sRecordItem[cnt].sItemInfo );					//아이템 신규 인증
-		lpRecItem += ((int *)lpRecItem)[0];
-	}
-
-	lpTransRecordData->DataSize = 0;
-	lpRecItem = (BYTE *)lpTransRecordData->Data;
-
-	for( cnt=0;cnt<lpTransRecordData->ItemCount;cnt++ ) {
-		//데이타 압축 ( Z/NZ 방식 )
-		CompSize = EecodeCompress( (BYTE *)&sRecordItem[cnt] , (BYTE *)lpRecItem , sizeof(sRECORD_ITEM) );
-		lpRecItem += CompSize;
-		lpTransRecordData->DataSize += CompSize;
-	}
-
-	const std::size_t recordBytes = reinterpret_cast<std::uintptr_t>(lpRecItem) -
-		reinterpret_cast<std::uintptr_t>(lpTransRecordData);
-	if(recordBytes > sizeof(*lpTransRecordData))
-		return FALSE;
-	lpTransRecordData->size = static_cast<int>(recordBytes);
-
-	return TRUE;
-}
-*/
 
 
 
@@ -1214,12 +1075,6 @@ int rsRECORD_DBASE::MakeRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems , s
 				TransRecordData.DataSize += CompSize;
 
 				TransRecordData.ItemCount++;
-/*
-			}
-			else {
-				cnt = cnt;
-			}
-*/
 		}
 	}
 
@@ -1399,11 +1254,6 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 	//캐릭터 정보 인증 확인
 	CheckCharForm();
 	//크랙 첵크
-/*
-	hResource = FindResource( hinst , MAKEINTRESOURCE(IDR_GOODITEM1), "GOODITEM" );
-	hLoadRes = LoadResource( hinst , (HRSRC)hResource );
-	lpCopyItems = (sCOPYITEM *)LockResource( hLoadRes );
-*/
 	if ( smConfig.DebugMode && smConfig.szFile_Player[0] ) {
 		//운영자는 스킨 바꾸기 가능
 		Priston::Text::Copy( lpCharInfo->szModelName ,  smConfig.szFile_Player );
@@ -1419,13 +1269,6 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 	CopyItemCount = 0;
 	BadItemCount = 0;
 
-/*
-	if ( lpCharInfo->Weight[0]<0 || lpCharInfo->Weight[0]>lpCharInfo->Weight[1] ) {
-		WeightError = TRUE;
-		//해킹 시도한 유저 자동 신고
-		SendSetHackUser2( 1900 , lpCharInfo->Weight[0] );
-	}
-*/
 	// pluto 마이트 오브 아웰  캐쉬템 소지량 증가
 	if( TransRecordData.GameSaveInfo.dwTime_PrimeItem_MightofAwell )
 	{
@@ -1459,14 +1302,6 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 		ZeroMemory(&sRecordItem, sizeof(sRecordItem));
 		if(DecodeCompress((BYTE *)lpRecItem, (BYTE *)&sRecordItem, sizeof(sRecordItem))<=0)
 			return FALSE;
-/*
-		//데이타 압축 ( Z/NZ 방식 )
-		EecodeCompress( (BYTE *)&sRecordItem , (BYTE *)szTestBuff , sizeof(sRECORD_ITEM) );
-
-		if ( ((int *)szTestBuff)[0]!=((int *)lpRecItem)[0] ) {
-			SetFlag = SetFlag;
-		}
-*/
 
 		SetFlag = TRUE;
 		dwItemCode = sRecordItem.sItemInfo.CODE&sinITEM_MASK2;
@@ -1481,21 +1316,6 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 			}
 		}
 
-/*
-#define sinWA1			0x01010000	//Axes
-#define sinWC1			0x01020000	//Claws
-#define sinWH1			0x01030000	//Hammer & So On
-#define sinWM1			0x01040000	//Magicial Stuffs
-#define sinWP1			0x01050000	//Poles & Spears
-#define sinWS1			0x01060000	//Shooters
-#define sinWS2			0x01070000	//Swords
-#define sinWT1			0x01080000	//Throwing Arms
-
-#define sinDA1			0x02010000	//Armor
-#define sinDB1			0x02020000	//Boots
-#define sinDG1			0x02030000	//Gloves
-#define sinDS1			0x02040000	//Shields
-*/
 		//PostionError
 		if ( sRecordItem.ItemPosition>3 ) {
 			dwCode = sRecordItem.sItemInfo.CODE>>24;
@@ -1664,133 +1484,8 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 
 //		if(pUsePotion->sItemInfo.PotionCount >=2){ //포션의 수를 줄인다 
 
-/*
-		if ( sRecordItem.sItemInfo.CODE==(sinWS2|sin10) ) {
-			//잘못된 칼 수정 ( 속도 6->7 )
-			if ( sRecordItem.sItemInfo.Attack_Speed==6 ) {
-				sRecordItem.sItemInfo.Attack_Speed = 7;
-				//아이템 인증 받기
-				ReformItem( &sRecordItem.sItemInfo );
-			}
-			//크리티컬 10->12
-			if ( sRecordItem.sItemInfo.Critical_Hit<10 ) {
-				sRecordItem.sItemInfo.Critical_Hit = 12;
-				//아이템 인증 받기
-				ReformItem( &sRecordItem.sItemInfo );
-			}
-			//특화공격속도 2->1
-			if ( sRecordItem.sItemInfo.JobItem.Add_Attack_Speed==2 ) {
-				sRecordItem.sItemInfo.JobItem.Add_Attack_Speed = 1;
-				//아이템 인증 받기
-				ReformItem( &sRecordItem.sItemInfo );
-			}
-			//특화공격력 4 -> 5
-			if ( sRecordItem.sItemInfo.JobItem.Lev_Damage[1]==4 ) {
-				sRecordItem.sItemInfo.JobItem.Lev_Damage[1] = 5;
-				//아이템 인증 받기
-				ReformItem( &sRecordItem.sItemInfo );
-			}
-
-		}
-
-
-		if ( sRecordItem.sItemInfo.CODE==(sinWA1|sin08) ) {
-			//도끼
-			//특화공격력 6 -> 5
-			if ( sRecordItem.sItemInfo.JobItem.Lev_Damage[1]==6 ) {
-				sRecordItem.sItemInfo.JobItem.Lev_Damage[1] = 5;
-				//아이템 인증 받기
-				ReformItem( &sRecordItem.sItemInfo );
-			}
-		}
-
-		if ( sRecordItem.sItemInfo.CODE==(sinWA1|sin10) ) {
-			//도끼
-			//특화공격속도 2->1 , 0->1
-			if ( sRecordItem.sItemInfo.JobItem.Add_Attack_Speed==0 || sRecordItem.sItemInfo.JobItem.Add_Attack_Speed==2 ) {
-				if ( sRecordItem.sItemInfo.JobCodeMask ) {
-					sRecordItem.sItemInfo.JobItem.Add_Attack_Speed = 1;
-					//아이템 인증 받기
-					ReformItem( &sRecordItem.sItemInfo );
-				}
-			}
-			if ( !sRecordItem.sItemInfo.JobCodeMask && sRecordItem.sItemInfo.JobItem.Add_Attack_Speed==1 ) {
-				sRecordItem.sItemInfo.JobItem.Add_Attack_Speed = 0;
-				//아이템 인증 받기
-				ReformItem( &sRecordItem.sItemInfo );
-			}
-		}
-
-		/////////////////////////////// 6월5일 ///////////////////////////////
-
-		if ( sRecordItem.sItemInfo.CODE==(sinDS1|sin08) ) {
-			//블레이즈 쉴드
-			if ( sRecordItem.sItemInfo.JobCodeMask && 
-				sRecordItem.sItemInfo.JobItem.Add_fBlock_Rating==4 ) {
-
-				sRecordItem.sItemInfo.JobItem.Add_fBlock_Rating = 3;
-				//아이템 인증 받기
-				ReformItem( &sRecordItem.sItemInfo );
-			}
-		}
-		if ( sRecordItem.sItemInfo.CODE==(sinDS1|sin09) ) {
-			//클러 쉴드
-			if ( sRecordItem.sItemInfo.JobCodeMask ) {
-				if ( sRecordItem.sItemInfo.JobItem.Add_fBlock_Rating==4 ) {
-					sRecordItem.sItemInfo.JobItem.Add_fBlock_Rating = 3;
-					ReformItem( &sRecordItem.sItemInfo );	//아이템 인증 받기
-				}
-				if ( sRecordItem.sItemInfo.JobItem.Add_Defence>19 ) {
-					sRecordItem.sItemInfo.JobItem.Add_Defence = 19;
-					ReformItem( &sRecordItem.sItemInfo );	//아이템 인증 받기
-				}
-			}
-		}
-		if ( sRecordItem.sItemInfo.CODE==(sinDS1|sin10) ) {
-			//클러 쉴드
-			if ( sRecordItem.sItemInfo.JobCodeMask ) {
-				if ( sRecordItem.sItemInfo.JobItem.Add_fBlock_Rating==5 ) {
-					sRecordItem.sItemInfo.JobItem.Add_fBlock_Rating = 2;
-					ReformItem( &sRecordItem.sItemInfo );	//아이템 인증 받기
-				}
-				if ( sRecordItem.sItemInfo.JobItem.Add_Defence>20 ) {
-					sRecordItem.sItemInfo.JobItem.Add_Defence = 20;
-					ReformItem( &sRecordItem.sItemInfo );	//아이템 인증 받기
-				}
-			}
-			if ( sRecordItem.sItemInfo.fBlock_Rating>19 ) {
-				sRecordItem.sItemInfo.fBlock_Rating = 19;
-				ReformItem( &sRecordItem.sItemInfo );	//아이템 인증 받기
-			}
-		}
-
-		if ( sRecordItem.sItemInfo.CODE==(sinWA1|sin06) ) {
-			//배트엑스
-			if ( !sRecordItem.sItemInfo.ItemKindCode ) {
-				if ( sRecordItem.sItemInfo.Damage[0]>8 ) {
-					sRecordItem.sItemInfo.Damage[0]=8;
-					ReformItem( &sRecordItem.sItemInfo );	//아이템 인증 받기
-				}
-			}
-		}
-*/
 
 		//CheckCopyItem( &sRecordItem.sItemInfo );				//복사 또는 불량아이템 검사
-/*
-		dwCode = (sRecordItem.sItemInfo.ItemHeader.Head>>2)^(sRecordItem.sItemInfo.ItemHeader.dwChkSum<<2);
-
-		if ( !sRecordItem.sItemInfo.ItemHeader.dwTime ) {
-			//코드 위장
-			sRecordItem.sItemInfo.ItemHeader.dwTime = dwCode;
-			lpsItemInfo = &sRecordItem.sItemInfo;
-			ReformItemCount ++;
-		}
-		if ( sRecordItem.sItemInfo.ItemHeader.dwTime==dwCode ) {
-			//재인증 시도
-			lpsItemInfo = &sRecordItem.sItemInfo;
-			ReformItemCount ++;
-		}
-*/
 		if ( SetFlag ) {
 
 			//물약이 아닌 아이템 만 검사
@@ -1845,16 +1540,6 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 					lpChkItem[ChkCnt++] = lpSaveItem;
 
 			}
-/*
-			if ( ReformItemCount<5 && lpsItemInfo ) {
-			//if ( ReformItemCount<100 && lpsItemInfo ) {
-				//아이템을 서버에 보내서 확인
-				if ( lpsItemInfo->ItemName[0] ) {
-					dwLastCheckItemTime = 0;
-					SendCheckItemToServer( lpsItemInfo );
-				}
-			}
-*/
 		}
 		lpRecItem += ((int *)lpRecItem)[0];
 	}
@@ -1868,19 +1553,6 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 		lpCharInfo->Money = TransRecordData.GameSaveInfo.LastMoeny-1;
 		ReformCharForm();	//캐릭터 정보 인증 받기
 	}
-/*
-	//보유할수 있는돈
-	cnt = lpCharInfo->Level*5-40;
-	if ( cnt<10 ) cnt=10;
-	cnt *= 10000;
-	if ( lpCharInfo->Money>cnt ) {
-		SendSetHackUser2( 1960, lpCharInfo->Money );			//돈 한도 초과
-		CheckCharForm();	//캐릭터 정보 인증 확인
-		lpCharInfo->Money = cnt;
-		ReformCharForm();	//캐릭터 정보 인증 받기
-		SendSaveMoney();
-	}
-*/
 
 	if ( CopyItemCount ) {
 		//복사 아이템을 소지한 사람 신고 
@@ -2062,19 +1734,6 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 		}
 	}
 
-	/*
-	if (TransRecordData.GameSaveInfo.dwPrimeItem_PackageCode ) {
-		PrimeItem_Time = TransRecordData.GameSaveInfo.dwPrimeItem_PackageCode - GetPlayTime_T();
-		if( PrimeItem_Time < 0 ){
-			
-			chaPremiumitem.SetThirdEyesTime( PrimeItem_Time );
-			chaPremiumitem.SetUpKeepItem(nsPremiumItem::THIRD_EYES,chaPremiumitem.m_ThirdEyesTime,true,UpKeepItemName[0]);
-			
-			chaPremiumitem.SetExpUpPotionTime( PrimeItem_Time );
-			chaPremiumitem.SetUpKeepItem(nsPremiumItem::EXPUP_POTION,chaPremiumitem.m_ExpUpPotionTime,true,UpKeepItemName[1]);
-		}
-	}
-	*/
 
 	// pluto 마나 리듀스 포션
 	if( TransRecordData.GameSaveInfo.dwTime_PrimeItem_ManaReduce )
@@ -2302,16 +1961,6 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 		FindClose( hFind );
 	}
 
-/*
-	if ( Mode==TRUE ) {
-		//지운파일 불러오기
-		GetDeleteDataFile( szName , szFile );
-	}
-	else {
-		//파일불러오기
-		GetUserDataFile( szName , szFile );
-	}
-*/
 	if ( sRecDataBuff ) EnterCriticalSection( &cSaveDataSection );
 
 	if ( CheckRecWaitData( szName )==TRUE ) {
@@ -2345,12 +1994,6 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 	if ( lpTransRecord->smCharInfo.ChangeJob>CHANGE_JOB_MAX )
 		lpTransRecord->smCharInfo.ChangeJob = 0;			//오류 데이타
 
-/*
-	//상위 32비트 경험치 초기화
-	if ( lpTransRecord->smCharInfo.Level<80 && lpTransRecord->smCharInfo.Exp_High ) {
-		lpTransRecord->smCharInfo.Exp_High = 0;
-	}
-*/
 
 	exp64 = GetExp64( &lpTransRecord->smCharInfo );
     if (exp64 >= ExpLevelTable[CHAR_LEVEL_MAX]) {
@@ -2423,12 +2066,6 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 	rsPlaceLoadedCharacter( lpTransRecord->GameSaveInfo , lpTransRecord->smCharInfo , lpPlayInfo->AdminMode!=0 );
 
 	////////////////// 돈복사 의심되는 사람 /////////////////////
-/*
-	if ( lpTransRecord->smCharInfo.Money>=8000000 ) {
-		//800만원 이상 소지자
-		RecordHackLogMoney( &lpTransRecord->smCharInfo );
-	}
-*/
 	////////////////////////////////////////////////////////////
 	//if ( !lpTransRecord->smCharInfo.dwObjectSerial )
 	if ( !lpPlayInfo->dwObjectSerial )
@@ -2488,32 +2125,10 @@ int rsRECORD_DBASE::SendRecordDataToClient( rsPLAYINFO *lpPlayInfo , char *szNam
 	rsSet_LoginServerSafeKey( &lpTransRecord->smCharInfo );
 
 
-/*
-	//구버전 140->150 컨버터
-	if ( lpTransRecord->GameSaveInfo.Head<dwRecordVersion ) {
-		//저장된 아이템 데이타를 150 포맷으로 인증변환
-		ConvertItem_Server150(lpTransRecord);
-	}
-*/
 
 
 	if(!SendSerializedRecord(lpsmSock, *lpTransRecord))
 		return FALSE;
-/*
-	if ( TransRecordData.smCharInfo.Life[0]==0 ) {
-		//죽으면서 드롭한 사람 시작 좌표 마을로 보정 후 저장
-		TransRecordData.smCharInfo.Life[0] = 1;
-		TransRecordData.GameSaveInfo.PlayStageNum = 3;
-		TransRecordData.GameSaveInfo.PosX = 746752;
-		TransRecordData.GameSaveInfo.PosZ = -4464384;
-
-		fp = fopen( szFile , "wb" );
-		if ( fp ) {
-			fwrite( &TransRecordData , sizeof(TRANS_RECORD_DATA) , 1, fp );
-			fclose( fp );
-		}
-	}
-*/
 	return TRUE;
 }
 
@@ -2744,19 +2359,6 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		money = TransRecordData.smCharInfo.Money - lpPlayInfo->spMoney_Start;
 
 
-/*
-		if ( TransRecordData.smCharInfo.Level<79 &&	//레벨 79는 경험치가 오르지 않게 막혀 있음
-			abs( exp-(TransRecordData.GameSaveInfo.TotalExp^TransRecordData.GameSaveInfo.PosX) )>(Permit_CheckExp*TransRecordData.smCharInfo.Level) ) {
-
-			TransRecordData.code=0;
-			return -6;
-		}
-
-		if ( abs( money-(TransRecordData.GameSaveInfo.TotalMoney^TransRecordData.GameSaveInfo.PosZ) )>Permit_CheckMoney ) {
-			TransRecordData.code=0;
-			return -7;
-		}
-*/
 
 		if ( ReformCharStatePoint( &TransRecordData.smCharInfo , TransRecordData.GameSaveInfo.dwLevelQuestLog )==FALSE ) {
 			//캐릭터 정보 문제 발생
@@ -2887,18 +2489,6 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 
 		GetUserDataFile( lpPlayInfo->szName , szFile );
 		GetUserDataBackupFile( lpPlayInfo->szName , szBackupFile );
-/*
-		//흡수율 해킹한 유저는 경험치 백만 깍아서 저장
-		if ( TransRecordData.smCharInfo.Defence>=500 || TransRecordData.smCharInfo.Absorption>=20 || TransRecordData.smCharInfo.Attack_Damage[1]>=80 || CrackUser ) {
-			cnt = 200000;
-			if ( TransRecordData.smCharInfo.Exp>cnt ) {
-				TransRecordData.smCharInfo.Exp -= cnt;
-			}
-			else {
-				TransRecordData.smCharInfo.Exp = 0;
-			}
-		}
-*/
 		if ( FieldEntryRefused( TransRecordData.GameSaveInfo.PlayStageNum , TransRecordData.smCharInfo.Level ) ) {
 			if ( !lpPlayInfo->AdminMode ) {
 				//필드 레벨 제한 벗어난 경우
@@ -3022,10 +2612,6 @@ int rsSaveThrowData( rsPLAYINFO *lpPlayInfo )
 
 	memcpy( &lpTransRecordData->ThrowItemInfo , lpThrowItemList , sizeof(sTHROW_ITEM_INFO)*cnt );
 	lpTransRecordData->ThrowItemCount = cnt;
-/*
-	memcpy( &lpTransRecordData->ThrowItemInfo , lpThrowItemList , sizeof(sTHROW_ITEM_INFO)*lpPlayInfo->ThrowItemCount );
-	lpTransRecordData->ThrowItemCount = lpPlayInfo->ThrowItemCount;
-*/
 	//버려진 돈기록 ( 원래 저장된값보다 작은경우만 저장 - 복사방지 )
 	if ( lpPlayInfo->UnsaveMoney>=0 && lpTransRecordData->smCharInfo.Money>lpPlayInfo->UnsaveMoney ) 
 		lpTransRecordData->GameSaveInfo.LastMoeny = lpPlayInfo->UnsaveMoney+1;			//돈 기록
@@ -3806,33 +3392,6 @@ int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo )
 		TransWareHouse.dwTemp[4] = 0;
 
 	}
-/*
-	//창고 아이템 인증 변환 ( 구버전 창고 )
-	if ( TransWareHouse.wVersion[0]<Version_WareHouse ) {
-		sWAREHOUSE	sWareHouse;
-		//창고 가져오기
-		if ( LoadWareHouse( &TransWareHouse , &sWareHouse , 1 )==FALSE )
-			return FALSE;
-
-		//아이템 서버 재인증
-		for( cnt=0;cnt<100;cnt++) {
-			if ( sWareHouse.WareHouseItem[cnt].Flag ) {
-				rsReformItem_Server( &sWareHouse.WareHouseItem[cnt].sItemInfo );
-			}
-		}
-
-		//창고 구조체에 저장
-		if ( SaveWareHouse( &sWareHouse , &TransWareHouse )==FALSE ) 
-			return FALSE;
-
-		//다시 저장
-		fp = fopen( szFileName , "wb" );
-		if ( fp ) {
-			fwrite( &TransWareHouse , TransWareHouse.size , 1 , fp );
-			fclose(fp);
-		}
-	}
-*/
 	if ( TransWareHouse.size>=smSOCKBUFF_SIZE ) TransWareHouse.size = smSOCKBUFF_SIZE;
 
 	Money = TransWareHouse.WareHouseMoney;			//기존에 저장된 돈
@@ -3924,30 +3483,6 @@ int rsLoadWareHouseData( rsPLAYINFO *lpPlayInfo )
 
 		if ( lpPlayInfo->lpsmSock )
 			lpPlayInfo->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-/*
-		/////////////////// 디버그 정보 기록 /////////////////////////////////////////////////
-		//////////////////////////////////////////////////////////////////////////////////////
-		fp = fopen( "(debug)warhouse-info.dat" , "wb" );
-		if ( fp ) {
-			fwrite( lpPlayInfo->WareHouseItemInfo , sizeof(sTHROW_ITEM_INFO)*100 , 1, fp );
-			fclose(fp);
-		}
-		fp = fopen( "(debug)inven-info.dat" , "wb" );
-		if ( fp ) {
-			fwrite( lpPlayInfo->InvenItemInfo , sizeof(sTHROW_ITEM_INFO)*300 , 1, fp );
-			fclose(fp);
-		}
-		fp = fopen( "(debug)Warehouse-data.dat" , "wb" );
-		if ( fp ) {
-			fwrite( &TransWareHouse , TransWareHouse.size , 1, fp );
-			fclose(fp);
-		}
-		fp = fopen( "(debug)item-Info.dat" , "wb" );
-		if ( fp ) {
-			fwrite( lpPlayInfo->lpRecordDataBuff , sizeof(TRANS_RECORD_DATA) , 1, fp );
-			fclose(fp);
-		}
-*/
 		//////////////////////////////////////////////////////////////////////////////////////
 	}
 
@@ -5017,216 +4552,6 @@ int SaveWareHouseRecord( char *szUserName , int Money , int Weight1,int Weight2 
 	return TRUE;
 }
 
-/*
-/////////////////////////////////////////// 보정 ///////////////////////////////////////////
-int TotalMoney =0;			//돈 금액 * 1000원
-
-
-//저장할 데이타를 분할하여 클라이언트로 전송
-int ConvertInitGameBetaData( char *szName )
-{
-	int cnt;
-	char *lpData;
-	char szFile[64];
-	FILE *fp;
-	int level;
-	int	recFlag = 0;
-
-	TRANS_RECORD_DATA TransRecordData;
-	TRANS_RECORD_DATA *lpTransRecord;
-
-	lpData = (char *)&TransRecordData;
-	lpTransRecord = &TransRecordData;
-
-	//파일불러오기
-	wsprintf( szFile , "userdata\\%s.dat" , szName );
-	//GetUserDataFile( szName , szFile );
-
-	if(!Priston::LegacyRecordData::Load(szFile, *lpTransRecord))
-		return FALSE;
-
-	if ( lpTransRecord->smCharInfo.Level>=60 ||
-		lpTransRecord->smCharInfo.Money>=10000000 ) {
-		//데이타 기록
-		SaveCloseUserRecord( szName , lpTransRecord->smCharInfo.Level , lpTransRecord->smCharInfo.Exp , lpTransRecord->smCharInfo.Money  );
-	}
-
-	//레벨 20% 다운
-	level =  ( lpTransRecord->smCharInfo.Level * 80 )/100;
-	if ( ((lpTransRecord->smCharInfo.Level * 80 )%100)>0 ) level ++;	//나머지 보정
-	lpTransRecord->smCharInfo.Level = level;
-	TotalMoney += lpTransRecord->smCharInfo.Money;						//돈 누적 합계
-	lpTransRecord->smCharInfo.Money = level * 1000;						//돈 레벨 * 1000
-
-	//다음 경험치 보정
-	lpTransRecord->smCharInfo.Next_Exp = GetNextExpField( lpTransRecord->smCharInfo.Level );
-	SetExp64(&lpTransRecord->smCharInfo, GetNextExp(lpTransRecord->smCharInfo.Level-1));
-
-	switch( lpTransRecord->smCharInfo.JOB_CODE ) {
-	case 1:
-		lstrcpy( lpTransRecord->smCharInfo.szModelName , "char\\tmABCD\\B001.ini" );
-		break;
-	case 2:
-		lstrcpy( lpTransRecord->smCharInfo.szModelName , "char\\tmABCD\\A001.ini" );
-		break;
-	case 3:
-		lstrcpy( lpTransRecord->smCharInfo.szModelName , "char\\tmABCD\\D001.ini" );
-		break;
-	case 4:
-		lstrcpy( lpTransRecord->smCharInfo.szModelName , "char\\tmABCD\\C001.ini" );
-		break;
-	}
-
-	//능력치 초기화
-	if ( const int *init = FindNewCharacterInit( lpTransRecord->smCharInfo.JOB_CODE ) ) {
-		lpTransRecord->smCharInfo.Strength	= init[1];
-		lpTransRecord->smCharInfo.Spirit	= init[2];
-		lpTransRecord->smCharInfo.Talent	= init[3];
-		lpTransRecord->smCharInfo.Dexterity	= init[4];
-		lpTransRecord->smCharInfo.Health	= init[5];
-	}
-
-	//캐릭터 스테이트 값을 새롭게 보정한다
-	ReformCharStatePoint( &lpTransRecord->smCharInfo );
-
-	//캐릭터 정보 인증
-	ReformCharForm( &lpTransRecord->smCharInfo );
-
-	if ( lpTransRecord->GameSaveInfo.Head<dwRecordVersion &&
-		lstrcmp( lpTransRecord->szHeader , szRecordHeader )!=0 ) {
-		//구버전 데이타 발견 캐릭터 정보 코드 생성 기록
-		lpTransRecord->GameSaveInfo.dwChkSum_CharInfo = GetCharInfoCode( &lpTransRecord->smCharInfo );
-	}
-	//스킬 초기화
-	ZeroMemory( &lpTransRecord->GameSaveInfo.SkillInfo , sizeof( RECORD_SKILL ) );
-
-	lpTransRecord->ItemCount = 0; 
-	lpTransRecord->DataSize = 0;
-	lpTransRecord->GameSaveInfo.LastMoeny = 0;
-	lpTransRecord->ThrowItemCount = 0;
-
-	GetUserDataFile( szName , szFile );
-
-	lpTransRecord->size = sizeof(TRANS_RECORD_DATA)-(sizeof(sRECORD_ITEM)*RECORD_ITEM_MAX);
-
-	fp = fopen( szFile , "wb" );
-	if ( fp ) {
-		fwrite( lpTransRecord , lpTransRecord->size , 1, fp );
-		fclose( fp );
-	}
-
-
-	return TRUE;
-}
-
-int InitBetaUserData()
-{
-	HANDLE hFindHandle;
-	WIN32_FIND_DATA	fd;
-	char	szFindPath[64];
-	char	szUserName[64];
-	int		cnt,len;
-
-	lstrcpy( szFindPath , "UserData\\*.dat" );
-
-	hFindHandle = FindFirstFile( szFindPath , &fd );
-	if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
-		while(1) {
-			lstrcpy( szUserName , fd.cFileName );
-			len = lstrlen( szUserName );
-
-			for( cnt=0;cnt<len;cnt++ ) {
-				if ( szUserName[cnt]=='.' ) {
-					szUserName[cnt] = 0;
-					break;
-				}
-			}
-
-			//저장할 데이타를 분할하여 클라이언트로 전송
-			ConvertInitGameBetaData( szUserName );
-
-			//다음 파일 찾음
-			if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
-		}
-	}
-
-	FindClose( hFindHandle );
-
-	return TRUE;
-}
-
-int InitBetaUserInfo()
-{
-	HANDLE hFindHandle;
-	WIN32_FIND_DATA	fd;
-	char	szFindPath[64];
-	char	szUserName[64];
-	char	szSrcFile[128];
-	char	szConvertFile[128];
-	int		cnt,len;
-
-	lstrcpy( szFindPath , "UserInfo\\*.dat" );
-
-	hFindHandle = FindFirstFile( szFindPath , &fd );
-	if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
-		while(1) {
-			lstrcpy( szUserName , fd.cFileName );
-			len = lstrlen( szUserName );
-
-			for( cnt=0;cnt<len;cnt++ ) {
-				if ( szUserName[cnt]=='.' ) {
-					szUserName[cnt] = 0;
-					break;
-				}
-			}
-
-			//저장할 데이타를 분할하여 클라이언트로 전송
-			//ConvertInitGameBetaData( szUserName );
-			GetUserInfoFile( szUserName , szConvertFile );
-			wsprintf( szSrcFile , "UserInfo\\%s" , fd.cFileName );
-
-			CopyFile( szSrcFile , szConvertFile , FALSE );
-
-			//다음 파일 찾음
-			if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
-		}
-	}
-
-	FindClose( hFindHandle );
-
-	return TRUE;
-}
-
-//저장할 데이타를 분할하여 클라이언트로 전송
-//int ConvertInitGameBetaData( char *szName )
-
-//클로즈 베타 테스터 초기화
-int	InitCloseBetaUser()
-{
-	//데이타 저장서버 디렉토리 생성
-	CreateDataServerDirectory();
-
-	InitBetaUserData();
-	InitBetaUserInfo();
-
-	return TRUE;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-*/
 
 
 
@@ -5271,13 +4596,6 @@ int CheckUserData( char *szName )
 		SaveCloseUserRecord( szName , lpTransRecord->smCharInfo.Level , lpTransRecord->smCharInfo.Exp , lpTransRecord->smCharInfo.Money  );
 	}
 
-/*
-	fp = fopen( szFile , "wb" );
-	if ( fp ) {
-		fwrite( lpTransRecord , lpTransRecord->size , 1, fp );
-		fclose( fp );
-	}
-*/
 
 	return TRUE;
 }
@@ -5474,12 +4792,6 @@ HWND CreateDialogWnd()
 #else
 	hDialog = hWndMon;
 #endif
-/*
-	int x,y;
-	x = (GetSystemMetrics( SM_CXSCREEN )/2) - 128;
-	y = (GetSystemMetrics( SM_CYSCREEN )/2) - 90 ;
-	SetWindowPos( hDialog , 0, x, y, 0, 0, SWP_NOSIZE|SWP_NOZORDER );
-*/
 	ShowWindow( hDialog,SW_SHOW);
 	UpdateWindow( hDialog );
 
@@ -5593,40 +4905,6 @@ static char *GetRecordWord(char *q , char *p)
 
 
 
-/*
-static int GetUserInfoFile( char *szID , char *szFileName )
-{
-	//wsprintf( szFileName , "%s\\%s.dat" , szRecordUserInfoDir , szID );
-
-	if ( szID[4]==0 && szID[3]>='0' && szID[3]<='9' && (
-		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='m' || szID[2]=='M')) || 
-		((szID[0]=='l' || szID[0]=='L') && (szID[1]=='p' || szID[1]=='P') && (szID[2]=='t' || szID[2]=='T')) ) 
-		) {
- 		wsprintf( szFileName , "DataServer\\＃%s\\%d\\%s.dat" , szRecordUserInfoDir , GetUserCode(szID) , szID );
-		return TRUE;
-	}
-
-	if ( szID[3]==0 && 
-		((szID[0]=='p' || szID[0]=='P') && (szID[1]=='r' || szID[1]=='R') && (szID[2]=='n' || szID[2]=='N')) ||
-		((szID[0]=='c' || szID[0]=='C') && (szID[1]=='o' || szID[1]=='O') && (szID[2]=='n' || szID[2]=='N')) 
-		) {
- 		wsprintf( szFileName , "DataServer\\＃%s\\%d\\%s.dat" , szRecordUserInfoDir , GetUserCode(szID) , szID );
-		return TRUE;
-	}
-
-	wsprintf( szFileName , "DataServer\\%s\\%d\\%s.dat" , szRecordUserInfoDir , GetUserCode(szID) , szID );
-	
-	return TRUE;
-}
-
-static int GetUserDataFile( char *szName , char *szFileName )
-{
-	//wsprintf( szFileName , "%s\\%s.dat" , szRecordUserDataDir , szName );
-	wsprintf( szFileName , "DataServer\\%s\\%d\\%s.dat" , szRecordUserDataDir , GetUserCode(szName) , szName );
-
-	return TRUE;
-}
-*/
 
 
 //캐릭터 정보 파일에서 해독하여 설정한다
@@ -5755,10 +5033,6 @@ int RestoreBackupData( char *szListFile , char *BackupPath )
 }
 
 
-/*
-	DWORD	dwLoginServerIP;		//로그인한 서버의 IP
-	DWORD	dwLoginServerSafeKey;	//로그인한 서버에서 보낸 보안키
-*/
 #ifdef _W_SERVER
 
 #define	LOGIN_SERVER_KEY		0x512234a5		//영문

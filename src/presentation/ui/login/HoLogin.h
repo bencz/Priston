@@ -35,12 +35,6 @@ struct HoNewCharInfo
 	
 };
 
-/*
-struct HoPosImage
-{
-	int left, int top, int width, int height;
-};
-*/
 //#define		ERROR_NONE					5
 #define		ERROR_NONAME_NEWPLAYER		10	//캐릭터 생성 갯수 가 5명을 넘었을 경우..
 #define		ERROR_MAX_NEWPLAYER			20	//캐릭터의 이름을 입력 하지 않았을 경우..

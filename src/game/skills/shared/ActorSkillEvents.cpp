@@ -85,11 +85,6 @@ int smCHAR::EventSkill()
 				SkillPlaySound( SKILL_SOUND_MECHANIC_BOMB1 , pX,pY,pZ );			//스킬 효과음
 
 				if ( this==lpCurPlayer ) {
-					/*
-					Skil_RangeAttack( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, (80*fONE)+(point*5*fONE) , damage , 0 );
-					//상대 캐릭터에 공격 가함 
-					QuickSendTransAttack( chrAttackTarget , damage );
-					*/
 					//범위형 공격 범위 선정 (원)
 					dm_SelectRange( chrAttackTarget->pX, chrAttackTarget->pY, chrAttackTarget->pZ, 80+(point*5) , FALSE );
 					//범위공격 설정후 전송
@@ -176,17 +171,6 @@ int smCHAR::EventSkill()
 			}
 		}
 		break;
-/*
-	case SKILL_PLAY_MAXIMIZE:
-		//맥시마이즈
-		SkillPlaySound( SKILL_SOUND_SKILL_MAXIMIZE2 , pX,pY,pZ );
-		break;
-
-	case SKILL_PLAY_AUTOMATION:
-		//오토매이션
-		SkillPlaySound( SKILL_SOUND_SKILL_AUTOMATION3 , pX,pY,pZ );
-		break;
-*/
 	case SKILL_PLAY_SPARK:
 		//스파크
 		if( chrAttackTarget ) {
@@ -240,12 +224,6 @@ int smCHAR::EventSkill()
 	case SKILL_PLAY_SPARK_SHIELD:
 		//스파크 쉴드
 		if ( HvLeftHand.Model ) {
-			/*
-			if ( GetToolBipPoint( &HvLeftHand , &x,&y,&z ) ) {
-				Pos1.x = x;
-				Pos1.y = y;
-				Pos1.z = z;
-				*/
 				AssaParticle_SparkShieldStart( this , SkillLevels<SKILL_SPARK_SHIELD, SkillColumn::Time>()[point-1] );
 				SkillPlaySound( SKILL_SOUND_SKILL_SPARK3	 , pX,pY,pZ );
 			//}
@@ -442,22 +420,6 @@ int smCHAR::EventSkill()
 					case 0:
 						AssaParticle_ElementalShotFire( &Pos1 , &Pos2 );
 
-/*
-						//호동씨가 넣자
-							if ( (rand()%2)==0 ) 
-								SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_LIGHTNING1	 , pX,pY,pZ );
-							else
-								SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_LIGHTNING2	 , pX,pY,pZ );
-							break;
-						case (sITEMINFO_FIRE+1):
-							AssaParticle_FireHit1( &pos );
-							SetDynLight( x,y,z , 100, 0,0,0, 400 );
-							if ( (rand()%2)==0 ) 
-								SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_FIRE1	 , pX,pY,pZ );
-							else
-								SkillPlaySound( SKILL_SOUND_SKILL_ENCHANTWEAPON_FIRE2	 , pX,pY,pZ );
-							break;
-*/
 						break;
 					case 1:
 						AssaParticle_ElementalShotLighting( &Pos1 , &Pos2 );
@@ -629,12 +591,6 @@ int smCHAR::EventSkill()
 
 	case SKILL_PLAY_BONE_SMASH:				
 		//본스매쉬
-		/*
-		if ( GetAttackPoint( &x,&y,&z )==TRUE ) {
-			Pos1.x = x;
-			Pos1.y = y;
-			Pos1.z = z;
-			*/
 		if ( AttackCritcal>=0 )	{
 			AssaParticle_BoneSmash1( this );
 			SkillPlaySound( SKILL_SOUND_SKILL_BONE_CRASH1 , pX,pY,pZ, FALSE );
@@ -1137,20 +1093,6 @@ int smCHAR::EventSkill()
 	case SKILL_PLAY_ENCHANT_WEAPON:
 		if (chrAttackTarget ) {
 			AssaParticle_EnchantWeaponJinMember(chrAttackTarget); //Member에게 쓰는 효과 이펙트
-/*
-			//시현시 해당 캐릭에 적용 시작 이펙트 출력
-			switch( (point>>4) ) {
-				case 0:
-					//AssaParticle_EnchantWeaponIceJang( lpTarChar , cnt );
-					break;
-				case 1:
-					//AssaParticle_EnchantWeaponLightJang( lpTarChar , cnt );
-					break;
-				case 2:
-					//AssaParticle_EnchantWeaponFireJang( lpTarChar , cnt );
-					break;
-			}
-*/
 			SendProcessSKillToServer( SKILL_PLAY_ENCHANT_WEAPON , point, chrAttackTarget->dwObjectSerial, param );
 		}
 		else {
@@ -1379,20 +1321,6 @@ int smCHAR::EventSkill()
 
 			cnt = (MotionInfo->EventFrame[3]/160)-MotionInfo->StartFrame;
 
-			/*
-			//모션 이벤트 확장 설정
-			switch( cnt ) {
-				case 226:
-					dwEventFrameExt[0] = (MotionInfo->StartFrame+240)*160;
-					break;
-				case 396:
-					dwEventFrameExt[0] = (MotionInfo->StartFrame+410)*160;
-					break;
-				case 576:
-					dwEventFrameExt[0] = (MotionInfo->StartFrame+590)*160;
-					break;
-			}
-			*/
 			dwEventFrameExt[0] = (MotionInfo->StartFrame+140)*160;	//시작 프레임에서 140프레임 후에 강제로 삽입
 		}
 
@@ -1608,16 +1536,6 @@ int smCHAR::EventSkill()
 	case SKILL_PLAY_FROST_JAVELIN:
 		if ( point ) {
 			SkillParticle_FrostJavelin( this , (float)SkillLevels<SKILL_FROST_JAVELIN, SkillColumn::Time>()[point-1] );
-/*
-			GetMoveLocation( 0 , 24*fONE, 24*fONE , 0, Angle.y , 0 );
-			Pos1.x = pX+GeoResult_X;
-			Pos1.y = pY+GeoResult_Y;
-			Pos1.z = pZ+GeoResult_Z;
-			Pos2.x = chrAttackTarget->pX;
-			Pos2.y = chrAttackTarget->pY+40*fONE;
-			Pos2.z = chrAttackTarget->pZ;
-			SkillFrostJavelin( &Pos1 , &Pos2 );
-*/
 		}
 		break;
 	case SKILL_PLAY_VENGEANCE:

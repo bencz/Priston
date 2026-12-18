@@ -140,25 +140,6 @@ int PuzzleOkY = 0;
 
 int sinTestFlag2 = 0;
 
-/*
-void haTest(char *buff)
-{
-	HANDLE hFile;
-    DWORD dwAcess =0;
-	
-    hFile = CreateFile( "ha.log", GENERIC_WRITE, FILE_SHARE_READ|FILE_SHARE_WRITE,
-                        NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
-
-    if( hFile != INVALID_HANDLE_VALUE ) {
-        SetFilePointer( hFile , 0 , NULL , FILE_END );
-		strcat(buff,"\r\n");
-        //데이타 쓰기     버퍼    쓸크기    실제로 쓰여진 바이트수
-        int chk = WriteFile( hFile , buff , lstrlen(buff) , &dwAcess , NULL );
-        //파일 닫기
-        CloseHandle( hFile );
-   }
-}
-*/
 ///////////캐릭터 능력치 + 아이템 (색을 바꿔주려고 외부선언함 Flag 안쓰려고 음하하하)
 /*----------------------------------------------------------------------------*
 *   	                      아이템이 셋팅될 영역 
@@ -321,16 +302,6 @@ void cINVENTORY::Init()
 	MatUnionCoreEffect = CreateTextureMaterial("image\\Sinimage\\Effect\\InterEffect\\UC-hall.tga",0, 0, 0,0, SMMAT_BLEND_ALPHA );
 	
 
-	/*
-	char *Path = "image\\Sinimage\\Effect\\ForceOrb\\P_0%d.tga";
-	if(!MatForceOrbEffect[0]){
-		for( i = 0; i < 8; i++){
-			wsprintf(szBuff,Path,i+1);
-			MatForceOrbEffect[i] = CreateTextureMaterial(szBuff, 0, 0, 0,0, SMMAT_BLEND_ALPHA );
-			  
-		}
-	}
-	*/
 	LoadCharState(); 
 	
 
@@ -571,16 +542,6 @@ void cINVENTORY::Draw()
 				{
 					nYesButton = 1;
 
-					/*
-					nName = 0;
-					isDrawClanMenu = 0;
-					SetIME_Mode(0);
-					cInterFace.ChatFlag = 0;
-					sinChatEnter = 0;
-					sinMessageBoxShowFlag = 0;
-					hFocusWnd = 0;  
-					cInterFace.ChatFlag = 0;
-					*/
 				}
 				else nYesButton = 0;
 
@@ -1248,13 +1209,6 @@ void cINVENTORY::LButtonDown(int x , int y)
 		}
 
 		//퀘스트 아이템 셋팅을 제한한다
-		/*
-		if(MouseItem.ItemPosition == 2 && MouseItem.Class == ITEM_CLASS_WEAPON_TWO){
-			if(sInven[0].ItemIndex && InvenItem[sInven[0].ItemIndex-1].sItemInfo.ItemKindCode == ITEM_KIND_QUEST_WEAPON&&
-				InvenItem[sInven[0].ItemIndex-1].sItemInfo.ItemAgingNum[0] <4 )
-				return;
-		}
-		*/
 		if(SpecialItemShowFlag)return; //퀘스트아이템창에서는 셋팅할수엄따
 		if(SetDelayFlag)return; //딜레이 가 있을때는 실행하지 않는다  
 		
@@ -1280,14 +1234,6 @@ void cINVENTORY::LButtonDown(int x , int y)
 		else{
 			if(!ChangeInvenItem(&MouseItem)){  //아이템을 바꾼다  
 				if(MouseItem.ItemPosition ){ //겹치기 방지를 위해서 한번더 체크 
-					/*
-					if((InvenItem[sInven[MouseItem.ItemPosition-1].ItemIndex-1].sItemInfo.ItemKindCode == ITEM_KIND_QUEST_WEAPON && InvenItem[sInven[MouseItem.ItemPosition-1].ItemIndex-1].sItemInfo.ItemAgingNum[0] < 4)||
-						(InvenItem[AutoSetItemIndex-1].sItemInfo.ItemKindCode == ITEM_KIND_QUEST_WEAPON && InvenItem[AutoSetItemIndex-1].sItemInfo.ItemAgingNum[0] < 4)){
-						cMessageBox.ShowMessage(MESSAGE_NOT_PICKUP_ITEM); //퀘스트아이템의 셋팅을 바꿀수없다
-						return;
-					}
-					
-					*/
 					if(sInven[MouseItem.ItemPosition-1].ItemIndex && InvenItem[sInven[MouseItem.ItemPosition-1].ItemIndex-1].Flag){
 						return;
 					}
@@ -3301,12 +3247,6 @@ int cINVENTORY::AutoSetInvenItem(sITEM *pItem , int PostBox )
 
 	ChangeSpecialItem(2); //Unconditional quest inventory is closed
 
-	/*
-	//Npc When you get through the change gives the quest inventory
-	if(PostBox){
-		ChangeSpecialItem(2);
-	}
-	*/
 
 	if(!PostBox) //When you receive the item is not checked through the npc
 	{
@@ -4065,26 +4005,8 @@ int cINVENTORY::PickUpInvenItem(int x , int y , int PickUpFlag)
 						cMessageBox.ShowMessage(MESSAGE_NOTEXIT_ITEMIMAGE);
 						return FALSE;
 					}
-					/*
-					if(InvenItem[i].sItemInfo.ItemKindCode == ITEM_KIND_QUEST_WEAPON &&
-						InvenItem[i].ItemPosition && InvenItem[i].sItemInfo.ItemAgingNum[0] < 4){ //퀘스트가 끝나믄 집을수있따
-						cMessageBox.ShowMessage(MESSAGE_NOT_PICKUP_ITEM);
-						return FALSE;
-					}
-					*/
 
 					//허상 아이템은 따로 체크한다 (양손무기)
-					/*
-					if(InvenItem[i].Class  == ITEM_CLASS_WEAPON_TWO ){
-						if(sInven[0].ItemIndex){
-							if(InvenItem[sInven[0].ItemIndex-1].sItemInfo.ItemKindCode == ITEM_KIND_QUEST_WEAPON &&
-								InvenItem[i].ItemPosition && InvenItem[sInven[0].ItemIndex-1].sItemInfo.ItemAgingNum[0] < 4 ){
-								cMessageBox.ShowMessage(MESSAGE_NOT_PICKUP_ITEM);
-								return FALSE;
-							}
-						}
-					}
-					*/
 
 					//============ 텔레포트코어 무한사용을 막는다 ( 성근 060619 )
 				
@@ -4274,15 +4196,6 @@ int cINVENTORY::SetInvenItemAreaCheck(sITEM *pItem)
 				return FALSE;
 
 			}
-			/*
-			if(CrashItemIndex[0] = CrashInvenItem(ColorRect)){  //겹치는 아이템이 있나 체크 
-				if(InvenItem[CrashItemIndex[0]-1].sItemInfo.ItemKindCode == ITEM_KIND_QUEST_WEAPON &&
-					InvenItem[CrashItemIndex[0]-1].sItemInfo.ItemAgingNum[0] < 4){
-					ColorIndex = NOT_SETTING_COLOR;
-					return FALSE;
-				}
-			}
-			*/
 
 			if(CrashItemIndex[0] = CrashInvenItem(ColorRect)){  //겹치는 아이템이 있나 체크 
 				OverlapTwoHandItem(pItem); //투핸드 무기로 겹치게 될 아이템을 체크한다
@@ -4314,23 +4227,7 @@ int cINVENTORY::SetInvenItemAreaCheck(sITEM *pItem)
 				ColorIndex = SET_ITEM_CHECK_COLOR; //셋팅할영역
 
 
-				/*
-				if(CrashItemIndex[0] = CrashInvenItem(ColorRect)){  //겹치는 아이템이 있나 체크 
-					if(InvenItem[CrashItemIndex[0]-1].sItemInfo.ItemKindCode == ITEM_KIND_QUEST_WEAPON &&
-						InvenItem[CrashItemIndex[0]-1].sItemInfo.ItemAgingNum[0] < 4){
-						ColorIndex = NOT_SETTING_COLOR;
-						return FALSE;
-					}
-					
-				}
-				*/
 				if(CrashItemIndex[0] = CrashInvenItem(ColorRect)){  //겹치는 아이템이 있나 체크
-					/*
-					if(!CheckSpecialItem(&InvenItem[CrashItemIndex[0]-1])){ //집을 수없는 특별한 아이템을 체크
-						ColorIndex = NOT_SETTING_COLOR;
-						return FALSE;
-					}
-					*/
 
 					if(CrashItemIndex[1] = CrashInvenItem(ColorRect,CrashItemIndex[0])){ //두개 이상 겹치나 체크 
 						ColorIndex = NOT_SETTING_COLOR;
@@ -4424,15 +4321,6 @@ int cINVENTORY::ChangeInvenItem(sITEM *pItem)
 	}
 	
 	//퀘스트 아이템은 겹쳐진아이템으로 뺄수엄따
-	/*
-	if(CrashItemIndex[0]){
-		if(InvenItem[CrashItemIndex[0]-1].sItemInfo.ItemKindCode == ITEM_KIND_QUEST_WEAPON &&
-			InvenItem[CrashItemIndex[0]-1].sItemInfo.ItemAgingNum[0] < 4){
-			cMessageBox.ShowMessage(MESSAGE_NOT_PICKUP_ITEM);
-			return FALSE;
-		}
-	}
-	*/
 
 	// pluto 무한 스킬 버그 막는다 급조한 거임 -_- //해외
 	if(lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_ATTACK || lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_SKILL)
@@ -5092,50 +4980,9 @@ int cINVENTORY::DrawInvenText()
 	}
 
 	//테스트를 알수있는 메세지 나중에 지워야함
-	/*
-	if(sinTestFlag2){
-		if(sinTestFlag2 <= 5){
-			cMessageBox.ShowMessage(MESSAGE_TEST_DAMAGE_FUC);
-		}
-	}
-	*/
 
 	/////////////Test
 	
-/*
-		wsprintf(strBuff,"%d  %d",BackUpX,BackUpY);
-		dsTextLineOut(hdc,400,100,strBuff,lstrlen(strBuff));
-
-		if(sinPosionItem){
-			wsprintf(strBuff,"%d  %d",sinPosionItem->x , sinPosionItem->y);
-			dsTextLineOut(hdc,200,100,strBuff,lstrlen(strBuff));
-
-
-		}
-		if(pMessageItem){
-		wsprintf(strBuff,"%d  %d",pMessageItem->x , pMessageItem->y);
-		dsTextLineOut(hdc,200,150,strBuff,lstrlen(strBuff));
-		}
-	
-		wsprintf(strBuff,"%d  %d",InvenItem[sInven[10].ItemIndex-1].x , InvenItem[sInven[10].ItemIndex-1].y);
-		dsTextLineOut(hdc,200,200,strBuff,lstrlen(strBuff));
-		wsprintf(strBuff,"%d  %d",InvenItem[sInven[11].ItemIndex-1].x , InvenItem[sInven[11].ItemIndex-1].y);
-		dsTextLineOut(hdc,200,300,strBuff,lstrlen(strBuff));
-		wsprintf(strBuff,"%d  %d",InvenItem[sInven[12].ItemIndex-1].x , InvenItem[sInven[12].ItemIndex-1].y);
-		dsTextLineOut(hdc,200,400,strBuff,lstrlen(strBuff));
-
-
-	/*
-	if(MouseItem.Flag){
-		wsprintf(strBuff,"%d  %d",MouseItem.SetX , MouseItem.SetY);
-		dsTextLineOut(hdc,200,200,strBuff,lstrlen(strBuff));
-		wsprintf(strBuff,"%d  %d",MouseItem.OldX , MouseItem.OldY);
-		dsTextLineOut(hdc,300,200,strBuff,lstrlen(strBuff));
-		wsprintf(strBuff,"%d  %d",MouseItem.x , MouseItem.y);
-		dsTextLineOut(hdc,400,200,strBuff,lstrlen(strBuff));
-
-	}
-	*/
 	renderDevice.ReleaseUiTextDC(hdc);
 
 	return TRUE;
@@ -5150,12 +4997,6 @@ int cINVENTORY::SearchJobAndSetting()
 
 	cnt = 0;
 	//난중에 꼭빼야함!
-	/*
-	if(smConfig.DebugMode){ 
-		if(sinChar->ChangeJob > 1)
-			sinChar->ChangeJob = 1;
-	}
-	*/
 	while(1) {
 		if ( JobDataBase[cnt].JobCode==0 ) break;
 		if ( JobDataBase[cnt].JobCode==sinChar->JOB_CODE ) {
@@ -6028,80 +5869,6 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 
 	//개인 명중률 
 	sinChar->Attack_Rating = (int)((sinAttack_Rating+(fDexterity*3.1)+(fLevel*1.9)+(ftalent*1.5))+sinLev_Attack_Rating);
-	/* //피씨방 명중력 업 이벤트
-	if((sBiInfo->EventPlay[0] & VIP_USER)!=0){
-		sinChar->Attack_Rating += (int)((float)sinChar->Attack_Rating*(15.0f/100.0f));
-		SkillTextColor[SIN2_ATTACK_RATE] = SIN_TEXT_COLOR_ORANGE;
-
-	}
-	*/
-	/*
-	
-	////주먹 대미지 
-	if(sinDamageFunction[0] == 1 && !sInven[0].ItemIndex ){
-		sinChar->Attack_Damage[0] = 1+((strength+130)/130) + ((sinChar->Talent + dexterity)/40)+sinLev_Damage[0];
-		sinChar->Attack_Damage[1] = 2+((strength+130)/130) + ((sinChar->Talent + dexterity)/35)+sinLev_Damage[1];
-	}
-	if((sinDamageFunction[0] == 2 || sinDamageFunction[0] == 3 || sinDamageFunction[0] == 4)&& !sInven[0].ItemIndex){
-		sinChar->Attack_Damage[0] = 1+((strength+200)/200) + ((sinChar->Talent + dexterity)/50)+sinLev_Damage[0];
-		sinChar->Attack_Damage[1] = 2+((strength+200)/200) + ((sinChar->Talent + dexterity)/45)+sinLev_Damage[1];
-	}
-
-	////(근접형1)
-	if((sinDamageFunction[0] == 1 && (InvenItem[sInven[0].ItemIndex-1].WeaponClass == 1 || InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3))){
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(strength+145)/145) +
-									((sinChar->Talent + dexterity)/40)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(strength+145)/145) + 
-									((sinChar->Talent + dexterity)/35) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
-	}
-	if((sinDamageFunction[0] == 2 && (InvenItem[sInven[0].ItemIndex-1].WeaponClass == 1 || InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3))){
-	////(근접형2)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(strength+160)/160) +
-									((sinChar->Talent + dexterity)/45)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(strength+160)/160) +
-									((sinChar->Talent + dexterity)/40) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
-	}
-	if((sinDamageFunction[0] == 3 && (InvenItem[sInven[0].ItemIndex-1].WeaponClass == 1 || InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3))){
-	////(근접형3)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(strength+200)/200) +
-									((sinChar->Talent + dexterity)/50)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(strength+200)/200) +
-									((sinChar->Talent + dexterity)/45) +sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
-	}
-
-	if(sinDamageFunction[1] == 1 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 2){
-	////(발사형1)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(dexterity+145)/145) + 
-									((sinChar->Talent + strength)/40)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(dexterity+145)/145) + 
-									((sinChar->Talent + strength)/35)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
-	}
-	if(sinDamageFunction[1] == 2 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 2){
-	////(발사형2)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(dexterity+200)/200) +
-									((sinChar->Talent + strength)/50)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(dexterity+200)/200) +
-									((sinChar->Talent + strength)/45)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
-	}
-
-	if(sinDamageFunction[2] == 1 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3){
-	////(법사형1)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(spirit+160)/160) +
-									((sinChar->Talent)/30)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(spirit+160)/160) +
-									((sinChar->Talent)/25)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
-	}
-	if(sinDamageFunction[2] == 2 && InvenItem[sInven[0].ItemIndex-1].WeaponClass == 3){
-	////(법사형2)
-		sinChar->Attack_Damage[0] = 1+(sinAttack_Damage[0]*(spirit+180)/180) +
-									((sinChar->Talent)/30)+sinLev_Damage[0]+sinSkillDamage[0]+sinCharItemDamage;
-		sinChar->Attack_Damage[1] = 2+(sinAttack_Damage[1]*(spirit+180)/180) +
-									((sinChar->Talent)/25)+sinLev_Damage[1]+sinSkillDamage[1]+sinCharItemDamage;
-	}
-	sinChar->Attack_Damage[0] += 1; //추가 데미지 
-	sinChar->Attack_Damage[1] += 1;
-	
-	*/
 	//////////////////////////////////  *수정된 데미지 
 	////주먹 대미지  **** 생명력함수도 고쳐야함 (주의)
 	//sinTestFlag2++;
@@ -6290,28 +6057,6 @@ int cINVENTORY::SetItemToChar(int CheckHackFlag)
 		break;
 
 	}
-	/*
-	/////////////// 라이프 ////////
-	switch(sinChar->LifeFunction){
-		case 1:
-			sinChar->Life[1] = (int)(fLevel * 1.5 +((fhealth*2.5)+(fstrength*0.8))-10);  
-			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);  
-		break;
-		case 2:
-			sinChar->Life[1] = (int)(fLevel * 1.5 +((fhealth*2.3)+(fstrength*0.6))-5);
-			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);
-		break;
-		case 3:
-			sinChar->Life[1] = (int)((fLevel *1.2) + (fhealth *2.2));
-			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);
-		break;
-		case 4:
-			sinChar->Life[1] = (int)((fLevel *1.2) + (fhealth *2.0));
-			sinChar->Life[1] += (int)(sinLev_Life+sinfIncreLife);
-		break;
-
-	}
-	*/
 	
 
 	//3차전업을 한경우는 Life 15를 올려준다
@@ -7471,30 +7216,6 @@ int cINVENTORY::ReFormPotionNum()
 			}
 		}
 	}
-	/*
-	if(MouseItem.Flag){
-		if(MouseItem.Class  == ITEM_CLASS_POTION){
-			switch(MouseItem.sItemInfo.CODE & sinITEM_MASK3){
-				case sin01:
-					sinPotionNum[0] += MouseItem.sItemInfo.PotionCount;
-
-				break;
-				case sin02:
-					sinPotionNum[1] += MouseItem.sItemInfo.PotionCount;
-
-				break;
-				case sin03:
-					sinPotionNum[2] += MouseItem.sItemInfo.PotionCount;
-
-				break;
-				case sin04:
-					sinPotionNum[3] += MouseItem.sItemInfo.PotionCount;
-
-				break;
-			}
-		}
-	}
-	*/
 	PotionCheckNumJumpFlag = 0;
 	return TRUE;
 }
@@ -7504,11 +7225,6 @@ DWORD PotionCheckDelayTime = 0;
 
 int cINVENTORY::CheckPotionNumForm()
 {
-/*	
-	PotionCheckDelayTime++;
-	if(PotionCheckDelayTime < 70*10)return FALSE;
-	PotionCheckDelayTime = 0;
-*/	
 	
 	for(int k=0;k<4;k++){
 		CheckPotionNum[k] = 0;
@@ -7560,30 +7276,6 @@ int cINVENTORY::CheckPotionNumForm()
 			}
 		}
 	}
-	/*
-	if(MouseItem.Flag){
-		if(MouseItem.Class  == ITEM_CLASS_POTION){
-			switch(MouseItem.sItemInfo.CODE & sinITEM_MASK3){
-				case sin01:
-					CheckPotionNum[0] += MouseItem.sItemInfo.PotionCount;
-
-				break;
-				case sin02:
-					CheckPotionNum[1] += MouseItem.sItemInfo.PotionCount;
-
-				break;
-				case sin03:
-					CheckPotionNum[2] += MouseItem.sItemInfo.PotionCount;
-
-				break;
-				case sin04:
-					CheckPotionNum[3] += MouseItem.sItemInfo.PotionCount;
-
-				break;
-			}
-		}
-	}
-	*/
 
 	for(int j=0;j<4;j++){
 		if(CheckPotionNum[j] !=sinPotionNum[j]){
@@ -7633,14 +7325,6 @@ int cINVENTORY::ShowInvenEffectParticle()
 	for(int i = 0 ; i < INVENTORY_MAXITEM ; i++){  
 		if(InvenItem[i].Flag){
 			//////// 경품권 이펙트를 살자쿵 넣어봄다 (일단 뺌다)
-			/*
-			if((InvenItem[i].sItemInfo.CODE & sinITEM_MASK2 ) == sinGP1 ){
-				TempX = rand()%InvenItem[i].w;
-				TempY = rand()%InvenItem[i].h;
-				SetInvenParticle(InvenItem[i].x+TempX,InvenItem[i].y+TempY,SIN_EFFECT_SHOW_GYUNGFUM);
-
-			}
-			*/
 
 			if(InvenItem[i].sItemInfo.ItemKindCode == ITEM_KIND_QUEST || InvenItem[i].sItemInfo.UniqueItem){
 				TempX = rand()%InvenItem[i].w;
@@ -7859,53 +7543,6 @@ int cINVENTORY::sinDrawInvenTexImage(smFACE2D *Face)
 	tlVertex[3].tu = 1;
 	tlVertex[3].tv = 1;
 
-	/*
-    // Turn on Z-buffering
-	//renderDevice.SetDepthTestEnabled(FALSE); (이걸 해주면 화면 캐릭이 사라진다 오호 신기하구나)
-
-	// null out the texture handle
-
-	// turn on dithering
-
-	renderDevice.SetDefaultTextureAddress(Priston::Render::UiAddressMode::Wrap);
-
-	// Priston::Render::UiSamplingMode::Linear
-
-	renderDevice.SetSpecularEnabled(TRUE);
-
-
-	renderDevice.SetBlendEnabled(TRUE);
-	renderDevice.SetDestinationBlend(Priston::Render::BlendFactor::InverseSourceAlpha);
-	renderDevice.SetSourceBlend(Priston::Render::BlendFactor::SourceAlpha);
-
-	smRender.AlphaTestDepth = 60;
-
-
-	renderDevice.SetTextureMinFilter(0, Priston::Render::UiSamplingMode::Point);
-	renderDevice.SetTextureMagFilter(0, Priston::Render::UiSamplingMode::Point);
-
-
-	if(smMaterial[Face->MatNum].smTexture[0] != NULL)
-	{
-		if(smMaterial[Face->MatNum].smTexture[0] != NULL)
-		{
-			if(FAILED(renderDevice.SetTexture( 0, smMaterial[Face->MatNum].smTexture[0] )))
-			{
-				OutputDebugString("SetTexture Error");
-				return FALSE;
-			}
-
-			
-			if(FAILED(renderDevice.SubmitVertices(Priston::Render::PrimitiveTopology::TriangleStrip, tlVertex, 4)))
-			{
-				OutputDebugString("SubmitVertices Error");
-				return FALSE;
-			}
-		}
-
-
-	}
-	*/
 	//renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	if (renderDevice.IsDevice() != NULL)
 	{
@@ -8683,29 +8320,6 @@ int cINVENTORY::UnionCoreParticleProcess()
 	for(i = 0 ; i < 50 ; i++){                
 		if(UnionCore_Effect_Bomb[i].Flag){
 			UnionCore_Effect_Bomb[i].Time++;
-			/*
-			if(UnionCore_Effect_Bomb[i].Direction == 1){
-				if(UnionCore_Effect_Bomb[i].Time < 6){
-					UnionCore_Effect_Bomb[i].InvenFace.width += 40;
-					UnionCore_Effect_Bomb[i].InvenFace.x -=20;
-				}
-				else{
-					UnionCore_Effect_Bomb[i].InvenFace.width -= 20;
-					UnionCore_Effect_Bomb[i].InvenFace.x +=10;
-				}
-			}
-			else{
-				if(UnionCore_Effect_Bomb[i].Time < 6){
-					UnionCore_Effect_Bomb[i].InvenFace.height +=20;
-					UnionCore_Effect_Bomb[i].InvenFace.y -=10;
-				}
-				else{
-					UnionCore_Effect_Bomb[i].InvenFace.height -=10;
-					UnionCore_Effect_Bomb[i].InvenFace.y +=5;
-
-				}
-			}
-			*/
 
 			//UnionCore_Effect_Bomb[i].InvenFace.height += UnionCore_Effect_Bomb[i].Direction*2;
 
@@ -8799,24 +8413,6 @@ int cINVENTORY::UnionCoreParticle2(int x , int y , int Flag)
 	}
 	
 
-	/*
-	for(int i =0 ; i < 50 ; i++){   
-		if(!UnionCore_Effect_Bomb[i].Flag){
-			UnionCore_Effect_Bomb[i].InvenFace.MatNum = MatUnionCoreEffect;
-			UnionCore_Effect_Bomb[i].InvenFace.x = x;
-			UnionCore_Effect_Bomb[i].InvenFace.y = y-10;
-			UnionCore_Effect_Bomb[i].Max_Time = 200;
-			UnionCore_Effect_Bomb[i].InvenFace.r = 255;
-			UnionCore_Effect_Bomb[i].InvenFace.g = 255;
-			UnionCore_Effect_Bomb[i].InvenFace.b = 255;
-			UnionCore_Effect_Bomb[i].InvenFace.Transparency = 255;
-			UnionCore_Effect_Bomb[i].InvenFace.height = 32;
-			UnionCore_Effect_Bomb[i].InvenFace.width  = UnionCore_Effect_Bomb[i].InvenFace.height;
-			UnionCore_Effect_Bomb[i].InvenFace.TexRect = sinTexRect;
-			UnionCore_Effect_Bomb[i].Flag = 1;
-		}
-	}
-	*/
 	return TRUE;
 }
 
@@ -9868,14 +9464,6 @@ int cINVENTORY::UseForceOrb(sITEM *pItem , int Flag)
 		return FALSE;
 	}
 	
-	/*
-	if(!Flag){
-		memcpy(&UseForceOrbBak,pItem,sizeof(sITEM));
-		cMessageBox.ShowMessage3(MESSAGE_USE_FORCEORB,
-			Priston::Items::ItemDisplayName(pItem->sItemInfo.CODE, pItem->sItemInfo.ItemName));
-		return TRUE;
-	}
-	*/
 
 	//텍스쳐 로딩
 	char *Path = "image\\Sinimage\\skill\\ForceOrb\\FOS_0%d.tga";   // 박재원 : 빌링 포스(포스 아이콘 10부터 12추가)

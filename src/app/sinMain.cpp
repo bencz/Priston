@@ -307,17 +307,6 @@ void sinDrawText()
 
 	cSkill.DrawSkillText();		   	
 	sinTestDrawText();             //테스트 메세지 
-/*
-	HDC	hdc;
-	renderDevice.GetUiTextDC( &hdc );
-	SelectObject( hdc, sinFont);
-    SetBkMode( hdc, TRANSPARENT );
-	SetTextColor( hdc, RGB(255,255,255) );
-	if(smConfig.DebugMode){
-		dsTextLineOut(hdc,0,0,"i",1);
-	}
-	renderDevice.ReleaseUiTextDC( hdc );
-*/
 
 }
 /*----------------------------------------------------------------------------*

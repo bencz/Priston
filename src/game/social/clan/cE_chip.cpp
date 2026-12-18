@@ -1818,12 +1818,6 @@ void CLANEntity_chip::Main()
 				C_menuN = CLANCHIP_LEAVECLAN_NOLEVEL;
 				menuInit(C_menuN);
 				
-				/*C_menuN = CLAN_ERROR;
-				wsprintf(szErrorMsg,"%s (79)", clanszError_Msg.szMsg);
-				cClanReport.InitMsg(szErrorMsg);
-				cClanReport.menuInit(C_menuN,clanszError_Msg.pos.x,clanszError_Msg.pos.y);
-				CLAN_ERROR_ret=CLAN_AllEnd;		//에러메뉴보여준후 다시 돌아갈곳.
-				*/
 				break;
 			case 100:								//클랜을 만든것이 성공(클랜마크설명메뉴로..)				
 				WebDB.Suspend(); 
@@ -3001,24 +2995,6 @@ void CLANEntity_chip::Main()
 						C_menuN = CLAN_AllEnd;						
 
 						//=============================================================
-					/*	cldata.myPosition = CLANNO_REGESTER;
-						ZeroMemory(cldata.name, sizeof(cldata.name)  );
-						ZeroMemory(cldata.explanation, sizeof(cldata.explanation)  );
-						ZeroMemory(cldata.ClanZang_Name, sizeof(cldata.ClanZang_Name)  );
-						ZeroMemory(cldata.ClanMark, sizeof(cldata.ClanMark)  );
-						cldata.intClanMark = 0;
-						ZeroMemory(cldata.PFlag, sizeof(cldata.PFlag));
-						#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-						if(cldata.hClanMark) {
-							cldata.hClanMark->Release(); 
-							cldata.hClanMark = NULL;
-
-						}
-						if(cldata.hClanMark16){
-							cldata.hClanMark16->Release(); 
-							cldata.hClanMark16 = NULL;
-						}
-						#endif*/
 #ifdef CLAN_DEBUG
 			DebugMessage("CLANCHIP_RELEASE_FLAG에서 삽입성공");
 #endif
@@ -5411,11 +5387,6 @@ void CLANEntity_chip::Draw()
 		if(nClanWon_Num>DISPLAY_MAX)
 		{
 			nIconCount+=1;
-			/*
-			DrawSprite(menuPos[nIconCount].left,menuPos[nIconCount].top, hScl_Bar,  0, 0, 8, 256, 1);
-			//ktj : 스크롤 아이콘 그리기
-			DrawSprite(scrIconPos.left, scrIconPos.top, hScl_icon,  0, 0, 16, 16, 1);			
-			*/
 
 
 			//스크롤바 bmp그림
@@ -5570,16 +5541,6 @@ void CLANEntity_chip::Draw()
 		DrawSprite(menuPos[0].left,menuPos[0].top, hClanName,  0, 0, CLANNAME_WIDTH, CLANNAME_HEIGHT		, 1);	
 		
 		
-		/*if(menuMouseOver[2] >0)
-		{
-			DrawSprite(menuPos[2].left,menuPos[2].top, hClanMark[1],  0, 0, 50, 44, 1);	
-			DrawSprite(menuPos[2].left-CLANMARK_TXT_X,menuPos[2].bottom + CLANMARK_TXT_Y, hTxt_Mark[1],  0, 0, 80, 25, 1);	
-		}
-		else
-		{
-			DrawSprite(menuPos[2].left,menuPos[2].top, hClanMark[0],  0, 0, 50, 44, 1);	
-			DrawSprite(menuPos[2].left-CLANMARK_TXT_X,menuPos[2].bottom + CLANMARK_TXT_Y, hTxt_Mark[0],  0, 0, 80, 25, 1);
-		}*/
 		//if((menuMouseOver[3] >0)||(menuMouseOver[13] >0)||(menuMouseOver[14] >0)) //추방
 		if(menuMouseOver[3] >0)
 		{
@@ -5789,11 +5750,6 @@ void CLANEntity_chip::Draw()
 		if(nClanWon_Num>DISPLAY_MAX)
 		{
 			nIconCount+=1;
-			/*
-			DrawSprite(menuPos[nIconCount].left,menuPos[nIconCount].top, hScl_Bar,  0, 0, 8, 256, 1);
-			//ktj : 스크롤 아이콘 그리기
-			DrawSprite(scrIconPos.left, scrIconPos.top, hScl_icon,  0, 0, 16, 16, 1);			
-			*/
 
 
 			//스크롤바 bmp그림
@@ -5884,11 +5840,6 @@ void CLANEntity_chip::Draw()
 		if(nClanWon_Num>DISPLAY_MAX)
 		{
 			nIconCount+=1;
-			/*
-			DrawSprite(menuPos[nIconCount].left,menuPos[nIconCount].top, hScl_Bar,  0, 0, 8, 256, 1);
-			//ktj : 스크롤 아이콘 그리기
-			DrawSprite(scrIconPos.left, scrIconPos.top, hScl_icon,  0, 0, 16, 16, 1);			
-			*/
 
 
 			//스크롤바 bmp그림
@@ -6025,22 +5976,6 @@ void CLANEntity_chip::Draw()
 		if(menuMouseOver[0]>0) DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Yellow,  0, 0, 32, 16, 1);
 		else	DrawSprite(menuPos[0].left,menuPos[0].top, hOk_Gray,  0, 0, 32, 16, 1);
 
-		/*for(i=0; i< 5; i++)
-		{
-			if(i == 0) {
-				if(szRemoveClanWonResult[i][0] !=0) {
-				wsprintf(szRemoveClanWonResultMsg, "%s", szRemoveClanWonResult[i]);
-				}
-			}
-			else {
-				if(szRemoveClanWonResult[i][0] !=0) {
-					wsprintf(szRemoveClanWonResultMsg, "%s, %s", szRemoveClanWonResultMsg, szRemoveClanWonResult[i]);
-				}
-				
-			}
-		}
-		wsprintf(szRemoveClanWonResultMsg,"%s %s",szRemoveClanWonResultMsg,szReMoveClanWonMsg);
-          */
 		Draw_C_Text(clanReMoveHeaderMsg.szMsg, menuPos[1].left, menuPos[1].top);
 
 		for(i=0; i< 5; i++)
@@ -6057,32 +5992,6 @@ void CLANEntity_chip::Draw()
 		break;
 
 
-	/*case CLAN_WAREHOUSE_RIGHT:
-
-		if(buttonclick[0].bIsClick) DrawSprite(menuPos[0].left,menuPos[0].top, hIcon_Click,  0, 0, 13, 17, 1);				
-		else DrawSprite(menuPos[0].left,menuPos[0].top, hIcon,  0, 0, 13, 17, 1);				
-
-		if(buttonclick[1].bIsClick) DrawSprite(menuPos[1].left,menuPos[1].top, hIcon_Click,  0, 0, 13, 17, 1);
-		else DrawSprite(menuPos[1].left,menuPos[1].top, hIcon,  0, 0, 13, 17, 1);				
-		if(buttonclick[2].bIsClick) DrawSprite(menuPos[2].left,menuPos[2].top, hIcon_Click,  0, 0, 54, 36, 1);
-		else DrawSprite(menuPos[2].left,menuPos[2].top, hIcon,  0, 0, 13, 17, 1);				
-		if(buttonclick[3].bIsClick) DrawSprite(menuPos[3].left,menuPos[3].top, hIcon_Click,  0, 0, 54, 36, 1);
-		else DrawSprite(menuPos[3].left,menuPos[3].top, hIcon,  0, 0, 13, 17, 1);				
-		if(buttonclick[4].bIsClick) DrawSprite(menuPos[4].left,menuPos[4].top, hIcon_Click,  0, 0, 54, 36, 1);
-		else DrawSprite(menuPos[4].left,menuPos[4].top, hIcon,  0, 0, 13, 17, 1);	
-
-		DrawSprite(menuPos[11].left,menuPos[11].top, hButton_Box,  0, 0, 68, 27, 1);
-
-		if(menuMouseOver[5] > 0) DrawSprite(menuPos[5].left,menuPos[5].top, hOk_Yellow,  0, 0, 32, 16, 1);	
-		else DrawSprite(menuPos[5].left,menuPos[5].top, hOk_Gray,  0, 0, 32, 16, 1);	
-		
-		Draw_C_Text(cldata.clanWon1, menuPos[6].left, menuPos[6].top);
-		Draw_C_Text(cldata.clanWon2, menuPos[7].left, menuPos[7].top);
-		Draw_C_Text(cldata.clanWon3, menuPos[8].left, menuPos[8].top);
-		Draw_C_Text(cldata.clanWon4, menuPos[9].left, menuPos[9].top);
-		Draw_C_Text(cldata.clanWon5, menuPos[10].left, menuPos[10].top);		
-
-		break;*/
 
 
 
@@ -6198,14 +6107,6 @@ void CLANEntity_chip::Draw()
 			}
 			nIconPos+=1;
 		}
-		/*nIconPos=1;
-		for(i=0; i < CLANHELPICON_DISPLAY_MAX; i++)
-		{
-			if(i == g_nClanIconNum) break;
-			nIconPos+=1;									
-			strcpy(szClanWon,ClanHelpIcon[i+nScl_Bar].szName);
-			Draw_C_Text(szClanWon, menuPos[nIconPos].left+ CLANHELPICON_WIDTH + 20, menuPos[nIconPos].top+CLANHELPTEXT_Y);	
-		}*/
 		nIconPos = 6;
 		if(g_nClanIconNum>CLANHELPICON_DISPLAY_MAX)
 		{			
@@ -6252,12 +6153,6 @@ void CLANEntity_chip::Draw()
 		nIconPos = 5;
 		if(g_HelpDisPlay> HLEPDISPLAY_MAX)
 		{
-			/*
-			DrawSprite(menuPos[nIconPos].left,menuPos[nIconPos].top, hScl_Bar,  0, 0, 8, 256, 1);			
-
-			//ktj : 스크롤 아이콘 그리기
-			DrawSprite(scrIconPos.left, scrIconPos.top, hScl_icon,  0, 0, 16, 16, 1);			
-			*/
 
 			DrawSprite(menuPos[nIconPos].left, menuPos[nIconPos].top, hScl_Bar,   
 				0, 0, 8, 160, 1);	

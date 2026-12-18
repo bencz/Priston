@@ -726,13 +726,6 @@ static int	ChatBuffCnt;
 static char TransTemp[1024];
 static char	szChkID[32];
 
-/*
-smCHAR_INFO			chrMonsterList[CHR_MONSTER_MAX];
-smCHAR_MONSTER_INFO	chrMonInfoList[CHR_MONSTER_MAX];
-static rsPLAYINFO	rsPlayInfo[CONNECTMAX];
-static CHATBUFF ChatBuff[CHATBUFF_MAX];
-sDEF_ITEMINFO	DefaultItems[DEF_ITEM_MAX];
-*/
 
 smCHAR_INFO			*chrMonsterList;		// Owned until Server_RemoveMemory; allocated by InitMonster.
 smCHAR_MONSTER_INFO	*chrMonInfoList;		// Owned until Server_RemoveMemory; allocated by InitMonster.
@@ -754,19 +747,6 @@ smCHAR_INFO	*chrNpcMonsterInfo = 0;				//NPC가 변하는 몬스터
 DWORD	dwConnectCount = 0;
 DWORD	rsAutoPlayTransCount = 0;
 
-/*
-struct	rsCURRENCY_LOG {	
-	//사용된 돈 통화량 기록
-	INT64	int64_CraftMoney = 0;
-	INT64	int64_AgingMoney = 0;
-	INT64	int64_ShopMoney = 0;
-	INT64	int64_ShopPotionMoney[3] = { 0 , 0 , 0 };
-
-	INT64	int64_ForceOrbMoney = 0;
-	INT64	int64_WarpgateMoney = 0;
-	INT64	int64_LearnSkillMoney = 0;
-};
-*/
 rsCURRENCY_LOG	CurrencyLog;
 
 
@@ -1385,36 +1365,6 @@ int rsRefreshConfig()
 
 
 /////////////////////////////// 중국판 인증 DLL ////////////////////////////////
-/*
-
-HINSTANCE hUsrLogInDLL;					// Handle to DLL
-LPFNUSRLOGIN URSLoginIP=0;				// Function pointer
-LPFNUSRLOGOUT URSLogoutIP=0;				// Function pointer
-LPFNUSRLOGOUT_IP_BLOCK URSLogoutIPBlock=0;				// Function pointer
-
-
-//중국판 인증DLL 로드
-int LoadUsrLoginDLL()
-{
-	hUsrLogInDLL = LoadLibrary("URSLogin");
-	if (hUsrLogInDLL != NULL) {
-		URSLoginIP = (LPFNUSRLOGIN)GetProcAddress(hUsrLogInDLL,"URSLoginIP");
-		URSLogoutIP = (LPFNUSRLOGOUT)GetProcAddress(hUsrLogInDLL,"URSLogoutIP");
-		URSLogoutIPBlock = (LPFNUSRLOGOUT_IP_BLOCK)GetProcAddress(hUsrLogInDLL,"URSLogoutIPBlock");
-
-		if (!URSLoginIP) {
-			// handle the error
-			FreeLibrary(hUsrLogInDLL);
-			hUsrLogInDLL = 0;
-			return FALSE;
-		}
-
-		//URSLogin( "abc","cde" );
-		return TRUE;
-	}
-	return FALSE;
-}
-*/
 
 //로그 아웃
 int rsLogOut( rsPLAYINFO *lpPlayInfo )
@@ -1423,11 +1373,6 @@ int rsLogOut( rsPLAYINFO *lpPlayInfo )
 	int Money;
 
 	if ( lpPlayInfo && lpPlayInfo->szID[0] && lpPlayInfo->lpsmSock ) {
-/*
-		if ( URSLogoutIP ) {
-			URSLogoutIP( lpPlayInfo->szID , lpPlayInfo->lpsmSock->szIPAddr );
-		}
-*/
 		if (  lpPlayInfo->szName[0] ) {
 			Money = lpPlayInfo->ServerMoney-lpPlayInfo->WareHouseMoney;
 			//DB LOG 기록
@@ -1764,14 +1709,6 @@ int InitItems()
 			DefItem.Item.BackUpChkSum = 0;
 			DefItem.Item.dwCreateTime = 0;
 
-			/*
-			if ( DefItem.Item.JobCodeMask ) {
-				DefItem.Item.JobCodeMask = 0;
-				ZeroMemory( &DefItem.Item.JobItem , sizeof(sITEM_SPECIAL) );
-				//아이템 인증 받기
-				ReformItem( &DefItem.Item );
-			}
-			*/
 
 			//데이타 압축 ( Z/NZ 방식 )
 			DefaultItems[DefaultItemCount].DefCompressDataLen = 
@@ -1789,14 +1726,6 @@ int InitItems()
 	}
 	FindClose( hFindHandle );
 
-/*
-	FILE *fp;
-	fp = fopen( "Def_Item.dat" , "wb" );
-	if ( fp ) {
-		fwrite( DefaultItems , sizeof(sDEF_ITEMINFO) * DefaultItemCount , 1 , fp );
-		fclose( fp );
-	}
-*/
 	rsIndexDefaultItems();
 	return TRUE;
 }
@@ -1869,37 +1798,6 @@ DWORD	GetGameTimeHour()
 int rsGetUserCounter( int Counter )
 {
 	return Counter;
-/*
-	int cnt;
-	int ps;
-	int ds;
-	int top;
-	int max;
-
-
-
-	if ( !AutoPlayServer && !UserPlayServer ) {
-		top = 2000;
-		max = 100;
-	}
-	else {
-		top = 500;
-		max = 10;
-	}
-
-	if ( Counter>top ) {
-		ps = (Counter*((Counter-top)/AccountPerl))/100;
-		if ( ps>max ) ps=max;
-		ds = ps/20;
-		cnt = Counter+ps;
-		if ( ds )
-			cnt +=rand()%ds;
-	}
-	else
-		cnt = Counter;
-
-	return cnt;
-*/
 }
 
 //FIELD_EVENT_NIGHTMARE
@@ -3396,11 +3294,6 @@ int	OpenMonsterFromCristal( DWORD dwItemCode , int x, int y, int z , rsPLAYINFO 
 	return FALSE;
 }
 
-/*
-#define	srSKILL_MONSTER_MAX		3
-//스킬소환 몬스터
-srCRISTAL_MONSTER	srSkillMonster[srSKILL_MONSTER_MAX] = {
-*/
 
 
 smCHAR *rsGetLinkChar( smCHAR *lpMasterChar )
@@ -3698,17 +3591,6 @@ smCHAR *OpenMonsterFromName( char *szName , int x, int y, int z , rsPLAYINFO *lp
 		StgCharInfo.smCharInfo.Mana[0] = 100;
 		StgCharInfo.smCharInfo.Life[1] = 100;
 		StgCharInfo.smCharInfo.State = TRUE;
-/*
-		if ( lpStgArea->rsMonsterList.Counter ) {
-			//몬스터 설정이 있을경우
-			rnd = (rand()%lpStgArea->rsMonsterList.PecetageCount);
-			for( cnt=0;cnt<lpStgArea->rsMonsterList.Counter;cnt++ ) {
-				if ( lpStgArea->rsMonsterList.rsMonster[cnt].NumOpenStart>rnd ) break;
-			}
-			memcpy( &StgCharInfo.smCharInfo , lpStgArea->rsMonsterList.rsMonster[cnt-1].lpCharInfo , sizeof( smCHAR_INFO ) );
-			len++;
-		}
-*/
 		if ( szName && szName[0] ) {
 			//특정 몬스터 호출
 			for(cnt=0;cnt<chrMonsterCnt;cnt++) {
@@ -3776,12 +3658,6 @@ smCHAR *rsOpenSubMonster( smCHAR *lpMainChar , DWORD dwCharSoundCode , int x, in
 	//시작 깃발의 발생수 기록
 	if ( lpStgArea->StartPointMonCount[lpMainChar->OpenStartPostion]>=MaxFlag ) return FALSE;
 
-	/*	안쓴다넹~
-	if( dwCharSoundCode != snCHAR_SOUND_DEADHOPT )	// pluto 데드 킹호피 변신 할때 데드 호피 한마리 더 나오게 할려고
-	{
-		if ( lpStgArea->StartPointMonCount[lpMainChar->OpenStartPostion]>=MaxFlag ) return FALSE;
-	}
-	*/
 
 
 	if ( lpStgArea ) {
@@ -3985,11 +3861,6 @@ int	rsSod_RoundRoomTable[4][8] = {
 //int rsHardCoreEventArea[4] = { 21000 , 23000, -60 , 1100 };
 int rsHardCoreEventArea[4] = { 18516 , 25715, 1541 , 7178 };
 
-/*
-//플레이어 시작 위치
-POINT3D	rsHardCoreEventStartPos = {	21856*fONE , 950*fONE , -640*fONE };
-POINT3D	rsHardCoreEvent_Center = {	21856*fONE , 950*fONE , 600*fONE };
-*/
 
 int	rsHardCoreEventInterLineZ = -32*fONE;
 int	rsHardCoreEventInterLineZ2 = -64*fONE;
@@ -4506,17 +4377,6 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 					lpStgArea->lpCharMonster[cnt]->SetMotionFromCode(CHRMOTION_STATE_DEAD);
 
 					if ( !sHCoreEvent[rsHardCoreEvent_Count].hCoreMonster1.szName[0] ) {		//마지막 판 물약세팅
-						/*
-						switch( rand()%2 ) {
-							case 0:
-								lpStgArea->lpCharMonster[cnt]->PartyParam = (sinPM1|sin04);		//기력약 신
-								break;
-							case 1:
-								lpStgArea->lpCharMonster[cnt]->PartyParam = (sinPM1|sin04);		//기력약 신
-								break;
-
-						}
-						*/
 						lpStgArea->lpCharMonster[cnt]->PartyParam = (sinPM1|sin04);		//기력약 신
 
 						//몬스터 사냥정보 보관 ( SOD2 물약 선물 )
@@ -4601,11 +4461,6 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 					if ( rsCheckHardCoreEventArea( rsPlayInfo[cnt].Position.x , rsPlayInfo[cnt].Position.y , rsPlayInfo[cnt].Position.z )==TRUE ) {
 
 						money = rsPlayInfo[cnt].EventScore-((rsPlayInfo[cnt].EventScore*rsSOD_Tax)/100);		//세금떼고 상금
-/*
-						wsprintf( TransChatMessage.szMessage , srMsg_104 , money );
-						TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-						rsPlayInfo[cnt].lpsmSock->Send2( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-*/
 						//모두 클리어한 내용 패킷전송
 						ZeroMemory( &smTransCommand , sizeof( smTRANS_COMMAND ) );
 						smTransCommand.code = smTRANSCODE_SOD_INFOMATION;
@@ -4641,29 +4496,6 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 							//돈을 유저에게 보낸다
 							rsSendMoneyToUser( &rsPlayInfo[cnt] , mcnt );
 
-							/*
-							//성공 점수를 돈으로 환산하여 준다
-							ZeroMemory( &TransItemInfo , sizeof( TRANS_ITEMINFO ) );
-
-							//if ( mcnt>200000 ) mcnt=200000;
-
-
-							TransItemInfo.code = smTRANSCODE_PUTITEM;
-							TransItemInfo.size = sizeof(TRANS_ITEMINFO);
-							TransItemInfo.Item.CODE = ( sinGG1|sin01 );
-							TransItemInfo.Item.Money = mcnt;
-							wsprintf( TransItemInfo.Item.ItemName , sinGold , mcnt );
-							ReformItem( &TransItemInfo.Item );
-
-							rsPlayInfo[cnt].spMoney_Out += TransItemInfo.Item.Money;						//출금 기록
-							TransItemInfo.x = dwPlayServTime;												//해독 키
-							TransItemInfo.y = TransItemInfo.Item.ItemHeader.dwChkSum;						//해독 키2
-							TransItemInfo.z = rsPlayInfo[cnt].spMoney_Out^(TransItemInfo.x+TransItemInfo.y);	//토탈 기록 전송
-
-							rsRegist_ItemSecCode( &rsPlayInfo[cnt] , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
-
-							rsPlayInfo[cnt].lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
-							*/
 						}
 
 
@@ -4723,13 +4555,6 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 		if ( hCoreMonsters[0].lpCharInfo ) {
 
 			dwSoD_DelayTime = dwPlayServTime+sHCoreEvent[rsHardCoreEvent_Count].DelayTime*1000;		//몬스터 출현 대기시간 설정
-/*
-			wsprintf( TransChatMessage.szMessage , srMsg_103 , rsHardCoreEvent_Count+1 );
-			TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
-			TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-			TransChatMessage.dwIP = 0;
-			TransChatMessage.dwObjectSerial = 0;
-*/
 			//성공팀 패킷
 			ZeroMemory( &smTransCommand2 , sizeof( smTRANS_COMMAND ) );
 			smTransCommand2.code = smTRANSCODE_SOD_INFOMATION;
@@ -4756,26 +4581,6 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 						if ( rsCheckHardCoreEventArea( rsPlayInfo[cnt].Position.x , rsPlayInfo[cnt].Position.y , rsPlayInfo[cnt].Position.z )==TRUE ) {
 
 							if ( rsPlayInfo[cnt].sEventParam[0]==rsSodTeamRank[0] || ( rsPlayInfo[cnt].sEventParam[0]==rsSodTeamRank[1] && rsHardCoreEvent_Count==3 ) ) {
-								/*
-								//성공팀
-								smTransCommand.WParam = rsSOD_FIELD;
-								smTransCommand.code = smTRANSCODE_WARPFIELD;
-								smTransCommand.size = sizeof( smTRANS_COMMAND );
-
-								if ( rsPlayInfo[cnt].sEventParam[0]==rsSodTeamRank[0] ) {
-									smTransCommand.SParam = 
-										rsHardCoreEventOpenPos[rsSod_RoundRoomTable[0][rsHardCoreEvent_Count]][2].x*fONE;
-									smTransCommand.LParam = 
-										rsHardCoreEventOpenPos[rsSod_RoundRoomTable[0][rsHardCoreEvent_Count]][2].z*fONE;
-								}
-								else {
-									smTransCommand.SParam = 
-										rsHardCoreEventOpenPos[rsSod_RoundRoomTable[2][rsHardCoreEvent_Count]][2].x*fONE;
-									smTransCommand.LParam = 
-										rsHardCoreEventOpenPos[rsSod_RoundRoomTable[2][rsHardCoreEvent_Count]][2].z*fONE;
-								}
-								rsPlayInfo[cnt].lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-								*/
 
 								if ( rsPlayInfo[cnt].sEventParam[0]==rsSodTeamRank[0] )
 									smTransCommand2.SParam = rsSod_RoundRoomTable[0][rsHardCoreEvent_Count];
@@ -4787,13 +4592,6 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 							}
 							else {
 								//탈락팀
-								/*
-								smTransCommand.WParam = rsSOD_VILLAGE;
-								smTransCommand.code = smTRANSCODE_WARPFIELD;
-								smTransCommand.size = sizeof( smTRANS_COMMAND );
-								smTransCommand.SParam = StageArea[rsSOD_VILLAGE].lpField->cX*fONE;
-								smTransCommand.LParam = StageArea[rsSOD_VILLAGE].lpField->cZ*fONE;
-								*/
 								rsPlayInfo[cnt].lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
 
 								//SOD 결과를 데이타 서버로 보냄/탈락
@@ -4845,24 +4643,6 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 					if ( smTransCommand2.size )
 						rsPlayInfo[cnt].lpsmSock->Send2( (char *)&smTransCommand2 , smTransCommand2.size , TRUE );
 					total++;
-/*
-						//성공 점수를 돈으로 환산하여 준다
-						ZeroMemory( &TransItemInfo , sizeof( TRANS_ITEMINFO ) );
-
-						TransItemInfo.code = smTRANSCODE_PUTITEM;
-						TransItemInfo.size = sizeof(TRANS_ITEMINFO);
-						TransItemInfo.Item.CODE = ( sinGG1|sin01 );
-						TransItemInfo.Item.Money = rsPlayInfo[cnt].EventScore;
-						wsprintf( TransItemInfo.Item.ItemName , sinGold , rsPlayInfo[cnt].EventScore );
-						ReformItem( &TransItemInfo.Item );
-
-						rsPlayInfo[cnt].spMoney_Out += TransItemInfo.Item.Money;				//출금 기록
-						TransItemInfo.x = dwPlayServTime;											//해독 키
-						TransItemInfo.y = TransItemInfo.Item.ItemHeader.dwChkSum;					//해독 키2
-						TransItemInfo.z = rsPlayInfo[cnt].spMoney_Out^(TransItemInfo.x+TransItemInfo.y);	//토탈 기록 전송
-
-						rsPlayInfo[cnt].lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
-*/
 				}
 				else {
 					rsPlayInfo[cnt].EventMode=0;
@@ -5055,11 +4835,6 @@ TRANS_SOD_RESULT *rsSod_GetRealTimeScore( rsPLAYINFO *lpPlayInfo , int TeamNum )
 }
 
 
-/*
-	ZeroMemory( &TransSodResult , sizeof(TRANS_SOD_RESULT) );
-	ZeroMemory( &TransSodResult_RealTime , sizeof(TRANS_SOD_RESULT) );
-	ZeroMemory( &TransSodResult_Round , sizeof(TRANS_SOD_RESULT) );
-*/
 
 //Sod 점수 업그레이드
 int	rsTransUpdateSod( rsPLAYINFO *lpPlayInfo )
@@ -5122,17 +4897,6 @@ int rsShowHardCoreEventScore( rsPLAYINFO *lpPlayInfo )
 	if ( (lpPlayInfo->dwEventTime+500)>dwPlayServTime ) return FALSE;		//이벤트 메세지 시간차 조절
 
 	lpPlayInfo->dwEventTime = dwPlayServTime;
-/*
-	wsprintf( TransChatMessage.szMessage , srMsg_105 , lpPlayInfo->EventScore );
-	TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
-	TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-	TransChatMessage.dwIP = 0;
-	TransChatMessage.dwObjectSerial = 0;
-
-	if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
-		lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-	}
-*/
 	rsTransUpdateSod( lpPlayInfo );
 
 	return TRUE;
@@ -5183,11 +4947,6 @@ int rsSoD_CatchItem_SD201( rsPLAYINFO *lpPlayInfo , int StagePos , STG_AREA	*lpS
 							if ( lpStgArea->lpCharMonster[cnt]->smCharInfo.Life[0]<=0 ) {
 								lpStgArea->lpCharMonster[cnt]->smCharInfo.Life[0] = 1;
 							}
-							/*
-								lpStgArea->lpCharMonster[cnt]->SetMotionFromCode(CHRMOTION_STATE_DEAD);
-							}
-							else {
-							*/
 							lpStgArea->lpCharMonster[cnt]->SetMotionFromCode(CHRMOTION_STATE_DAMAGE);
 						}
 			}
@@ -5445,23 +5204,6 @@ int rsSoD_CatchItem_SD207( rsPLAYINFO *lpPlayInfo , int StagePos , STG_AREA	*lpS
 	int team = lpPlayInfo->sEventParam[0];
 
 	if ( team<0 || team>=4 ) return FALSE;
-/*
-	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
-		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial) {
-
-			if ( rsPlayInfo[cnt].EventMode==rsHARDCORE_EVENT_FLAG &&
-				rsPlayInfo[cnt].sEventParam[0]==team &&
-				rsCheckHardCoreEventArea( rsPlayInfo[cnt].Position.x, rsPlayInfo[cnt].Position.y, rsPlayInfo[cnt].Position.z )==TRUE ) {
-
-					rsPlayInfo[cnt].EventScore += 5000;
-					rsSodTeamScore[ team ] +=5000;		//팀득점에 추가
-
-					//Sod 점수 업그레이드
-					rsTransUpdateSod( &rsPlayInfo[cnt] );
-				}
-		}
-	}
-*/
 
 	if ( lpPlayInfo->EventMode==rsHARDCORE_EVENT_FLAG && rsCheckHardCoreEventArea( lpPlayInfo->Position.x, lpPlayInfo->Position.y, lpPlayInfo->Position.z )==TRUE ) {
 
@@ -5717,24 +5459,6 @@ int rsEnterHardCoreEvent( rsPLAYINFO *lpPlayInfo , int Money )
 		((DWORD)rsHardCoreEvent_TicketHour+2)<dwServ_GameTimeHour ) {
 
 		//실패 돈을 돌려 준다
-/*
-		ZeroMemory( &TransItemInfo , sizeof( TRANS_ITEMINFO ) );
-
-		TransItemInfo.code = smTRANSCODE_PUTITEM;
-		TransItemInfo.size = sizeof(TRANS_ITEMINFO);
-
-		TransItemInfo.Item.CODE = ( sinGG1|sin01 );
-		TransItemInfo.Item.Money = Money;
-		wsprintf( TransItemInfo.Item.ItemName , sinGold , Money );
-		ReformItem( &TransItemInfo.Item );
-
-		lpPlayInfo->spMoney_Out += TransItemInfo.Item.Money;				//출금 기록
-		TransItemInfo.x = dwPlayServTime;											//해독 키
-		TransItemInfo.y = TransItemInfo.Item.ItemHeader.dwChkSum;					//해독 키2
-		TransItemInfo.z = lpPlayInfo->spMoney_Out^(TransItemInfo.x+TransItemInfo.y);	//토탈 기록 전송
-		rsRegist_ItemSecCode( lpPlayInfo , &TransItemInfo , 1 );//아이템 정보송수신 구조체에 보안코드 삽입 ( 컴파일시 서버에서만 존재 )
-		lpPlayInfo->lpsmSock->Send2( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
-*/
 
 
 		//지역서버 경우
@@ -5979,19 +5703,6 @@ int EventMonsterTime()
 
 	
 //★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★//
-/*
-	//몬스터 크리스탈 이벤트(원본)
-	if ( rsServerConfig.Event_Cristal ) {
-		if ( (st.wHour>=12 && st.wHour<14) || (st.wHour>=20 && st.wHour<22) || rsServerConfig.Event_Cristal==2 ) {	//오후 12~1 8~10 시 이벤트 진행
-			rsCristalEvent = TRUE;
-		}
-		else {
-			rsCristalEvent = FALSE;
-		}
-	}
-	else
-		rsCristalEvent = FALSE;
-*/
 	//몬스터 크리스탈 이벤트
 	if ( rsServerConfig.Event_Cristal )
 	{
@@ -6082,12 +5793,6 @@ STG_AREA::STG_AREA()
 {
 	ZeroMemory( &Head , sizeof( STG_AREA ) );
 }
-/*
-STG_AREA::~STG_AREA()
-{
-
-}
-*/
 //클래스 닫기
 int STG_AREA::Close()
 {
@@ -7327,13 +7032,6 @@ int STG_AREA::Main()
 				OpenMonster( &StgCharInfo , gGroup );
 			}
 		}
-/*
-		else {
-			//몬스터 설정이 없을 경우 ( 무작위로 나오게함 ) 
-			//memcpy( &StgCharInfo.smCharInfo , &chrMonsterList[(rand()%chrMonsterCnt)] , sizeof( smCHAR_INFO ) );
-			lpCharInfo = SetMonsterModelRandom( &StgCharInfo.smCharInfo );
-		}
-*/
 	}
 
 	switch( Counter&0x1FF ) {
@@ -7429,16 +7127,6 @@ int STG_AREA::Main()
 			//일반 마을 (리카르텐)
 
 			if ( dwServ_NightDay ) {
-				/*
-				for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
-					if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].lpExt1==this &&
-						chrAutoPlayer[cnt].smMonsterInfo.EventCode==100 &&
-						chrAutoPlayer[cnt].smCharInfo.dwCharSoundCode==snCHAR_SOUND_WOLVERLIN &&
-						chrAutoPlayer[cnt].smCharInfo.State==smCHAR_STATE_NPC ) {
-							chrAutoPlayer[cnt].Close();			//밤이 되면 울버린 사라짐
-						}
-				}
-				*/
 
 				rsCloseEventMonster( 100 );				//이벤트 몬스터 제거 ( NPC 제거 )
 				rsOpenEventMonster( 100 ,0,0,0 );		//이벤트 몬스터 호출
@@ -7856,15 +7544,6 @@ int srReadStage()
 
 int srRemoveStage()
 {
-/*
-	int cnt;
-
-	for(cnt=0;cnt<STAGE_MAX;cnt++) {
-		if ( lpsmStage[cnt] ) {
-			delete lpsmStage[cnt];
-		}
-	}
-*/
 	return TRUE;
 }
 
@@ -7984,12 +7663,6 @@ static int ClampExpToInt( std::int64_t exp )
 
 std::int64_t srGetTotalExp( std::int64_t Exp , int Level )
 {
-/*
-	if ( abs(Level)<=10 ) return Exp;					//100%
-	if ( abs(Level)<=20 ) return (Exp*90)/100;			//90%
-	if ( abs(Level)<=30 ) return (Exp*70)/100;			//70%
-	return (Exp*60)/100;
-*/
 	if ( abs(Level)<=10 ) return Exp;					//100%
 	if ( abs(Level)<=20 ) return (Exp*85)/100;			//90%
 	if ( abs(Level)<=30 ) return (Exp*70)/100;			//70%
@@ -8240,12 +7913,6 @@ int rsCharChanger( smCHAR *lpChar , smCHAR_INFO *lpCharInfo , smCHAR_MONSTER_INF
 		}
 	}
 
-	/* 안쓴다넹~
-	if( lpChar->smCharInfo.dwCharSoundCode == snCHAR_SOUND_DEADHOPT )
-	{
-		rsOpenSubMonster( lpChar , snCHAR_SOUND_DEADHOPT , lpChar->pX+200, 0, lpChar->pZ+50 , 1 ); // pluto 데드 호피 한마리 더 나오게 할려고
-	}
-	*/
 	return TRUE;
 }
 
@@ -8463,14 +8130,6 @@ int rsOpen_MonsterItemExp( smCHAR *lpChar , rsPLAYINFO *lprsPlayInfo  )
 	}
 
 	if ( lpChar->smMonsterInfo.dwEvnetItem ) {
-		/*
-		if ( lpChar->smMonsterInfo.dwEvnetItem==(sinQT1|sin13) ) {
-			//3차 전업 아이템
-			if ( lprsPlayInfo->smCharInfo.ChangeJob<3 )
-				rsPutItem( lprsPlayInfo , lpChar->smMonsterInfo.dwEvnetItem );		//전업퀘스트 아이템 획득
-		}
-		else
-		*/
 		if ( rsCheckEventItem(lpChar->smMonsterInfo.dwEvnetItem,lprsPlayInfo,lpChar)==TRUE )
 			rsPutItem( lprsPlayInfo , lpChar->smMonsterInfo.dwEvnetItem );		//이벤트 아이템 획득
 	}
@@ -8794,12 +8453,6 @@ int srAutoCharMain( smCHAR *lpChar )
 			//이벤트용 산타고블린 대시
 			rsSantaGoblinEventMessage( lpChar );
 		}
-/*		if ( rsServerConfig.Event_WorldCup && lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_WORLDCUP )
-		{
-			//이벤트용 월드컵대사
-			rsWorldCupEventMessage( lpChar );
-		}
-*/
 		if( rsServerConfig.Event_Chichen_Day && lpChar->smCharInfo.dwCharSoundCode==snCHAR_SOUND_PAPACHICK )
 		{
 			//박재원 - 복날 이벤트 대사
@@ -9499,19 +9152,6 @@ int srTransPlayData( rsPLAYINFO *lpPlayInfo )
 		lpTransCommand->EParam = 0;
 		lpTransBuff +=sizeof( smTRANS_COMMAND );
 	}
-/*
-	//켈베쥬 출현중 알림
-	if ( lpPlayInfo->Position.Area==KelvezuPlayField && dwKelvezuPlayTime>dwPlayServTime ) {
-		lpTransCommand = (smTRANS_COMMAND *)lpTransBuff;
-		lpTransCommand->code = smTRANSCODE_PLAY_COMMAND;
-		lpTransCommand->size = sizeof(smTRANS_COMMAND);
-		lpTransCommand->WParam = lpPlayInfo->dwObjectSerial;
-		lpTransCommand->LParam = smCOMMAND_PLAY_KELVEZU;
-		lpTransCommand->SParam = KelvezuPlayField;
-		lpTransCommand->EParam = 0;
-		lpTransBuff +=sizeof( smTRANS_COMMAND );
-	}
-*/
 	//공성전 정보
 	if ( lpPlayInfo->Position.Area==rsCASTLE_FIELD && StageArea[rsCASTLE_FIELD].dwActiveMode ) {
 
@@ -9838,28 +9478,6 @@ int srTransPlayUserData( rsPLAYINFO *lpPlayInfo )
 	return TRUE;
 }
 
-/*
-//몬스터/NPC 데이타 보내주기
-int srTransAutoPlayData( rsPLAYINFO *lpPlayInfo )
-{
-
-	if ( lpPlayInfo->lpsmSock && rsAutoPlayTransCount>lpPlayInfo->MonTranCount ) {
-		srTransPlayData( lpPlayInfo );
-		lpPlayInfo->MonTranCount = rsAutoPlayTransCount;
-	}
-
-	return TRUE;
-}
-
-//캐릭터 데이타 보내주기
-int srTransCharPlayData( rsPLAYINFO *lpPlayInfo )
-{
-	if ( lpPlayInfo->lpsmSock )
-		srTransPlayUserData( lpPlayInfo );
-
-	return TRUE;
-}
-*/
 
 DWORD srAutoTransCounter = 0;
 
@@ -9879,18 +9497,6 @@ int srAutoTransPlay()
 //	rsPlayInfo[cnt].CharTransReady = TRUE;
 
 
-/*
-	start = srAutoTransCounter & 0xFF;
-	for(cnt=start;cnt<CONNECTMAX;cnt+=0x100 ) {
-		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].dwObjectSerial && rsPlayInfo[cnt].AdminMode &&
-			(dwPlayServTime-rsPlayInfo[cnt].dwLastRecvTime)>OVER_TRANS_TIME ) {
-
-			//네트웤 이상 상태 로그 전송
-			rsSendNetLog( &rsPlayInfo[cnt] );
-
-		}
-	}
-*/
 
 	if ( AutoPlayServer ) {
 		start = srAutoTransCounter & 0x3F;
@@ -9925,40 +9531,11 @@ int srAutoTransPlay()
 					if ( rsPlayInfo[cnt].PlayBuffSleep!=0 ) {
 						rsPlayInfo[cnt].PlayBuffSleep++;
 					}
-					/*
-					else {
-						step = rsPlayInfo[cnt].srRecvPlayBuffCnt-rsPlayInfo[cnt].srSendPlayBuffCnt;
-						if ( step>1 )	//보내기 버퍼링 증가
-							rsPlayInfo[cnt].srSendPlayBuffCnt++;
-
-						if ( step>2 ) //보내기 받기 버퍼링 차이가 2단계 초과시 강제 조절
-							rsPlayInfo[cnt].srSendPlayBuffCnt = rsPlayInfo[cnt].srRecvPlayBuffCnt-1;
-					}
-					*/
 				}
 			}
 		}
 	}
 
-/*
-		cnt = lpPlayInfo->dwExpGameTime/1000;
-		len = cnt%(60*60);
-		wsprintf( TransChatMessage.szMessage , "> ExpGameTime Exp( %d ) ExpTime( %d:%d:%d )" , 
-			rsGetExp_GameTime(lpPlayInfo) , cnt/(60*60) , len/60 , cnt%60 );
-
-int rsGetExp_GameTime( rsPLAYINFO *lpPlayInfo )
-{
-
-	int gTime = lpPlayInfo->dwExpGameTime/(1000*60*60);
-
-	if ( lpPlayInfo->dwExpGameTimeCheck ) {
-		if ( gTime<3 ) return 100;
-		else if ( gTime<5 ) return 50;
-	}
-
-	return 0;
-}
-*/
 
 	//네트웍 ( 5분 이상 수신 없는 유저 연결 끈어버림 )
 	for(cnt=(srAutoTransCounter&0x1FF);cnt<CONNECTMAX;cnt+=0x200 ) {
@@ -10135,21 +9712,6 @@ int srDisplayBillingTime( rsPLAYINFO *lpPlayInfo , int Add_BillingTime )
 
 	if ( lpPlayInfo->DisuseDay ) {
 		//정액제
-/*
-		if ( Add_BillingTime ) {
-			nextDay = localtime( (time_t *)&Add_BillingTime );
-			if ( nextDay ) {
-				y = nextDay->tm_year + 1900;
-				m = nextDay->tm_mon +1;
-				d = nextDay->tm_mday;
-				h = nextDay->tm_hour;
-				hm = nextDay->tm_min;
-				hs = nextDay->tm_sec;
-
-				wsprintf( szBuff , srMsg_BI_03 , y,m,d );
-			}
-		}
-*/
 		today = localtime( &lpPlayInfo->DisuseDay );
 
 		///////////////////// (출력변경 -> 시간 합산 ) ////////////////
@@ -10338,12 +9900,6 @@ int  srBillingMain()
 					}
 				}
 			}
-/*
-			if ( rsPlayInfo[cnt].Bl_RNo ) {
-				//bSql_PCUse( rsPlayInfo[cnt].szID, rsPlayInfo[cnt].szGPCode , 0 , rsPlayInfo[cnt].lpsmSock->szIPAddr, rsPlayInfo[cnt].Bl_RNo );
-				bSql_PCUse( &rsPlayInfo[cnt] );
-			}
-*/
 		}
 	}
 
@@ -10450,11 +10006,6 @@ int InitAll()
 
 
 //	ZeroMemory( AreaPlayUserInfo , sizeof( rsPLAYINFO *) * AREA_MAX * AREA_USERMAX );
-/*
-	for(cnt=0;cnt<AREA_MAX;cnt++) {
-		ZeroMemory( AreaPlayUserInfo[cnt] , sizeof( rsPLAYINFO *) * AREA_USERMAX );
-	}
-*/
 
 	if ( rsServerConfig.UseRecorMemory ) {
 		rsRecordDataBuff = new char[(srRECORD_MEMORY_SIZE+256)*CONNECTMAX ];
@@ -10525,14 +10076,6 @@ int InitAll()
 	AutoPlayServer = rsServerConfig.AutoPlayer;
 
 
-/*
-	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
-		if ( chrAutoPlayer[cnt].Flag ) {
-			AutoPlayServer = TRUE;
-			break;
-		}
-	}
-*/
 	//타이머 인터럽트 가동 0.1초 간격
 	SetTimer( hwnd , 0 , 100 , NULL );
 	dwPlayServTime = GetCurrentTime();
@@ -10598,14 +10141,6 @@ void RemoveAll()
 	if ( rsRecordDataBuff )
 		delete[] rsRecordDataBuff;
 
-/*
-	for(cnt=CONNECTMAX-1;cnt>=0;cnt--) {
-		if ( rsPlayInfo[cnt].lpRecordDataBuff ) {
-			delete rsPlayInfo[cnt].lpRecordDataBuff;
-			rsPlayInfo[cnt].lpRecordDataBuff = 0;
-		}
-	}
-*/
 
 	rsCloseDataBase();			//서버DB함수 말기화
 	CloseLogSql();				//DB LOG 해제
@@ -11225,26 +10760,6 @@ int	rsRecordFixExp( rsPLAYINFO *lpPlayInfo )
 		smTransCommand.SParam = lpPlayInfo->RecordWarningExp/1000;
 		smTransCommand.EParam = ClampExpToInt( static_cast<std::int64_t>((tExp+lpPlayInfo->spExp_Start)/1000) );
 		RecordHackLogFile( lpPlayInfo , &smTransCommand );
-/*
-		/////////////////// 임시 디버깅을 위해서 ////////////////////////
-		smTransCommand.WParam = 6630;
-		smTransCommand.LParam = lpPlayInfo->spExp_Start;
-		smTransCommand.SParam = lpPlayInfo->dwGameServerExp[1];
-		smTransCommand.EParam = lpPlayInfo->dwGameServerExp[2];
-		RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-		smTransCommand.WParam = 6630;
-		smTransCommand.LParam = lpPlayInfo->dwGameServerExp[3];
-		smTransCommand.SParam = lpPlayInfo->dwGameServerExp[4];
-		smTransCommand.EParam = lpPlayInfo->dwGameServerExp[5];
-		RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-		smTransCommand.WParam = 6630;
-		smTransCommand.LParam = lpPlayInfo->dwGameServerExp[6];
-		smTransCommand.SParam = lpPlayInfo->dwGameServerExp[7];
-		smTransCommand.EParam = lpPlayInfo->dwGameServerExp[0];
-		RecordHackLogFile( lpPlayInfo , &smTransCommand );
-*/
 
 	}
 	return TRUE;
@@ -11655,48 +11170,6 @@ int rsAddServerPotion( rsPLAYINFO *lpPlayInfo , DWORD dwPotionCode , int PotionC
 	lpPlayInfo->ServerPotion[x][y] = pos;
 
 
-/*
-	switch( dwPotionCode ) {
-		case (sinPL1|sin01):		//생명(소)
-			lpPlayInfo->ServerPotion[0][0] += Count;
-			break;
-		case (sinPL1|sin02):		//생명(중)
-			lpPlayInfo->ServerPotion[0][1] += Count;
-			break;
-		case (sinPL1|sin03):		//생명(대)
-			lpPlayInfo->ServerPotion[0][2] += Count;
-			break;
-		case (sinPL1|sin04):		//생명(신)
-			lpPlayInfo->ServerPotion[0][3] += Count;
-			break;
-
-		case (sinPM1|sin01):		//기력(소)
-			lpPlayInfo->ServerPotion[1][0] += Count;
-			break;
-		case (sinPM1|sin02):		//기력(중)
-			lpPlayInfo->ServerPotion[1][1] += Count;
-			break;
-		case (sinPM1|sin03):		//기력(대)
-			lpPlayInfo->ServerPotion[1][2] += Count;
-			break;
-		case (sinPM1|sin04):		//기력(신)
-			lpPlayInfo->ServerPotion[1][3] += Count;
-			break;
-
-		case (sinPS1|sin01):		//근력(소)
-			lpPlayInfo->ServerPotion[2][0] += Count;
-			break;
-		case (sinPS1|sin02):		//근력(중)
-			lpPlayInfo->ServerPotion[2][1] += Count;
-			break;
-		case (sinPS1|sin03):		//근력(대)
-			lpPlayInfo->ServerPotion[2][2] += Count;
-			break;
-		case (sinPS1|sin04):		//근력(신)
-			lpPlayInfo->ServerPotion[2][3] += Count;
-			break;
-	}
-*/
 
 	return pos;
 }
@@ -11840,14 +11313,6 @@ int	rsTradeInvenItem( rsPLAYINFO *lpPlayInfo , rsPLAYINFO *lpPlayInfo2 , TRANS_T
 						}
 			}
 			else {
-/*
-			if ( (TransTradeItemKey.dwItemCode[cnt]&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
-				//물약이다! ( 아이템 체크섬에 물약갯수를 설정 )
-				TransTradeItemKey.dwItemSum[cnt] = lpTrade->TradeItem[cnt].sItemInfo.PotionCount&0xFFFF;
-				TransTradeItemKey.dwItemSum[cnt] |= (lpTrade->TradeItem[cnt].sItemInfo.ItemHeader.dwChkSum)<<16;
-				TransTradeItemKey.dwItemSum[cnt] ^= (TransTradeItemKey.dwItemSum[cnt]>>16)^0x5cbc;
-			}
-*/
 
 				//물약갯수 유출하여 서버포션에서 추가및 삭제
 				PotionCount = 0x5cbc^(lpTransTradeItemKey->dwItemSum[cnt]>>16)^lpTransTradeItemKey->dwItemSum[cnt];
@@ -12594,19 +12059,6 @@ int rsRecvAgingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 	int	QuestMode;
 	int	AgingCnt,AgingLog;
 
-/*
-	//오류 아이템 판정 제거 요구
-	TransItemCode.code = smTRANSCODE_ERRORITEM;
-	TransItemCode.size = sizeof(TRANS_ITEM_CODE);
-	TransItemCode.dwFlag = FALSE;
-	TransItemCode.dwHead = pCraftItem_Server->DesCraftItem.sItemInfo.ItemHeader.Head;
-	TransItemCode.dwChkSum = pCraftItem_Server->DesCraftItem.sItemInfo.ItemHeader.dwChkSum;
-	TransItemCode.dwItemCode = pCraftItem_Server->DesCraftItem.sItemInfo.CODE;
-	TransItemCode.dwTime = 0;
-	if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
-		lpPlayInfo->lpsmSock->Send2( (char *)&TransItemCode , TransItemCode.size , TRUE );
-	}
-*/
 //	return TRUE;
 //#endif
 
@@ -12635,43 +12087,12 @@ int rsRecvAgingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 
 					pCraftItem_Server->SheltomCode[cnt] = 0;			//쉘텀제거
 				}
-/*
-			else {
-				//아이템이 복사 아이템인지 확인
-				if ( pCraftItem_Server->DesCraftItem.sItemInfo.ItemAgingNum[0]>=3 && rsCheckCopiedItem( pCraftItem_Server->SheltomCode[cnt] , pCraftItem_Server->Head[cnt] , pCraftItem_Server->CheckSum[cnt] )==TRUE ) {
-					//복사된 쉘텀
-					smTransCommandEx.WParam = 8200;
-					smTransCommandEx.LParam = pCraftItem_Server->SheltomCode[cnt];
-					smTransCommandEx.SParam = pCraftItem_Server->Head[cnt];
-					smTransCommandEx.EParam = pCraftItem_Server->CheckSum[cnt];
-					RecordHackLogFile( lpPlayInfo , &smTransCommandEx );
-					ErrorFlag ++;
-
-					pCraftItem_Server->SheltomCode[cnt] = 0;			//쉘텀제거
-				}
-			}
-*/
 			SaveThrowItem( lpPlayInfo , pCraftItem_Server->SheltomCode[cnt], 
 				pCraftItem_Server->Head[cnt], pCraftItem_Server->CheckSum[cnt] );
 		}
 	}
 
 	memcpy( &sItemInfo , &pCraftItem_Server->DesCraftItem.sItemInfo , sizeof( sITEMINFO ) );
-/*
-	//아이템이 복사 아이템인지 확인
-	if (sItemInfo.ItemAgingNum[0]>=3 && rsCheckCopiedItem( &sItemInfo )==TRUE ) {
-		//복사된 아이템 에이징 시도
-		smTransCommandEx.WParam = 8210;
-		smTransCommandEx.LParam = sItemInfo.CODE;
-		smTransCommandEx.SParam = sItemInfo.ItemHeader.Head;
-		smTransCommandEx.EParam = sItemInfo.ItemHeader.dwChkSum;
-		smTransCommandEx.SxParam = sItemInfo.BackUpKey;
-		smTransCommandEx.ExParam = sItemInfo.BackUpChkSum;
-		RecordHackLogFile( lpPlayInfo , &smTransCommandEx );
-
-		ErrorFlag ++;		//에이징 실패시킴
-	}
-*/
 
 // 박재원 - 에이징 비용 무료 이벤트	
 #ifdef AGING_MONEY_FREE
@@ -12954,19 +12375,6 @@ int rsRecvCraftItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serv
 		smTransCommand.SParam = 0;
 		smTransCommand.LParam = 0;
 		RecordHackLogFile( lpPlayInfo , &smTransCommand );
-/*
-		//오류 아이템 판정 제거 요구
-		TransItemCode.code = smTRANSCODE_ERRORITEM;
-		TransItemCode.size = sizeof(TRANS_ITEM_CODE);
-		TransItemCode.dwFlag = FALSE;
-		TransItemCode.dwHead = pCraftItem_Server->DesCraftItem.sItemInfo.ItemHeader.Head;
-		TransItemCode.dwChkSum = pCraftItem_Server->DesCraftItem.sItemInfo.ItemHeader.dwChkSum;
-		TransItemCode.dwItemCode = pCraftItem_Server->DesCraftItem.sItemInfo.CODE;
-		TransItemCode.dwTime = 0;
-		if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
-			lpPlayInfo->lpsmSock->Send2( (char *)&TransItemCode , TransItemCode.size , TRUE );
-		}
-*/
 		return TRUE;
 	}
 	
@@ -13972,25 +13380,6 @@ int rsRecvWingItem( rsPLAYINFO *lpPlayInfo , sCRAFTITEM_SERVER *pCraftItem_Serve
 	if ( ForceMode )
 		for ( cnt=0;cnt<12;cnt++ ) Money += Priston::Fees::ForceOrbFee( pCraftItem_Server->SheltomCode[cnt] );
 	pCraftItem_Server->Money = Money;
-/*
-	if ( rsServerConfig.ServerInventoryMode ) {
-		if ( lpPlayInfo->ServerMoney<sItemInfo.Price ) {
-			//돈부족
-			smTransCommand.WParam = 8010;
-			smTransCommand.LParam = 50;
-			smTransCommand.SParam = lpPlayInfo->ServerMoney;
-			smTransCommand.EParam = sItemInfo.Price;
-			RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-			lpPlayInfo->ServerMoney = 0;
-			ErrorFlag ++;
-		}
-		else {
-			lpPlayInfo->ServerMoney -= sItemInfo.Price;
-			lpPlayInfo->UnsaveMoney = lpPlayInfo->ServerMoney;
-		}
-	}
-*/
 
 	if ( sItemInfo.CODE && CheckItemForm( &sItemInfo )==FALSE ) {
 		//아이템 오류
@@ -14405,13 +13794,6 @@ int rsPlayGrandHealing( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 			}
 		}
 	}
-	/*
-	else {
-		if ( lpPlayInfo->lpsmSock ) {
-			lpPlayInfo->lpsmSock->Send2( (char *)lpTransCommand , lpTransCommand->size , TRUE );
-		}
-	}
-	*/
 
 	return TRUE;
 }
@@ -14427,18 +13809,6 @@ int	rsPlayHolyMind( smTRANS_COMMAND *lpTransCommand )
 		return TRUE;
 	}
 
-/*
-							//생속성 에 따르 중립상태 유지 
-							rs = lpChar->smCharInfo.Resistance[sITEMINFO_BIONIC];
-							if ( rs<0 ) rs = 0;
-							if ( rs>=100 ) rs=100;
-
-							if ( (rand()%100)>rs ) {
-								lpChar->PlayStunCount = lpTransSkilAttackData->Power<<4;		//중립상태 설정
-								rs = 100-rs;
-								lpChar->PlayStunCount = ( lpChar->PlayStunCount * rs )/100;
-							}
-*/
 
 	return FALSE;
 }
@@ -14519,30 +13889,6 @@ int rsCompAttackData( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
 			lpPlayInfo->WarningCount++;
 		}
 	}
-/*
-	if ( lpPlayInfo->Recv_AttackCount>255 ) {
-		avg1 = lpPlayInfo->Recv_AttackDamage/lpPlayInfo->Recv_AttackCount;
-		if ( lpTransCommand->SParam )
-			avg2 = (-lpTransCommand->EParam)/(-lpTransCommand->SParam);
-		else
-			avg2 = 0x7FFFFFFF;
-
-		if ( avg2>(((avg1*340)>>8)+16) && lpPlayInfo->WarningCount<20 ) {
-
-			//오류 ( 로그에 기록 )
-			smTransCommand.code = smTRANSCODE_SET_BLACKLIST;
-			smTransCommand.size = sizeof( smTRANS_COMMAND );
-			smTransCommand.WParam = 8120;
-			smTransCommand.LParam = avg1;
-			smTransCommand.SParam = avg2;
-			smTransCommand.EParam = lpPlayInfo->Recv_AttackCount;
-			if ( lpPlayInfo ) {
-				rsSendDataServer( lpPlayInfo->lpsmSock , &smTransCommand );
-			}
-			lpPlayInfo->WarningCount++;
-		}
-	}
-*/
 
 	return TRUE;
 }
@@ -14839,47 +14185,6 @@ int CheckInvenItemPosition2( rsPLAYINFO *lpPlayInfo , TRANS_USINGITEM *lpTransUs
 //아이템 거래 완료 기록
 int rsRecvRecordTradeItem( rsPLAYINFO *lpPlayInfo , TRANS_RECORD_TRADE_ITEMS *lpTransRecordTradeItems )
 {
-/*
-	int cnt;
-	rsPLAYINFO *lpPlayInfo2;
-	DWORD	dwCodeName;
-
-	if ( lpTransRecordTradeItems->ThrowItemCount<=0 || lpTransRecordTradeItems->ThrowItemCount>=THROW_ITEM_INFO_MAX) return FALSE;
-
-	dwCodeName = GetSpeedSum( lpTransRecordTradeItems->szTradeUserName );
-	lpPlayInfo2 = 0;
-
-	//거래한 대상을 찾는다
-	for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
-		if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szName && rsPlayInfo[cnt].dwCode_Name==dwCodeName ) {
-			lpPlayInfo2 = &rsPlayInfo[cnt];
-			break;
-		}
-	}
-
-	if ( lpPlayInfo2 ) {
-		//상대방 존재 ( 상대방에 버린 아이템들 기록 / 복사방지 )
-		for( cnt=0;cnt<lpTransRecordTradeItems->ThrowItemCount;cnt++ ) {
-			SaveThrowItem( lpPlayInfo2 ,
-				lpTransRecordTradeItems->Items[cnt].dwCode, 
-				lpTransRecordTradeItems->Items[cnt].dwHead,
-				lpTransRecordTradeItems->Items[cnt].dwChkSum );
-		}
-	}
-	else {
-		//거래한 상대방이 접속이 끈어진 상태 ( 그래도 파일을 찾아 제거해준다 / 복사방지 )
-		rsRECORD_DBASE	RecordBase;
-		sTHROW_ITEM_INFO	ThrowItemInfo[THROW_ITEM_INFO_MAX];			//버려진 아이템 정보
-
-		for(cnt=0;cnt<lpTransRecordTradeItems->ThrowItemCount;cnt++) {
-			ThrowItemInfo[cnt].dwCode = lpTransRecordTradeItems->Items[cnt].dwCode;
-			ThrowItemInfo[cnt].dwKey  = lpTransRecordTradeItems->Items[cnt].dwHead;
-			ThrowItemInfo[cnt].dwSum  = lpTransRecordTradeItems->Items[cnt].dwChkSum;
-		}
-
-		return RecordBase.SaveThrowData( lpTransRecordTradeItems->szTradeUserName , ThrowItemInfo  , lpTransRecordTradeItems->ThrowItemCount , 0 );
-	}
-*/
 	return TRUE;
 }
 
@@ -14913,18 +14218,6 @@ int rsCheckItemTempCode( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpItem )
 	return FALSE;
 }
 
-/*
-struct	TRANS_ITEM_CODE {
-	int size,code;
-
-	DWORD	dwFlag;
-
-	DWORD	dwItemCode;
-	DWORD	dwHead;
-	DWORD	dwChkSum;
-	DWORD	dwTime;
-};
-*/
 
 //smTRANSCODE_CHECKITEM
 int	rsCheckItemCode( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpItem )
@@ -14951,26 +14244,6 @@ int	rsCheckItemCode( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpItem )
 	return TRUE;
 
 
-/*
-	case 0x100:
-		//아이템 재인증 된경우
-		TransItemCode.code = smTRANSCODE_CHECKITEM;
-		TransItemCode.size = sizeof(TRANS_ITEM_CODE);
-		TransItemCode.dwFlag = TRUE;
-		TransItemCode.dwHead = lpItem->ItemHeader.Head;
-		TransItemCode.dwChkSum = lpItem->ItemHeader.dwChkSum;
-		TransItemCode.dwItemCode = lpItem->CODE;
-		TransItemCode.dwTime = lpItem->ItemHeader.dwTime;
-
-		if ( lpPlayInfo && lpPlayInfo->lpsmSock ) {
-			lpPlayInfo->lpsmSock->Send2( (char *)&TransItemCode , TransItemCode.size , TRUE );
-		}
-
-		//아이템 임시 체크섬 확인
-		rsCheckItemTempCode( lpPlayInfo , lpItem );
-
-		return TRUE;
-*/
 
 	//교환중인 아이템일 가능성때문에 우선 허가 (나중에 수정예정)
 	if ( lpItem->ItemHeader.Head==0 || (lpItem->CODE&sinITEM_MASK2)==sinQT1 ) {
@@ -15019,20 +14292,6 @@ int	rsCheckItemCode( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpItem )
 }
 
 
-/*
-struct TRANS_ITEMINFO {
-	int	size,code;
-
-	//char	szItemName[32];
-	//DWORD	ItemCode;
-
-	sITEMINFO	Item;
-
-	int x,y,z;
-
-	DWORD	dwSeCode[4];		//보안 코드
-};
-*/
 
 
 #ifdef	_W_SERVER
@@ -15682,31 +14941,6 @@ int	rsCheckTotalExpMoney( rsPLAYINFO *lpPlayInfo , TRANS_TOTAL_EXPMONEY *TransTo
 	std::int64_t Exp;
 	int	ErrorFlag;
 	smTRANS_COMMAND	smTransCommand;
-/*
-	ErrorFlag = 0;
-
-	Money = (TransTotalExpMoney->sServerMoney.TotalX+TransTotalExpMoney->sServerMoney.TotalY)^
-		TransTotalExpMoney->sServerMoney.TotalZ;
-
-	if ( Money>lpPlayInfo->spMoney_Out ) ErrorFlag ++;
-	if ( TransTotalExpMoney->sServerMoney.InputMoney>lpPlayInfo->spMoney_Out ) ErrorFlag++;
-	if ( abs(lpPlayInfo->spMoney_Out-TransTotalExpMoney->sServerMoney.InputMoney)>TOTAL_CHECK_MONEY_MAX ) ErrorFlag++;
-
-	if ( ErrorFlag ) {
-		//군서버로 경유 데이타 전송
-		smTransCommand.size = sizeof(smTRANS_COMMAND);
-		smTransCommand.code = smTRANSCODE_SET_BLACKLIST;
-		smTransCommand.WParam = 6510;
-		smTransCommand.LParam = TransTotalExpMoney->sServerMoney.InputMoney;
-		smTransCommand.SParam = lpPlayInfo->spMoney_Out;
-		smTransCommand.EParam = rsServerConfig.ServerCode;
-		rsSendDataServer( lpPlayInfo->lpsmSock , &smTransCommand );			//군서버에 보고
-
-		if ( !lpPlayInfo->dwHopeDisconnectTime ) {
-			lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+20*1000;
-		}
-	}
-*/
 	ErrorFlag = 0;
 
 	Exp = TransTotalExpMoney->sServerExp.Total1^TransTotalExpMoney->sServerExp.Total2;
@@ -15831,21 +15065,6 @@ int rsSendGameServer_PrimeItem( rsPLAYINFO *lpPlayInfo )
 
 		rsSendAGameServer( lpPlayInfo->lpsmSock , &smTransCommand );
 
-		/*
-		//군 서버로 현재 경험치 내역 전송		
-		smTransCommand.code = smTRANSCODE_PRIMEITEM_DATA2;
-		smTransCommand.size = sizeof(smTRANS_COMMAND_EX);
-		smTransCommand.WParam = (lpPlayInfo->dwTime_PrimeItem_ManaReduce)^dwMaskKey;	// pluto 마나 리듀스 포션
-		smTransCommand.LParam = (lpPlayInfo->dwTime_PrimeItem_MightofAwell)^dwMaskKey;	// pluto 마이트 오브 아웰
-		smTransCommand.SParam = (lpPlayInfo->dwTime_PrimeItem_ManaReduce+lpPlayInfo->dwTime_PrimeItem_MightofAwell+smTransCommand.code)^dwMaskKey;
-		smTransCommand.EParam = dwCodeKey;
-		smTransCommand.WxParam = (lpPlayInfo->dwTime_PrimeItem_MightofAwell2)^dwMaskKey;
-		smTransCommand.LxParam = (lpPlayInfo->dwTime_PrimeItem_PhenixPet)^dwMaskKey;	// pluto 펫(해외)
-		smTransCommand.SxParam = (lpPlayInfo->dwTime_PrimeItem_MightofAwell2+lpPlayInfo->dwTime_PrimeItem_PhenixPet+smTransCommand.code)^dwMaskKey;
-		//smTransCommand.ExParam = (lpPlayInfo->dwPrimeItem_PackageCode^((smTransCommand.WParam+smTransCommand.LParam))^dwMaskKey);
-
-		rsSendAGameServer_PrimeItem2( lpPlayInfo->lpsmSock , &smTransCommand );
-		*/
 
 		rsSendGameServer_PrimeItem2( lpPlayInfo );
 		// 박재원 - 빌링 도우미 펫(메인 서버로 시간제 빌링 아이템 정보 보냄)
@@ -15950,21 +15169,6 @@ int rsSendGameServer_PrimeItem4( rsPLAYINFO *lpPlayInfo )
 		dwMaskKey = lpPlayInfo->dwObjectSerial*(lpPlayInfo->dwCode_Name<<3);
 		dwMaskKey ^= dwCodeKey;
 
-		/*
-		//군 서버로 현재 경험치 내역 전송		
-		smTransCommand.code = smTRANSCODE_PRIMEITEM_DATA;
-		smTransCommand.size = sizeof(smTRANS_COMMAND_EX);
-		smTransCommand.WParam = (lpPlayInfo->dwTime_PrimeItem_X2)^dwMaskKey;
-		smTransCommand.LParam = (lpPlayInfo->dwTime_PrimeItem_ExpUp)^dwMaskKey;
-		smTransCommand.SParam = (lpPlayInfo->dwTime_PrimeItem_X2+lpPlayInfo->dwTime_PrimeItem_ExpUp+smTransCommand.code)^dwMaskKey;
-		smTransCommand.EParam = dwCodeKey;
-		smTransCommand.WxParam = (lpPlayInfo->dwTime_PrimeItem_VampCuspid)^dwMaskKey;
-		smTransCommand.LxParam = (lpPlayInfo->dwTime_PrimeItem_ManaRecharg)^dwMaskKey;
-		smTransCommand.SxParam = (lpPlayInfo->dwTime_PrimeItem_VampCuspid+lpPlayInfo->dwTime_PrimeItem_ManaRecharg+smTransCommand.code)^dwMaskKey;
-		smTransCommand.ExParam = (lpPlayInfo->dwPrimeItem_PackageCode^((smTransCommand.WParam+smTransCommand.LParam))^dwMaskKey);
-
-		rsSendAGameServer( lpPlayInfo->lpsmSock , &smTransCommand );
-		*/
 
 		//군 서버로 현재 경험치 내역 전송		
 			//군 서버로 현재 경험치 내역 전송		
@@ -16797,9 +16001,6 @@ int rsCloseEventMonster( int EventCode )
 
 	for(cnt=rsMonsterSlots->Next(0);cnt<AUTOPLAYER_MAX;cnt=rsMonsterSlots->Next(cnt+1)) {
 		if ( chrAutoPlayer[cnt].Flag && chrAutoPlayer[cnt].smMonsterInfo.EventCode==EventCode ) {
-			/*
-			chrAutoPlayer[cnt].Close();
-			*/
 			if ( chrAutoPlayer[cnt].MotionInfo->State!=CHRMOTION_STATE_DEAD ) {
 				if ( chrAutoPlayer[cnt].SetMotionFromCode(CHRMOTION_STATE_WARP)==FALSE ) {
 					chrAutoPlayer[cnt].Close();
@@ -16825,15 +16026,6 @@ int rsCloseEventMonster( int EventCode )
 
 
 //int rsReOpenEventMonster( STG_AREA *lpStgArea , smCHAR *lpChar )
-/*
-struct sBOSS_MONSTER {
-	smCHAR_INFO		*MasterMonster;			//보스급 몬스터
-	smCHAR_INFO		*SlaveMonster;			//수행 몬스터
-	int				SlaveCount;				//수행 몬스터 숫자
-	BYTE			bOpenTime[32];			//나타나는 시간
-	int				OpenTimeCount;			//시간 수
-};
-*/
 
 //보스 몬스터세트 생성
 int rsOpenBossMonster( STG_AREA *lpStgArea , sBOSS_MONSTER *lpBossMonster )
@@ -16903,10 +16095,6 @@ int rsOpenBossMonster( STG_AREA *lpStgArea , sBOSS_MONSTER *lpBossMonster )
 		pos3D.y = 0;
 		pos3D.z = 52608*fONE;
 		lprsFixedPoint = &pos3D;
-/*
-		if ( lpStgArea->lpField->FieldCode==rsKELVEZU_FIELD )
-			KelvezuPlayField = lpStgArea->lpField->FieldCode-1;
-*/
 	}
 
 	if ( lpBossMonster->MasterMonster->dwCharSoundCode==snCHAR_SOUND_MOKOVA && 
@@ -17014,24 +16202,6 @@ int	rsSendCommandUser2( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand
 
 //////////////////////////////////////////////////////////////////////////////////////////
 
-/*
-smTRANSCODE_SHOP_ITEMLIST
-//상점 아이템 정보
-struct smTRANS_SELL_ITEM {
-	int size,code;
-	int	ItemKind;					//공격 / 방어 /기타 등등의 구분
-	int	ItemCounter;				//판매 아이템의 수
-	int	Ext[4];						//예비
-};
-	//NPC 상점 판매 정보
-	int		SellAttackItemCount;
-	void	*SellAttackItem[32];	//공격 아이템
-	int		SellDefenceItemCount;
-	void	*SellDefenceItem[32];	//방어 아이템
-	int		SellEtcItemCount;
-	void	*SellEtcItem[32];		//기타 아이템
-
-*/
 
 //기본 아이템 설정
 //int srSetItemFromCode( psITEM *lpsItem , char *szCoed )
@@ -17185,24 +16355,6 @@ rsPLAYINFO *FindUserFromID( char *szID )
 }
 
 
-/*
-		lpStgItem = lpStgArea->FindItem( lpTransActionItem->x>>FLOATNS , lpTransActionItem->y>>FLOATNS , lpTransActionItem->z>>FLOATNS );
-		if ( lpStgItem ) {
-			//아이템 집음
-			//아이템 보내기
-			//lpStgItem->
-			TRANS_ITEMINFO	TransItemInfo;
-
-			TransItemInfo.code = smTRANSCODE_PUTITEM;
-			TransItemInfo.size = sizeof(TRANS_ITEMINFO);
-			memcpy( &TransItemInfo.Item , &lpStgItem->Item.ItemInfo , sizeof( sITEMINFO ) );
-			lpsmSock->Send( (char *)&TransItemInfo , TransItemInfo.size , TRUE );
-
-			//lpStgItem->state = 0;
-			lpStgArea->DeleteItem( lpStgItem );
-
-		}
-*/
 
 //선물형 아이템 생성
 int CreatePresentItem( DWORD dwItemCode , STG_AREA *lpStgArea , int x, int y, int z , int count )
@@ -17614,11 +16766,6 @@ char *szAdminSucess[4] = {
 };
 
 
-/*
-	char *temp_Windowname[7] = { "GameWiz3", "Game Mas" , "GameHack" ,
-							"        " , "天空之城" , "스피드핵" };
-	char *temp_Classname[4] = { "#3277" , "TWME1" , "#2770" };
-*/
 
 int InitAdminCommand()
 {
@@ -18234,26 +17381,6 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 
 		return TRUE;
 	}
-/*
-	//통화량 표시
-	len = rsCompString( "/reset_currency" , szChatCommand );
-	if ( len ) {
-		int64_CraftMoney=0; 
-		int64_AgingMoney=0;
-		int64_ShopMoney=0;
-		int64_ShopPotionMoney[0]=0;
-		int64_ShopPotionMoney[1]=0;
-		int64_ShopPotionMoney[2]=0;
-
-		wsprintf( TransChatMessage.szMessage , "> Reset Currency" );
-		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-		TransChatMessage.dwIP = 0;
-		TransChatMessage.dwObjectSerial = 0;
-		lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-		return TRUE;
-	}
-*/
 
 	//박재원 - 빌링 아이템 초기화 치트
 	len = rsCompString( "/빌링아이템초기화" , szChatCommand );
@@ -18542,36 +17669,6 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		rsRecordAdminCommand( lpPlayInfo , szChatCommand , 1 );		//운영자 명령 사용기록
 		return TRUE;
 	}
-/* //해외
-	//모양을 코믹캐릭으로 변경
-	len = rsCompString( "/comic_player" , szChatCommand );
-	if ( len && lpPlayInfo->AdminMode ) {
-		lpBuff = szChatCommand + len;
-		lpBuff = rsGetWord( szCmdBuff , lpBuff );	//캐릭이름 읽어옴
-		if ( !szCmdBuff[0] ) return FALSE;
-
-		lpPlayInfo2=FindUserFromName3( szCmdBuff );
-		if ( lpPlayInfo2 ) {
-
-
-			rsGetWord( szCmdBuff , lpBuff );		//숫자 읽어옴
-			if ( szCmdBuff[0] )
-				smTransCommand.LParam = 60*atoi( szCmdBuff );
-			else
-				smTransCommand.LParam = 60*5;
-
-			smTransCommand.size = sizeof( smTRANS_COMMAND );
-			smTransCommand.code = smTRANSCODE_COMIC_SKIN;
-			smTransCommand.WParam = (rand()%2)+1;
-			smTransCommand.SParam = 0;
-			smTransCommand.EParam = 0;
-			lpPlayInfo2->lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-		}
-
-		rsRecordAdminCommand( lpPlayInfo , szChatCommand , 3 );		//운영자 명령 사용기록
-		return TRUE;
-	}
-*/
 	//물약 모니터
 	len = rsCompString( "/get_potion" , szChatCommand );
 	if ( len && lpPlayInfo->AdminMode && rsServerConfig.PotionMonitor ) {
@@ -18690,10 +17787,6 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 	}
 
 
-/*
-			for( cnt=0;cnt<rsServerConfig.ClientCheckSumCount;cnt++ ) {
-				if ( lpTransCharCommand->WParam==(int)rsServerConfig.dwClientCheckSum[cnt] ) {
-*/
 
 	//유저 연결 강제 끈기
 	len = rsCompString( "/kick" , szChatCommand );
@@ -18794,26 +17887,6 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		return TRUE;
 	}
 
-/*
-		//ID에 새로운 캐릭터 삽입
-		lpRecordBase = new rsRECORD_DBASE;
-
-		lpTransCharCommand2 = ( smTRANS_CHAR_COMMAND2 * )SockInfo->Buff;
-
-		lpPlayInfo2 = FindUserFromName2( lpTransCharCommand2->szName );		//접속자 같은 이름 있는지 확인
-		if ( !lpPlayInfo2 )
-			lpTransCharCommand2->WParam = lpRecordBase->InsertCharData( lpPlayInfo->szID , lpTransCharCommand2->szName );
-			//lpTransCharCommand2->WParam = lpRecordBase->InsertCharData( lpTransCharCommand2->szId , lpTransCharCommand2->szName );
-		else
-			lpTransCharCommand2->WParam = FALSE;
-
-		lpsmSock->Send( (char *)lpTransCharCommand2 , lpTransCharCommand2->size , TRUE );
-
-		if ( lpTransCharCommand2->WParam==TRUE )							//접속자이름에 등록
-			lstrcpy( lpPlayInfo->szName , lpTransCharCommand2->szName );
-
-		delete lpRecordBase;
-*/
 
 	if ( lpPlayInfo->AdminMode>=2 ) {
 		//다른 ID에 캐릭터 삽입 연결
@@ -19791,25 +18864,6 @@ int RecvCommand( rsPLAYINFO *lpPlayInfo , char *szChatCommand )
 		rsRecordAdminCommand( lpPlayInfo , szChatCommand , 3 );		//운영자 명령 사용기록
 		return TRUE;
 	}
-/*
-	//시간분배경험치 정보 표시 (베트남)
-	len = rsCompString( "/get_expgametime" , szChatCommand );
-	if ( len && lpPlayInfo->AdminMode ) {
-
-		cnt = lpPlayInfo->dwExpGameTime/1000;
-		len = cnt%(60*60);
-		wsprintf( TransChatMessage.szMessage , "> ExpGameTime Exp( %d ) ExpTime( %d:%d:%d )" , 
-			rsGetExp_GameTime(lpPlayInfo) , cnt/(60*60) , len/60 , cnt%60 );
-
-		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-		TransChatMessage.dwIP = 0;
-		TransChatMessage.dwObjectSerial = 0;
-		lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-
-		return TRUE;
-	}
-*/
 
 	//데미지 정보 표시
 	len = rsCompString( "/dm_info" , szChatCommand );
@@ -20283,25 +19337,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		Area = lpPlayInfo->Position.Area;
 		memcpy( &lpPlayInfo->Position , &lpTransPlayPos->rsPlayPos , sizeof(rsPLAYPOS) );
 		lpPlayInfo->SendListCnt = 0;
-/*
-		//유저가 있는 지역이 변경 되었으면 구역 링크를 변경한다
-		if ( Area!=lpPlayInfo->Position.Area ) {
-			if ( lpPlayInfo->lpAreaPlayInfo ) {
-				//헌구역 지움
-				*lpPlayInfo->lpAreaPlayInfo = 0;
-			}
-
-			Area = lpPlayInfo->Position.Area;
-			for(cnt=0;cnt<AREA_USERMAX;cnt++) {
-				//새 구역을 찾아 설정
-				if( AreaPlayUserInfo[Area][cnt]==0 ) {
-					AreaPlayUserInfo[Area][cnt] = lpPlayInfo;
-					lpPlayInfo->lpAreaPlayInfo = &AreaPlayUserInfo[Area][cnt];
-					break;
-				}
-			}
-		}
-*/
 		lpPlayInfo->smCharInfo.Life[0] = lpTransPlayPos->Hp[0];
 		lpPlayInfo->smCharInfo.Life[1] = lpTransPlayPos->Hp[1];
 
@@ -21033,35 +20068,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		}
 
 		if ( val==TRUE ) {
-/*
-			///////////////////////////// 게임서버 경험치 확인 ////////////////////
-			len = lpPlayInfo->dwGameServerExp[0] + lpPlayInfo->dwGameServerExp[1] + lpPlayInfo->dwGameServerExp[2] + lpPlayInfo->dwGameServerExp[3] +
-				lpPlayInfo->dwGameServerExp[4] + lpPlayInfo->dwGameServerExp[5] + lpPlayInfo->dwGameServerExp[6] + lpPlayInfo->dwGameServerExp[7];
-			//게임 서버로 부터 받은 경험치
-			rnd = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Exp-lpPlayInfo->spExp_Start;
-
-			if ( rnd>len ) {
-				x = rnd-len;			//보조 획득 경험치
-
-				cnt = 10000;
-				if ( lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level>=10 && lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level<20 ) cnt = 20000;
-				else if ( lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level>=20 && lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level<40 ) cnt = 50000;
-				else if ( lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level>=40 && lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level<60 ) cnt = 250000;
-				else if ( lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level>=60 && lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level<70 ) cnt = 500000;
-				else if ( lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level>=70 && lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level<100 ) cnt = 1500000;
-
-				if ( x>cnt && (x*2)>len ) {
-					//게임서버에서 들어간 경험치와 클라이언트 경험치의 오차 범위 큼
-					smTransCommand.WParam = 6630;
-					smTransCommand.LParam = lpPlayInfo->smCharInfo.Level;
-					smTransCommand.SParam = rnd;
-					smTransCommand.EParam = len;
-					RecordHackLogFile( lpPlayInfo , &smTransCommand );
-					//lpPlayInfo->dwTime_Disconnect = 1;
-				}
-			}
-			///////////////////////////////////////////////////////////////////////////
-*/
 
 			lpPlayInfo->TradePotionInfoCount = 0;	//물약 거래 정보 초기화
 		
@@ -21069,59 +20075,8 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				//경고 3회 누적
 				lpPlayInfo->dwTime_Disconnect = 1;
 			}
-/*
-			cnt = abs( lpPlayInfo->smCharInfo.Exp-lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Exp );
-			if ( lpPlayInfo->smCharInfo.Level>1 ) {
-				if ( (lpPlayInfo->smCharInfo.Level>30 && cnt>=2000000 ) || (lpPlayInfo->smCharInfo.Level<=30 && cnt>=400000) ) {
-					if ( lpPlayInfo->smCharInfo.Level>60 && cnt>=8000000)  {
-						//과도한 경험치 획득 ( 레벨 30 이상 2백만  레빌 30이하 4십만 레벨 60이상 800만 )
-						smTransCommand.WParam = 2110;
-						smTransCommand.LParam = lpPlayInfo->smCharInfo.Level;
-						smTransCommand.SParam = cnt;
-						RecordHackLogFile( lpPlayInfo , &smTransCommand );
-					}
-				}
-			}
-			if ( lpPlayInfo->smCharInfo.Level==0 && !lpPlayInfo->AdminMode ) {
-				if( lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level>2 || lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Exp>=10000 ) {
-					//초반 캐릭 조작 캐릭터 삭제후 로그남김
-
-					//캐릭 삭제 (열심히 렙업해봐야 나중에 들어오면 캐릭이 없다는것을 느낄수 있게된다 )
-					lpPlayInfo->lpRecordBase->DeleteCharData( lpPlayInfo->szID , lpPlayInfo->szName );	
-
-					//로그 기록
-					smTransCommand.WParam = 6000;
-					smTransCommand.SParam = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level;
-					smTransCommand.LParam = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Exp;
-					RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-					lpPlayInfo->dwTime_Disconnect = 1;
-
-				}
-			}
-*/
 
 
-/*
-			len = dwPlayServTime-lpPlayInfo->dwLastSaveTime;
-			cnt = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Exp-lpPlayInfo->smCharInfo.Exp;
-
-			if ( lpPlayInfo->smCharInfo.Level>24 && len>0 ) {
-				//짧은 시간동안 레벨20 이상 캐릭이 자기 경험치의 1/10 획득한 사람 로그에 기록
-				x = GetNextExp( lpPlayInfo->smCharInfo.Level )-GetNextExp( lpPlayInfo->smCharInfo.Level-1 );
-				if (  lpPlayInfo->smCharInfo.Level<40 )	x /= 7;
-				else x/=10;
-
-				if ( cnt>x && len<12*60*1000 ) {
-					//로그 기록
-					smTransCommand.WParam = 2120;
-					smTransCommand.LParam = lpPlayInfo->smCharInfo.Level;
-					smTransCommand.SParam = cnt;
-					smTransCommand.EParam = len/(60*1000);
-					RecordHackLogFile( lpPlayInfo , &smTransCommand );
-				}
-			}
-*/
 			lpPlayInfo->smCharInfo.Level = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Level;
 			lpPlayInfo->smCharInfo.Exp = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Exp;
 			lpPlayInfo->smCharInfo.Exp_High = lpPlayInfo->lpRecordBase->TransRecordData.smCharInfo.Exp_High;
@@ -21423,16 +20378,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				rsEliteQuestBegin( lpPlayInfo , nullptr , 0 , 0 );
 
 				//암호 모듈 시행
-/*
-				if ( !lpPlayInfo->AdminMode ) {
-					lpPlayInfo->smCharInfo.Level = 1;				//레벨 저장
-					lpPlayInfo->smCharInfo.Exp = 0;					//경험치 저장
-					lpPlayInfo->smCharInfo.Money = 0;				//돈저장
-					lpPlayInfo->spExp_Start = 0;					//시작시 경험치
-					lpPlayInfo->spMoney_Start = 0;
-				}
-
-*/
 				ZeroMemory( lpPlayInfo->bSkillPoint , SKILL_SLOT_COUNT );	//스킬 포인트 버퍼 초기화
 
 				if ( rsServerConfig.Event_StarPointTicket ) {
@@ -21444,17 +20389,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				SendSaveClientData( lpPlayInfo );			//클라이언트에 데이타 저장 요구
 			}
 			else {
-/*
-				if ( !lpPlayInfo->szName[0] ) {
-					//정량제 시간세팅
-					if ( lpPlayInfo->GpCode==BILLING_GPTYPE_TIME ) {
-						lpPlayInfo->dwPeriodTime = dwPlayServTime+lpPlayInfo->UsePeriod*1000;
-						if ( lpPlayInfo->dwPeriodTime<dwPlayServTime ) {
-							lpPlayInfo->dwPeriodTime = 0;
-						}
-					}
-				}
-*/
 
 				//임시 첵크용 (나중에 다른 로그로 변경)
 				if ( !rsServerConfig.Event_Child && lpPlayInfo->AdminMode==0 ) {
@@ -21661,32 +20595,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 		Server_DebugCount = 1080;
 
-/*
-		if ( rsServerConfig.FreeLevel && (lpPlayInfo->Bl_Meter&BIMASK_FREE_USER)!=0 ) {
-			//무료 레벨 사용자
-			if ( lpPlayInfo->smCharInfo.Level<rsServerConfig.FreeLevel ) {
-				//무료 레벨
-				//lpPlayInfo->Bl_Meter -= BIMASK_FREE_USER;
-				//lpPlayInfo->Bl_Meter |= BIMASK_PRORATE_USER;
-				lpPlayInfo->DisuseDay = tServerTime+(60*60*24*3);		//3일 추가
-				lpPlayInfo->UsePeriod = 0;
-				lpPlayInfo->dwPeriodTime = 0;
-			}
-			else {
-				//무료 레벨 초과
-				bSql_EventLogon( lpPlayInfo );			//과금 검사
-			}
-		}
-		else {
-			if ( rsServerConfig.DispBillingTime ) {
-				//빌링 남은 시간 표시
-				if ( lpPlayInfo->Bl_RNo>0 )
-					bSql_PCRNoReservProduct( lpPlayInfo );
-				else
-					srDisplayBillingTime( lpPlayInfo , 0 );
-			}
-		}
-*/
 		if ( rsServerConfig.FreeLevel ) {
 			if ( lpPlayInfo->smCharInfo.Level>=rsServerConfig.FreeLevel ) {
 				if ( (lpPlayInfo->Bl_Meter&BIMASK_FREE_USER)!=0 ) {
@@ -21735,17 +20643,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 						else
 							srDisplayBillingTime( lpPlayInfo , 0 );
 
-/*
-						if ( (lpPlayInfo->Bl_Meter&BIMASK_FREE_USER)==0 ) {
-							bSql_EventLogOut( lpPlayInfo );						//과금 중단 시키기
-						}
-
-						lpPlayInfo->Bl_Meter |= BIMASK_FREE_USER;				//무료 이용자 설정
-						lpPlayInfo->DisuseDay = tServerTime+(60*60*24*3);		//3일 추가
-						lpPlayInfo->UsePeriod = 0;
-						lpPlayInfo->dwPeriodTime = 0;
-						srDisplayBillingTime( lpPlayInfo , 0 );
-*/
 					}
 				}
 			}
@@ -21771,21 +20668,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 	case smTRANSCODE_ID_GETUSERINFO:
 		//ID로 사용자 캐릭터 리스트 및 정보를 구함
 		lpTransCharCommand2 = ( smTRANS_CHAR_COMMAND2 * )SockInfo->Buff;
-/*
-		if ( DebugServerMode ) {
-			if ( !lpPlayInfo->AdminIP ) {
-				if ( !rsServerConfig.szAdminIP[0] || strstr( lpsmSock->szIPAddr , rsServerConfig.szAdminIP )==0 ) {
-					//실패
-					smTransCommand.code = smTRANSCODE_FAILCONNECT;
-					smTransCommand.size = sizeof( smTRANS_COMMAND );
-					smTransCommand.WParam = (DWORD)(-4);
-					smTransCommand.LParam = 0;
-					lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
-					break;
-				}
-			}
-		}
-*/
 		Priston::Text::Copy( lpPlayInfo->szID , lpTransCharCommand2->szId );
 		lpPlayInfo->dwCode_ID  = GetSpeedSum(lpPlayInfo->szID);			//코드 작성
 
@@ -21817,34 +20699,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		//rsSendServerList( lpsmSock );
 
 
-		/*
-		if ( cbCnt==TRUE ) {
-			for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
-				if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szID[0] ) {
-					//동일 아이디가 확인됨
-					if ( lstrcmp( lpTransCharCommand2->szId , rsPlayInfo[cnt].szID )==0 ) {
-						DisconnectUser( rsPlayInfo[cnt].lpsmSock );
-					}
-				}
-			}
-		}
-
-		if ( cbCnt==TRUE ) {
-			//인증 성공
-			lstrcpy( rsPlayInfo->szID , lpTransCharCommand2->szId );
-			lpRecordBase = new rsRECORD_DBASE;
-			lpRecordBase->SendUserDataToClient( lpTransCharCommand2->szId , lpsmSock );
-			delete lpRecordBase;
-		}
-		else {
-			//실패
-			smTransCommand.code = smTRANSCODE_FAILCONNECT;
-			smTransCommand.size = sizeof( smTRANS_COMMAND );
-			smTransCommand.WParam = (DWORD)cbCnt;
-			smTransCommand.LParam = 0;
-			lpsmSock->Send( (char *)&smTransCommand , smTransCommand.size , TRUE );
-		}
-		*/
 		break;
 
 	case smTRANSCODE_INSRECORDDATA:
@@ -22060,63 +20914,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			}
 			break;
 		}
-/*
-		// 박재원 - 부스터 아이템(생명력, 기력, 근력) 사용
-		if( (lpTransItemInfo->Item.CODE&sinITEM_MASK2)==sinBC1 && lpTransItemInfo->Item.PotionCount==200)
-		{
-			DWORD dwTempCode = lpTransItemInfo->Item.CODE&sinITEM_MASK3;
-			switch(dwTempCode)
-			{
-			case sin21: // 생명력 - 1시간
-				lpPlayInfo->dwLifeBooster_Code = lpTransItemInfo->Item.CODE;
-				lpPlayInfo->dwLifeBooster_Time  = dwPlayServTime+BoosterItem_UseTime[0]*1000;
-				lpPlayInfo->dwLifeBooster_Data  = BoosterItem_DataPercent[0];
-				break;
-			case sin22: // 생명력 - 3시간
-				lpPlayInfo->dwLifeBooster_Code = lpTransItemInfo->Item.CODE;
-				lpPlayInfo->dwLifeBooster_Time  = dwPlayServTime+BoosterItem_UseTime[1]*1000;
-				lpPlayInfo->dwLifeBooster_Data  = BoosterItem_DataPercent[0];
-				break;
-			case sin23: // 생명력 - 1일
-				lpPlayInfo->dwLifeBooster_Code = lpTransItemInfo->Item.CODE;
-				lpPlayInfo->dwLifeBooster_Time  = dwPlayServTime+BoosterItem_UseTime[2]*1000;
-				lpPlayInfo->dwLifeBooster_Data  = BoosterItem_DataPercent[0];
-				break;
-			case sin24: // 기력 - 1시간
-				lpPlayInfo->dwManaBooster_Code = lpTransItemInfo->Item.CODE;
-				lpPlayInfo->dwManaBooster_Time  = dwPlayServTime+BoosterItem_UseTime[0]*1000;
-				lpPlayInfo->dwManaBooster_Data  = BoosterItem_DataPercent[1];
-				break;
-			case sin25: // 기력 - 3시간
-				lpPlayInfo->dwManaBooster_Code = lpTransItemInfo->Item.CODE;
-				lpPlayInfo->dwManaBooster_Time  = dwPlayServTime+BoosterItem_UseTime[1]*1000;
-				lpPlayInfo->dwManaBooster_Data  = BoosterItem_DataPercent[1];
-				break;
-			case sin26: // 기력 - 1일
-				lpPlayInfo->dwManaBooster_Code = lpTransItemInfo->Item.CODE;
-				lpPlayInfo->dwManaBooster_Time  = dwPlayServTime+BoosterItem_UseTime[2]*1000;
-				lpPlayInfo->dwManaBooster_Data  = BoosterItem_DataPercent[1];
-				break;
-			case sin27: // 근력 - 1시간
-				lpPlayInfo->dwStaminaBooster_Code = lpTransItemInfo->Item.CODE;
-				lpPlayInfo->dwStaminaBooster_Time  = dwPlayServTime+BoosterItem_UseTime[0]*1000;
-				lpPlayInfo->dwStaminaBooster_Data  = BoosterItem_DataPercent[2];
-				break;
-			case sin28: // 근력 - 3시간
-				lpPlayInfo->dwStaminaBooster_Code = lpTransItemInfo->Item.CODE;
-				lpPlayInfo->dwStaminaBooster_Time  = dwPlayServTime+BoosterItem_UseTime[1]*1000;
-				lpPlayInfo->dwStaminaBooster_Data  = BoosterItem_DataPercent[2];
-				break;
-			case sin29: // 근력 - 1일
-				lpPlayInfo->dwStaminaBooster_Code = lpTransItemInfo->Item.CODE;
-				lpPlayInfo->dwStaminaBooster_Time  = dwPlayServTime+BoosterItem_UseTime[2]*1000;
-				lpPlayInfo->dwStaminaBooster_Data  = BoosterItem_DataPercent[2];
-				break;
-			}
-		//	return TRUE;
-			break;
-		}
-*/
 		if ( (lpTransItemInfo->Item.CODE&sinITEM_MASK2)==sinBC1 && lpTransItemInfo->Item.PotionCount==200 ) {
 			if ( CheckItemForm( &lpTransItemInfo->Item )==TRUE ) {
 				//공성 아이템 시전
@@ -22140,19 +20937,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		//위치로 해당 배경 구역을 찾는다 
 		lpStgArea = FindStageField( lpTransItemInfo->x, lpTransItemInfo->z );
 		if ( lpStgArea ) {
-/*
-			//서버 부하떄문에 이기능 해제 - 사용금지
-			//땅에 떨어질 아이템 검사
-			if  (rsCheckStgAreaItem( lpStgArea , &lpTransItemInfo->Item )==FALSE) {
-				//땅에서 복사 아이템 발견
-				smTransCommand.WParam = 7130;
-				smTransCommand.LParam = (int)lpTransItemInfo->Item.ItemName;
-				smTransCommand.SParam = lpTransItemInfo->Item.ItemHeader.Head;
-				smTransCommand.EParam = lpTransItemInfo->Item.ItemHeader.dwChkSum;
-				RecordHackLogFile( lpPlayInfo , &smTransCommand );
-				break;
-			}
-*/
 			lpsItem = new psITEM;
 			lpsItem->state = TRUE;
 
@@ -22220,11 +21004,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				RecordHackLogFile( lpPlayInfo , &smTransCommandEx , "*THROW ITEM*" );
 				break;
 			}
-/*
-#define	ITEMLOG_USE_ALCHMY		24
-#define	ITEMLOG_LOST_ALCHMY		25
-#define	ITEMLOG_GET_ALCHMY		26
-*/
 			//물약 서버포션에서 갯수 줄이기
 			if ( (lpTransCommandEx->WParam&sinITEM_MASK1)==(sinPM1&sinITEM_MASK1) ) {
 				cnt = lpTransCommandEx->EParam^lpTransCommandEx->SParam^lpTransCommandEx->code;
@@ -22933,27 +21712,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 			lpPlayInfo->UnsaveMoney = lpTransCommandEx->WxParam-lpTransCommandEx->ExParam;		//버린 돈 기록
 
-/*
-			cnt = lpTransCommandEx->WxParam-lpPlayInfo->spMoney_Start;
-			if ( abs( cnt-( lpTransCommandEx->SxParam^lpTransCommandEx->LxParam ) )>TOTAL_CHECK_MONEY_MAX ) {
-
-				//돈의 오차가 큼
-				smTransCommand.WParam = 6611;
-				smTransCommand.SParam = cnt;
-				smTransCommand.LParam = lpTransCommandEx->SxParam^lpTransCommandEx->LxParam;
-				RecordHackLogFile( lpPlayInfo , &smTransCommand );			//로그에 기록
-				lpPlayInfo->dwTime_Disconnect = 1;
-
-				//연결 종료 요구
-				smTransCommand.code = smTRANSCODE_CLOSECLIENT;
-				smTransCommand.size = sizeof( smTRANS_COMMAND );
-				lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-
-				lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+5000;		//5초후 연결 종료
-
-				break;
-			}
-*/
 		}
 		if ( lpPlayInfo && lpTransCommandEx->WParam!=(sinGG1|sin01) ) {
 			SaveThrowItem( lpPlayInfo , lpTransCommandEx->WParam , lpTransCommandEx->LParam , lpTransCommandEx->SParam );
@@ -22966,12 +21724,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		//저장된거 확인 알려줌
 		lpsmSock->Send2( (char *)lpTransCommandEx , lpTransCommandEx->size , TRUE );
 
-		/*
-		if ( lpTransCommandEx->WParam<sinPM1 && (lpTransCommandEx->WParam&sinITEM_MASK3)>=sin08 ) {
-			//클라이언트의 아이템 제거
-			rsDeleteClientItem( lpPlayInfo , lpTransCommandEx->WParam, lpTransCommandEx->LParam , lpTransCommandEx->SParam );
-		}
-		*/
 		break;
 
 	case smTRANSCODE_SAVETHROWITEMS:
@@ -22987,27 +21739,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
 		if ( lpPlayInfo ) {
 			lpPlayInfo->UnsaveMoney = lpTransCommand->WParam;		//버린 돈 기록
-/*
-#ifndef _SERVER_MODE_OLD
-			cnt = lpPlayInfo->UnsaveMoney-lpPlayInfo->spMoney_Start;
-			if ( abs( cnt-( lpTransCommand->SParam^lpTransCommand->LParam ) )>TOTAL_CHECK_MONEY_MAX ) {
-
-				//돈의 오차가 큼
-				smTransCommand.WParam = 6612;
-				smTransCommand.SParam = cnt;
-				smTransCommand.LParam = lpTransCommand->SParam^lpTransCommand->LParam;
-				RecordHackLogFile( lpPlayInfo , &smTransCommand );			//로그에 기록
-				lpPlayInfo->dwTime_Disconnect = 1;
-
-				//연결 종료 요구
-				smTransCommand.code = smTRANSCODE_CLOSECLIENT;
-				smTransCommand.size = sizeof( smTRANS_COMMAND );
-				lpsmSock->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-
-				lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+5000;		//5초후 연결 종료
-			}
-#endif
-*/
 		}
 		break;
 
@@ -23107,64 +21838,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		}
 
 
-/*
-		//디버그로 외부 IP접속자 기록 
-		if ( !lpPlayInfo->AdminIP ) {
-
-			//디버그 접속 유저 기록 파일로 남김
-			RecordDebugPlayLogFile( lpPlayInfo );
-
-			if ( rsServerConfig.DebugIP_Count>0 ) {
-				//디버그 IP가 등록되어 있다
-				for(cnt=0;cnt<rsServerConfig.DebugIP_Count;cnt++) {
-					//등록 IP검사
-					if ( strstr( lpsmSock->szIPAddr , rsServerConfig.szDebugIP[cnt] )!=0 ) {
-						break;
-					}
-				}
-
-				if ( cnt<rsServerConfig.DebugIP_Count ) {
-					//등록된 IP확인
-					break;
-				}
-				else {
-					//나쁜자들 명단에 등록
-					if ( !lpPlayInfo->BlockTime )
-						lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 1000*60*60*24 );		//24시간 등록
-
-					//등록되지 않은 IP 연결 종료
-					DisconnectUser( lpsmSock );
-					break;
-				}
-			}
-
-
-			if ( rsServerConfig.DebugID_Count>0 ) {
-				//디버그 ID가 등록되어 있다
-				for(cnt=0;cnt<rsServerConfig.DebugID_Count;cnt++) {
-					//등록 ID검사
-					if ( lstrcmpi( lpPlayInfo->szID , rsServerConfig.szDebugID[cnt] )==0 ) {
-						break;
-					}
-				}
-
-				if ( cnt<rsServerConfig.DebugID_Count ) {
-					//등록된 ID확인
-					break;
-				}
-				else {
-					//나쁜자들 명단에 등록
-					if ( !lpPlayInfo->BlockTime )
-						lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 1000*60*60*24 );		//24시간 등록
-					//등록되지 않은 ID 연결 종료
-					DisconnectUser( lpsmSock );
-				}
-			}
-
-//			lstrcpy( rsServerConfig.szDebugID[rsServerConfig.DebugID_Count] , strBuff );
-
-		}
-*/
 
 		break;
 
@@ -23712,17 +22385,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 						//물약을 얻어서 서버포션에 추가
 						rsAddServerPotion( lpPlayInfo , lpTransCommandEx->WParam , len );
 					}
-/*
-				//문제점이 있어서 일단 보류
-					if ( lpTransCommandEx->WParam==(sinQT1|sin07) || lpTransCommandEx->WParam==(sinQT1|sin08) ) {
-						//퀘스트 아이템 중복으로 입수됬는지 확인 ( 기존 아이템 삭제 )
-						len = rsCheckInvenItem( lpPlayInfo , lpTransCommandEx->WParam );
-
-						if ( len>=0 && len<INVEN_ITEM_INFO_MAX ) {
-							lpPlayInfo->InvenItemInfo[len].dwCode = 0;
-						}
-					}
-*/
 					//인벤 아이템 추가
 					rsAddInvenItem( lpPlayInfo , lpTransCommandEx->WParam , lpTransCommandEx->LParam , lpTransCommandEx->SParam );
 
@@ -24251,17 +22913,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 		case smTRANSCODE_PUBLIC_POLLING:
 			//설문조사 정보 패킷
-			/*
-				//사용법 예제
-				smTransCommand.WParam = lpChar->smMonsterInfo.PollingNpc;
-
-				if ( smTransCommand.LParam==0 ) {
-					//설문조사 가능여부 확인후 설문지 배포 (지역서버에서 온 패킷인 경우다)
-				}
-				else {
-					//설문지 결과 통보 (클라이언트)
-				}
-			*/
 
 			//일단 테스트
 			lpTransCommand = (smTRANS_COMMAND *)SockInfo->Buff;
@@ -24517,10 +23168,6 @@ int Serv_ConnectPlayer( smWINSOCK *lpsmSock )
 //미 저장된 버려진 아이템 저장
 int RecordSaveThrowData( rsPLAYINFO *lpPlayInfo )
 {
-	/*
-	rsRECORD_DBASE	RecordBase;
-	return RecordBase.SaveThrowData( lpPlayInfo->szName , lpPlayInfo->ThrowItemInfo  , lpPlayInfo->ThrowItemCount , lpPlayInfo->UnsaveMoney ); 
-	*/
 	return TRUE;
 }
 
@@ -24688,21 +23335,6 @@ int Serv_DisconnectPlayer( smWINSOCK *lpsmSock )
 	}
 
 
-/*
-	if ( tpInfo->szID[0] ) {
-		
-		if (  tpInfo->szName[0] ) {
-			//DB LOG 기록
-			RecordLogSql( LOG_SQL_LOGOUT ,lpsmSock->szIPAddr , tpInfo->szID , tpInfo->szName , 1 , tpInfo->smCharInfo.JOB_CODE , tpInfo->smCharInfo.Exp , tpInfo->smCharInfo.Level , tpInfo->smCharInfo.Money );
-		}
-
-		// Game Log 기록
-		RecordGameLogSql( GAMELOG_SQL_LOGOUT ,lpsmSock->szIPAddr , tpInfo->szID , tpInfo->szName ,
-				tpInfo->smCharInfo.JOB_CODE,  tpInfo->Guid );
-
-
-	}
-*/
 	Server_DebugCount = 190;
 
 	//크리티칼 섹션 해제
@@ -24803,23 +23435,6 @@ int DisconnectUser( smWINSOCK *lpsmSock )
 			rsRecordCheckFile( tpInfo );
 		}
 
-/*
-		if ( tpInfo->lpRecordDataBuff ) {
-			//메모리 버퍼를 파일로 저장
-			if ( rsRecordMemoryBuffToFile( tpInfo->szName , tpInfo->lpRecordDataBuff  )==TRUE ) {
-				if ( lstrcmpi( tpInfo->szName , ((TRANS_RECORD_DATA *)tpInfo->lpRecordDataBuff)->smCharInfo.szName )!=0 ||
-					lstrcmpi( tpInfo->szName , tpInfo->smCharInfo.szName )!=0 ) {
-
-					smTRANS_COMMAND smTransCommand;
-					smTransCommand.WParam = 10001;
-					smTransCommand.LParam = (DWORD)tpInfo->smCharInfo.szName;
-					smTransCommand.SParam = (DWORD)((TRANS_RECORD_DATA *)tpInfo->lpRecordDataBuff)->smCharInfo.szName;
-					RecordHackLogFile( tpInfo , &smTransCommand );
-
-				}
-			}
-		}
-*/
 		Server_DebugCount = 204;
 
 		tpInfo->DisconnectPartyUser();				//파티 연결 종료
@@ -25005,23 +23620,6 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 			break;
 
 		case WM_LBUTTONDOWN:
-/*
-				msock = socket( AF_INET, SOCK_STREAM, 0);
-				if (msock == INVALID_SOCKET) break;
-
-			    dest_sin.sin_family = AF_INET ;
-				dest_sin.sin_addr.S_un.S_addr = inet_addr ( "210.122.37.103" );
-				dest_sin.sin_port = htons((u_short) 25 ) ;
-
-				if (connect( msock, (PSOCKADDR) &dest_sin, sizeof( dest_sin)) ==SOCKET_ERROR) {
-					{ closesocket( msock ); break; }
-
-
-				wsprintf( szTemp , "helo" );
-				if (send (msock, szTemp, lstrlen( szTemp )+1, 0 ) == SOCKET_ERROR) { closesocket(msock);break }
-				wsprintf( szTemp , "mail from:<보내는 사람>" );
-				if (send (msock, szTemp, lstrlen( szTemp )+1, 0 ) == SOCKET_ERROR) { closesocket(msock);break }
-*/
 
 
 			break;
@@ -25082,15 +23680,6 @@ static LRESULT APIENTRY WndProc(HWND hWnd,UINT messg,WPARAM wParam,LPARAM lParam
 				//EnableMenuItem(GetMenu( hWnd ), ID_STOP , MF_ENABLED );
 				//EnableMenuItem(GetMenu( hWnd ), ID_START, MF_GRAYED );
 
-				/*
-				int cnt;
-				for(cnt=0;cnt<CONNECTMAX;cnt++) {
-					if ( smWSock[cnt] && lstrcmp( smWSock[cnt].szIPAddr ,"211.50.44.170")==0 ) {
-						PostMessage( hwnd , WSA_READ , (WORD)smWSock[cnt].sock , 1 );
-						break;
-					}
-				}
-				*/
 
 				break;
 
@@ -25310,98 +23899,12 @@ void TrayIconClose(){
 
 
 
-/*
-#define LOG_ACCOUNT_QUE_MAX		256
-#define LOG_ACCOUNT_QUE_MASK	255
-
-rsPLAYINFO *LogPlayInfoQue[LOG_ACCOUNT_QUE_MAX];
-int	PushLogPlayInfoQue = 0;
-int	PopLogPlayInfoQue = 0;
-
-int InitLogQue()
-{
-	int cnt;
-	for( cnt=0;cnt<LOG_ACCOUNT_QUE_MAX;cnt++ ) {
-		LogPlayInfoQue[cnt]=0;
-	}
-	PushLogPlayInfoQue = 0;
-	PopLogPlayInfoQue = 0;
-
-	return TRUE;
-}
-
-int	PushLogAccountQue( rsPLAYINFO *lpPlayInfo )
-{
-	int cnt;
-
-	//큐가 꽉 참
-	if ( PushLogPlayInfoQue-PopLogPlayInfoQue ) >= LOG_ACCOUNT_QUE_MAX ) return FALSE;
-
-	cnt = PushLogPlayInfoQue & LOG_ACCOUNT_QUE_MASK;
-	LogPlayInfoQue[cnt] = lpPlayInfo;
-
-	PushLogPlayInfoQue++;
-
-	return TRUE;
-}
-
-rsPLAYINFO	*PopLogAccountQue( rsPLAYINFO *lpPlayInfo )
-{
-	int cnt;
-	if ( PushLogPlayInfoQue-PopLogPlayInfoQue ) <= LOG_ACCOUNT_QUE_MAX ) return FALSE;
-
-	cnt = PopLogPlayInfoQue & LOG_ACCOUNT_QUE_MASK;
-	return LogPlayInfoQue[cnt];
-}
-
-int DeleteLogAccountQue( rsPLAYINFO *lpPlayInfo )
-{
-	int cnt;
-	int mcnt;
-
-	for( cnt=PopLogPlayInfoQue;cnt<PushLogPlayInfoQue;cnt++ ) {
-		mcnt = cnt & LOG_ACCOUNT_QUE_MASK;
-		if ( LogPlayInfoQue[cnt]==lpPlayInfo ) LogPlayInfoQue[cnt] = 0;
-	}
-
-	return TRUE;
-}
-*/
 
 
 
 //중국판 인증DLL 로드
 //int LoadUsrLoginDLL()
 
-/*
-int URSLogin(const char* ID, const char* PW)
-
-typedef UINT (CALLBACK* LPFNDLLFUNC1)(DWORD,UINT);
-...
-
-HINSTANCE hDLL;               // Handle to DLL
-LPFNDLLFUNC1 lpfnDllFunc1;    // Function pointer
-DWORD dwParam1;
-UINT  uParam2, uReturnVal;
-
-hDLL = LoadLibrary("MyDLL");
-if (hDLL != NULL)
-{
-   lpfnDllFunc1 = (LPFNDLLFUNC1)GetProcAddress(hDLL,
-                                           "DLLFunc1");
-   if (!lpfnDllFunc1)
-   {
-      // handle the error
-      FreeLibrary(hDLL);
-      return SOME_ERROR_CODE;
-   }
-   else
-   {
-      // call the function
-      uReturnVal = lpfnDllFunc1(dwParam1, uParam2);
-   }
-}
-*/
 
 
 struct LOGACCOUNT_INFO {
@@ -25627,18 +24130,6 @@ DWORD WINAPI LogAccountThreadProc( void *pInfo )
 	char	szServerID[32];		//불러올 계정의 서버ID
 
 
-/*
-
-				////////////////////////////////////
-				//임시로 로그를 남긴다
-				if ( (TempLogCount&0x1F)==0 ) {
-					wsprintf( szTempLogBuff, "LogOn( %d ) - ID( %s ) IP( %s ) Return( %d )\r\n", TempLogCount , LogAccount->szID , szIP , val );
-					Record_TempLogFile( szTempLogBuff );
-				}
-				TempLogCount++;
-				if ( val==-100 ) val = 0;
-				///////////////////////////////////////
-*/
 
 	while(1) {
 		LogOnThread_Count++;
@@ -25811,33 +24302,6 @@ skip1:
 								LogAccount->lpPlayInfo->dwPeriodTime2 = ( DWORD )tServerTime + dwPeriodTime2;
 							else
 								LogAccount->lpPlayInfo->dwPeriodTime2 = 0;
-/*
-							if ( (dwPlayServTime-dwIPRecordTime)>2*60*1000 ) {
-								//2분 마다 PC방 정량제 IP목록 작성
-								Record_PcJungIP.IPCount = 0;
-								Record_PcJungIP2.IPCount = 0;
-								dwIPRecordTime = dwPlayServTime;
-								for(cnt=rsPlayerSlots->Next(0);cnt<CONNECTMAX;cnt=rsPlayerSlots->Next(cnt+1)) {
-									if ( rsPlayInfo[cnt].lpsmSock && rsPlayInfo[cnt].szID[0] &&
-										rsPlayInfo[cnt].GpType==1 ) {
-											if ( rsPlayInfo[cnt].GpCode==0 ) {
-												//PC방 정액
-												if ( Record_PcJungIP.IPCount<JUNGIP_MAX ) {
-													Record_PcJungIP.IP[Record_PcJungIP.IPCount++] = 
-														rsPlayInfo[cnt].lpsmSock->acc_sin.sin_addr.S_un.S_addr;
-												}
-											}
-											if ( rsPlayInfo[cnt].GpCode==1 ) {
-												//PC방 정량
-												if ( Record_PcJungIP2.IPCount<JUNGIP_MAX ) {
-													Record_PcJungIP2.IP[Record_PcJungIP2.IPCount++] = 
-														rsPlayInfo[cnt].lpsmSock->acc_sin.sin_addr.S_un.S_addr;
-												}
-											}
-										}
-								}
-							}
-*/
 						}
 
 					}
@@ -26170,12 +24634,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 //	int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpTransCommand );
 
 	smTRANS_COMMAND_EX	*lpTransCommand = (smTRANS_COMMAND_EX *)lpBuff;
-/*
-	if ( lpTransCommand->WParam==6800 || lpTransCommand->WParam==6810 ) {
-		//로그 취소
-		return FALSE;
-	}
-*/
 
 	if ( lpTransCommand->WParam==6800 )
 	{
@@ -26204,13 +24662,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 		std::snprintf( szBuff , Priston::Text::Capacity(szBuff), "%d:%d:%d ( %d ) - ( %d , %d )\r\n", st.wHour, st.wMinute , st.wSecond , lpTransCommand->WParam , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 
-/*
-		lpBuff = &SockInfo->Buff[8];
-		smTransCommand.WParam = 1100;
-		smTransCommand.LParam = (DWORD)lpBuff;
-		smTransCommand.SParam = 0;
-		RecordHackLogFile( lpPlayInfo , &smTransCommand );
-*/
 
 #ifdef _W_SERVER
 	smTRANS_COMMAND	smTransCommand;
@@ -26642,11 +25093,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6500, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam);
-/*
-		//나쁜자들 명단에 등록
-		lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );		//영구 블럭
-		lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+40*1000;
-*/
 	}
 
 	if ( lpTransCommand->WParam==6510 ) {
@@ -26654,13 +25100,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg6510, 
 			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam , lpTransCommand->EParam);
-/*
-		//나쁜자들 명단에 등록
-		if ( !lpPlayInfo->BlockTime )
-			lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 1000*60*30 );		//20분 등록
-
-		lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+40*1000;
-*/
 	}
 
 	if ( lpTransCommand->WParam==6600 ) {
@@ -26979,12 +25418,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 			//배드 플레이어 게임서버에 설정
 			rsSend_BadPlayerToGameServer( lpPlayInfo->lpsmSock , 1 );
 		}
-/*
-		if ( lpPlayInfo->WarningCount>5 ) {
-			//배드 플레이어 게임서버에 설정
-			rsSend_PlayerKilling( lpPlayInfo->lpsmSock );
-		}
-*/
 	}
 
 	if ( lpTransCommand->WParam==8102 ) {
@@ -27364,20 +25797,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 			std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msgHack100, 
 				st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
 				lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->WParam , lpTransCommand->SParam , lpTransCommand->LParam , lpTransCommand->EParam );
-/*
-			if ( lpPlayInfo->smCharInfo.Level>=20 && lpPlayInfo->smCharInfo.Level<40 ) {
-				if ( lpTransCommand->SParam>=50 || lpTransCommand->LParam>=90 || lpTransCommand->EParam>=800) 
-					lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );	//영구블럭
-			}
-			if ( lpPlayInfo->smCharInfo.Level>=40 && lpPlayInfo->smCharInfo.Level<60 ) {
-				if ( lpTransCommand->SParam>=80 || lpTransCommand->LParam>=120 || lpTransCommand->EParam>=1100 ) 
-					lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );	//영구블럭
-			}
-			if ( lpPlayInfo->smCharInfo.Level>=60 ) {
-				if ( lpTransCommand->SParam>=150 || lpTransCommand->LParam>=180 || lpTransCommand->EParam>=1500 ) 
-					lpPlayInfo->BlockTime = rsAddBackListID( lpPlayInfo->szID , 0x7FFFFFFF );	//영구블럭
-			}
-*/
 			if ( lpPlayInfo->BlockTime && lpTransCommand->LParam>=140 ) {
 				lpPlayInfo->BadPlayer = 2;
 
@@ -28702,18 +27121,6 @@ int	rsSaveAgingItemToHDD( sITEMINFO *lpItem )
 	char	szBuff[256];
 	FILE	*fp;
 
-/*
-	dwCode = lpItem->CODE;
-	if ( dwCode>=sinPM1 ) return FALSE;
-	if ( (dwCode&sinITEM_MASK2)==sinOS1 ) {
-		//쉘텀 ( 5번 부터 기록 )
-		if ( (dwCode&sinITEM_MASK3)<sin05 ) return FALSE;
-	}
-	else {
-		//그외 아이템 ( 8번 부터 기록 )
-		if ( (dwCode&sinITEM_MASK3)<sin08 ) return FALSE;
-	}
-*/
 	CreateDirectory( szLogItemDataDirectory , NULL );
 
 
@@ -28944,76 +27351,6 @@ int rsCheckCopiedItem( sITEMINFO *lpItem )
 	return rsCheckCopiedItem( lpItem->CODE , dwHead , dwChkSum );
 }
 
-/*
-///////////////////////////////////////////////////////////
-struct	sRECORD_COPIED_ITEM_HEAD {
-	char	szHeader[16];
-	int		TotalCount;
-	int		A_ItemCount;
-	int		D_ItemCount;
-	int		S_ItemCount;
-	int		E_ItemCount;
-
-	int		Temp[7];
-};
-
-struct	sRECORD_COPIED_ITEM {
-	DWORD	dwItemCode;
-	DWORD	dwHead;
-	DWORD	dwChkSum;
-	DWORD	dwTemp;
-};
-///////////////////////////////////////////////////////////
-
-int SaveRecordCopiedItem()
-{
-	sRECORD_COPIED_ITEM_HEAD	sRecord_Item_Head;
-	sRECORD_COPIED_ITEM			sRecord_Copied_Item[4096];
-	int	cnt;
-	int ItemCount;
-
-
-	if ( sRecordItemBuff && RecordItemCount>0 ) {
-		FILE *fp;
-
-		ZeroMemory( &sRecord_Item_Head , sizeof(sRECORD_ITEM_HEAD) );
-		lstrcpy( sRecord_Item_Head.szHeader , "Pt_CpItem(1.0)" );
-
-		ItemCount = 0;
-		for( cnt=0;cnt<RecordItemCount;cnt++ ) {
-			if ( sRecordItemBuff[cnt].CopyCount>0 && ItemCount<4096 ) {
-	
-				sRecord_Copied_Item[ItemCount].dwItemCode = sRecordItemBuff[cnt].dwItemCode;
-
-				if ( sRecordItemBuff[cnt].dwBackup_Key ) {
-					sRecord_Copied_Item[ItemCount].dwHead    = sRecordItemBuff[cnt].dwBackup_Key;
-					sRecord_Copied_Item[ItemCount].dwChkSum  = sRecordItemBuff[cnt].dwBackup_ChkSum;
-				}
-				else {
-					sRecord_Copied_Item[ItemCount].dwHead    = sRecordItemBuff[cnt].dwHead;
-					sRecord_Copied_Item[ItemCount].dwChkSum  = sRecordItemBuff[cnt].dwChkSum;
-				}
-
-				ItemCount++;
-			}
-		}
-
-		if ( ItemCount==0 ) return FALSE;
-
-		sRecord_Item_Head.TotalCount = ItemCount;
-
-		fp = fopen( "cpItem.dat" , "wb" );
-		if ( fp ) {
-			fwrite( &sRecord_Item_Head , sizeof(sRECORD_COPIED_ITEM_HEAD),1, fp );
-			fwrite( sRecord_Copied_Item , sizeof( sRECORD_COPIED_ITEM ) * ItemCount , 1, fp );
-			fclose(fp);
-			return TRUE;
-		}
-	}
-
-	return TRUE;
-}
-*/
 
 
 
@@ -30047,19 +28384,6 @@ int rsProcessAttack_SkillHolyReflection( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar
 
 		if ( lpChar->smCharInfo.Life[0]>0 ) {
 
-			/*
-			int ang,ang2;
-
-			if ( lpChar->MotionInfo->State != CHRMOTION_STATE_DAMAGE && lpChar->MotionInfo->State!=CHRMOTION_STATE_EAT ) {
-				ang2 = GetRadian2D( lpChar->pX , lpChar->pZ ,lpPlayInfo->Position.x, lpPlayInfo->Position.z );
-				ang = (ang2+ANGLE_180) & ANGCLIP;
-				lpChar->Angle.y = ang;
-				lpChar->MoveAngle( 10 );
-				lpChar->Angle.y = ang2;
-
-				lpChar->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
-			}
-			*/
 		}
 		else {
 			lpChar->SetMotionFromCode( CHRMOTION_STATE_DEAD );
@@ -30081,11 +28405,6 @@ int rsProcessAttack_SkillHolyReflection( rsPLAYINFO *lpPlayInfo , smCHAR *lpChar
 	return TRUE;
 }
 
-/*
-			//클랜 업데이트 하기
-			rsClanUpdate( (TRANS_CLAN_COMMAND_USER *)SockInfo->Buff );
-			break;
-*/
 
 //클랜 업데이트 하기
 int rsClanUpdate( rsPLAYINFO *lpPlayInfo , TRANS_CLAN_COMMAND_USER *lpTransClanUser )
@@ -31059,15 +29378,6 @@ int rsRecvSodClanCash( rsPLAYINFO *lpPlayInfo ,  smTRANS_COMMAND *lpTransCommand
 			if ( lpPlayInfo->AdminMode ) {
 				//테스트용
 				if ( TestSodClanCash<cash ) {
-					/*
-					//찾을 돈이 모자랍니다
-					TransChatMessage.code = smTRANSCODE_MESSAGEBOX;
-					TransChatMessage.dwIP = 0;
-					TransChatMessage.dwObjectSerial = 0;
-					wsprintf( TransChatMessage.szMessage , srMsg_400 , StarPoint );
-					TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-					lpPlayInfo->lpsmSock->Send( (char *)&TransChatMessage , TransChatMessage.size , TRUE );
-					*/
 					return FALSE;
 				}
 
@@ -31686,12 +29996,6 @@ int rsSendRangeDamage( smCHAR *lpChar , rsPLAYINFO *lpMainPlayInfo , int Range ,
 
 	return TRUE;
 }
-/*
-#define MORIF_CHAT_MAX		4
-char *szMorifChatMsg[MORIF_CHAT_MAX] = {
-#define MORIF_CHAT_DROP_MAX		3
-char *szMorifChatDropMsg[MORIF_CHAT_DROP_MAX] = {
-*/
 
 //이벤트용 모리프 대시
 int	rsMorifEventMessage( smCHAR *lpChar )
@@ -31885,43 +30189,6 @@ int	rsSantaGoblinEventMessage( smCHAR *lpChar )
 }
 
 
-/*
-//이벤트용 월드컵 대사
-int	rsWorldCupEventMessage( smCHAR *lpChar )
-{
-#ifdef _W_SERVER
-	TRANS_CHATMESSAGE	TransChatMessage;
-	char	*lpChatMsg = 0;
-
-	if ( lpChar->dwChatMessageTimer>dwPlayServTime ) return FALSE;
-
-	if ( lpChar->MotionInfo->State==CHRMOTION_STATE_DEAD && lpChar->FrameCounter>40 ) {
-		lpChatMsg = szWorldCupChatDropMsg[ rand()%WORLDCUP_CHAT_DROP_MAX ];
-		lpChar->dwChatMessageTimer = dwPlayServTime+60*1000;		//60초후에
-	}
-	else {
-		if ( (rand()%100)<15 ) {
-			lpChatMsg = szWorldCupChatMsg[ rand()%WORLDCUP_CHAT_MAX ];
-		}
-		lpChar->dwChatMessageTimer = dwPlayServTime+4*1000;		//5초후에
-	}
-
-	if ( lpChar->lpTargetPlayInfo && lpChatMsg ) {
-
-		wsprintf( TransChatMessage.szMessage , "%s: %s " , lpChar->smCharInfo.szName , lpChatMsg );
-		TransChatMessage.code = smTRANSCODE_WHISPERMESSAGE;
-		TransChatMessage.size = 32+lstrlen(TransChatMessage.szMessage);
-		TransChatMessage.dwIP = 0;
-		TransChatMessage.dwObjectSerial = lpChar->dwObjectSerial;
-
-		rsSendCommandUser2( lpChar->lpTargetPlayInfo , (smTRANS_COMMAND *)&TransChatMessage );
-
-		return TRUE;
-	}
-#endif
-	return FALSE;
-}
-*/
 
 
 //특정위치에 몬스터또는 물체 강제 출현 시킴
@@ -32146,19 +30413,6 @@ int rsMain_CombatCastle()
 		if ( rsBlessCastle.DefenceLevel==0 && DoorCount==0 ) {
 			rsBlessCastle.DefenceLevel++;
 		}
-/*
-		if ( lpChar_ValhallaTower && dwBlessCastle_TowerRegenTime<dwPlayServTime ) {
-			dwBlessCastle_TowerRegenTime = dwPlayServTime+=5000;		//5초 단위로 리젠
-
-			if ( lpChar_ValhallaTower->smCharInfo.Life[0]>0 ) {
-				//크리스탈 타워 남은수를 감안하여 발할라타워 생명령업
-				AddSaturated( lpChar_ValhallaTower->smCharInfo.Life[0] , (ValhallaTowerCount*20)+40 );
-
-				if ( lpChar_ValhallaTower->smCharInfo.Life[0]>lpChar_ValhallaTower->smCharInfo.Life[1] ) 
-					lpChar_ValhallaTower->smCharInfo.Life[0] = lpChar_ValhallaTower->smCharInfo.Life[1];	//최대치
-			}
-		}
-*/
 		if ( ValhallaTowerCount==0 ) {
 			rsEnd_CombatCastle( 0 );
 
@@ -32341,13 +30595,6 @@ int	rsStart_CombatCastle()
 	if ( lpChar_CastleTower_B ) {
 		//발할라탑 설치
 		lpChar = rsOpenCastleFieldObject( lpStgArea , lpChar_CastleTower_B , pCastle_ValhallaTower.x*fONE, pCastle_ValhallaTower.z*fONE, pCastle_ValhallaTower.y*fONE );
-/*
-		if ( lpChar ) {		//클랜순위 설정용
-			lpChar->lpAttackDamageList = new ATTACK_DAMAGE_LIST[ ATTACK_DAMAGE_LIST_MAX ];
-			if ( lpChar->lpAttackDamageList )
-				ZeroMemory( lpChar->lpAttackDamageList , sizeof(ATTACK_DAMAGE_LIST)*ATTACK_DAMAGE_LIST_MAX );
-		}
-*/
 	}
 
 	//크리스탈_레드 설치
@@ -32372,11 +30619,6 @@ int	rsStart_CombatCastle()
 
 		if ( lpChar_SetTower ) {
 			lpChar = rsOpenCastleFieldObject( lpStgArea , lpChar_SetTower , pCastle_CrystalTower[cnt].x*fONE, pCastle_CrystalTower[cnt].z*fONE, pCastle_CrystalTower[cnt].y*fONE );
-/*
-			if ( lpChar && rsBlessCastle.lpAttackDamageList ) {
-				lpChar->lpAttackDamageList_BlessCastle = rsBlessCastle.lpAttackDamageList;
-			}
-*/
 		}
 		cnt++;
 	}
@@ -32596,16 +30838,6 @@ int	rsSendBlessCastleInfoToDataServer( rsPLAYINFO *lpPlayInfo )
 	return TRUE;
 }
 
-/*
-		rsBlessCastle.SelectedSkill = rsBlessCastle.BlessCastleSetup.ClanSkill;	//선택된 스킬 적용
-#define SKILL_PLAY_BLESS_ABSORB			0xA0
-#define SKILL_PLAY_BLESS_DAMAGE			0xA1
-#define SKILL_PLAY_BLESS_EVADE			0xA2
-
-#define SIN_CLANSKILL_HP				1
-#define SIN_CLANSKILL_DAMAGE			2
-#define SIN_CLANSKILL_DEFENCE			4
-*/
 
 //블레스캐슬 정보 게임서버로부터 받기
 int	rsRecvBlessCastleInfoFromGameServer( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND_EX *lpTransCommand )
@@ -33365,14 +31597,6 @@ int rsCheckPlayField( rsPLAYINFO *lpPlayInfo )
 		rsFault_PlayField( lpPlayInfo , 0 );
 		return FALSE;
 	}
-/*
-    height = lpStage->GetFloorHeight( lpPlayInfo->Position.x ,lpPlayInfo->Position.y , lpPlayInfo->Position.z , 48*fONE );
-
-	if ( abs( height-lpPlayInfo->Position.y )>8*fONE ) {
-		rsFault_PlayField( lpPlayInfo , height );
-		return FALSE;
-	}
-*/
 	height = lpStage->CheckFloorFaceHeight( lpPlayInfo->Position.x ,lpPlayInfo->Position.y , lpPlayInfo->Position.z , 10*fONE );
 	if ( height>0 ) {
 		heCnt = 0;
@@ -33750,39 +31974,6 @@ int rsRecvHackTrap(rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCharCommand 
 // pluto 제작 룬 검사
 DWORD ManufactureCheckRune( rsPLAYINFO *lpPlayInfo, DWORD RecipeCode, DWORD *pRuneCode ) // 장별 - 대장장이의 혼
 {
-	/*
-	int RecipeIndex = -1;
-	if( RecipeCode >= sin01 && RecipeCode <= sin08 )
-	{
-		RecipeIndex = OLD_RECIPE;
-	}
-	else if( RecipeCode >= sin11 && RecipeCode <= sin18 )
-	{
-		RecipeIndex = DISCOLORED_RECIPE;
-	}
-	else if( RecipeCode >= sin21 && RecipeCode <= sin28 )
-	{
-		RecipeIndex = ANCIENT_RECIPE;
-	}
-	else if( RecipeCode >= sin31 && RecipeCode <= sin38 )
-	{
-		RecipeIndex = DISMAL_RECIPE;
-	}
-
-	for( int i = 0; i < MAX_RECIPE_KIND; i++ )
-	{
-		if( RecipeIndex == RuneFormula[i].Recipe )
-		{
-			for( int j = 0; j < 3; j++ )
-			{
-				if( RuneCode == RuneFormula[i].Rune[j] )
-				{
-					return TRUE;
-				}
-			}
-		}
-	}
-	*/
 
 
 	// 장별 - 제작 // 장별 - 대장장이의 혼

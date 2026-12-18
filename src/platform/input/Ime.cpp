@@ -45,22 +45,6 @@ void ImeClass::GetInfoPerTime()
 	nCandListCount	=	0;
 
 	m_hIMC	=	ImmGetContext(m_hWnd);   // IME วฺต้
-/*
-	HWND hWnd = GetFocus();
-
-	if (m_hWnd == hWnd)
-	{
-		GetCompositionString();
-		GetCandidateList();
-		GetImeInfo();
-		GetCompositionStringInfo();
-	}
-	else
-	{
-		GetImeInfo();
-
-	}
-*/
 
 		GetCompositionString();
 		GetCandidateList();
@@ -306,11 +290,6 @@ void ImeClass::OnButtonChangemode()
     DWORD dwTemp;
 
     ImmGetConversionStatus(m_hIMC,&dwConv,&dwSent);
-/*
-    switch(LOWORD(wParam))
-    {
-        case IDM_NATIVEMODE:
-*/
             dwTemp = dwConv & ~IME_CMODE_LANGUAGE;
             switch (dwConv & IME_CMODE_LANGUAGE)
             {
@@ -327,58 +306,6 @@ void ImeClass::OnButtonChangemode()
                     break;
             }
             dwConv = dwTemp;
-/*            break;
-
-        case IDM_FULLHALF:
-            if (dwConv & IME_CMODE_FULLSHAPE)
-                dwConv &= ~IME_CMODE_FULLSHAPE;
-            else
-                dwConv |= IME_CMODE_FULLSHAPE;
-            break;
-
-        case IDM_ROMAN:
-            if (dwConv & IME_CMODE_ROMAN)
-                dwConv &= ~IME_CMODE_ROMAN;
-            else
-                dwConv |= IME_CMODE_ROMAN;
-            break;
-
-        case IDM_CHARCODE:
-            if (dwConv & IME_CMODE_CHARCODE)
-                dwConv &= ~IME_CMODE_CHARCODE;
-            else
-                dwConv |= IME_CMODE_CHARCODE;
-            break;
-
-        case IDM_HANJA:
-            if (dwConv & IME_CMODE_HANJACONVERT)
-                dwConv &= ~IME_CMODE_HANJACONVERT;
-            else
-                dwConv |= IME_CMODE_HANJACONVERT;
-            break;
-
-        case IDM_SOFTKBD:
-            if (dwConv & IME_CMODE_SOFTKBD)
-                dwConv &= ~IME_CMODE_SOFTKBD;
-            else
-                dwConv |= IME_CMODE_SOFTKBD;
-            break;
-
-        case IDM_EUDC:
-            if (dwConv & IME_CMODE_EUDC)
-                dwConv &= ~IME_CMODE_EUDC;
-            else
-                dwConv |= IME_CMODE_EUDC;
-            break;
-
-        case IDM_SYMBOL:
-            if (dwConv & IME_CMODE_SYMBOL)
-                dwConv &= ~IME_CMODE_SYMBOL;
-            else
-                dwConv |= IME_CMODE_SYMBOL;
-            break;
-    }
-*/
     ImmSetConversionStatus(m_hIMC,dwConv,dwSent);
 
 	ImmReleaseContext(m_hWnd, m_hIMC);

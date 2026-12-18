@@ -143,16 +143,6 @@ int bmpSAVE(char *loadfname, char *savefname)
 
 	fread(sRGB_32, 1, sizeof(sRGB_32), fp);
 
-	/*
-    for(i=0; i<info.height; i++)
-    {
-        for(j=0; j<info.width; j++)
-        {
-            fread(pal, 3, 1, fp);
-        }
-        fseek(fp, (4-((info.width*info.bitcount/8)&3))&3, SEEK_CUR);
-    }
-	*/
     fclose(fp);
 		
 

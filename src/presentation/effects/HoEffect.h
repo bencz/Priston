@@ -499,38 +499,6 @@ public:
 
 };
 
-/*
-//Particle 한개를 관리하는 클래스...
-//속도와 중력, 바람의 영향에 스스로 날아가는 입자...
-class HoEffectParticle : public HoPrimitiveBillboard
-{
-public:
-	HoEffectParticle();
-	virtual ~HoEffectParticle();
-
-protected:
-	float	Xv, Yv, Zv;			//Velocity of Particle(Vector)
-	
-	float	Gravity;			//중력...
-	float	Wind;				//바람...
-	
-	int		Live;
-
-protected:
-	//int CreatePathFace();
-
-public:
-	void	SetSize(int sizeX, int sizeY) { SizeWidth = (float)sizeX, SizeHeight = (float)sizeY; }
-	void	SetGravity(int gravity) { Gravity = (float)gravity; }
-	void	SetLive(int live) { Live = live; }
-	virtual int  Main();
-	virtual void Init();
-	virtual int  Draw(int x, int y, int z, int ax, int ay, int az);
-	
-	int StartBillBoard(int x, int y, int z, float xv, float yv, float zv,char *iniName, int aniType = ANI_ONE);
-	int StartWorldTri(int x, int y, int z, int xv, int yv, int zv, char *iniName, int aniType = ANI_ONE);
-};
-*/
 
 
 #define MAX_EFFECTOBJECT_BUFFER		500

@@ -319,10 +319,6 @@ void CLANEntity_make::Main()
 				// Dec : 신규서버 클랜 창설 비용
 				//--------------------------------------------------------------
 				//해외 주석
-				/*
-				if( m_bEventClanMoney == false ){
-					g_ClanMakeMoney = 0;
-				}*/
 				if((cldata.money-g_ClanMakeMoney) < 0) {	//돈이 없으면 255로 간다.				
 								//if((cldata.money-0) < 0) {	//돈이 없으면 255로 간다.				
 					//ygy : 꼭 살릴것
@@ -539,11 +535,6 @@ keydownenter:
 				SetIME_Mode(0);
 	
 				break;
-			/*case 1:
-				wsprintf(szErrorMsg, szCancelMakeClan);
-				C_menuN = CLAN_ERROR;			//취소
-				menuInit(C_menuN);
-				break;*/
 
 			default:
 				break;
@@ -670,19 +661,6 @@ keydownenter:
 				//C_menuN = CLAN_MAKE_FINISH;
 				//C_menuN = CLAN_MARK_expl;
               			
-/*
-
-#ifdef VOICE_CHAT
-			   if(bCheckClan)
-			   {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   cldata.name, 0, cldata.myPosition);
-				  // bCheckClan = FALSE;
-
-			   }
-#endif
-
-*/
 
 				//ktj : 돈 감소시키기. ( 만들어진후)
 				//int sinMinusMoney(int Money);
@@ -943,31 +921,6 @@ keydownenter:
 				C_menuN = CLAN_MAKE_FINISH;
 				menuInit(C_menuN);
 				C_menuN2 = -1;
-				/*if(cldata.myPosition == CLANUSER)			//클랜원 포지션 코드는 100번임)
-				{
-					C_menuN = CLAN_USER_ReadDATA;		
-					C_menuN2=0;	
-					if(strcmp(cldata.stats,"0") == 0)
-					{
-						C_menuN = CLAN_USER_NOMAKE;
-						menuInit(C_menuN );									
-						C_menuN2=0;
-						//C_menuN2=-1;
-					}
-					else
-					{
-						C_menuN = CLAN_USER;
-						menuInit(C_menuN );									
-						C_menuN2=0;
-						//C_menuN2=-1;
-					}				
-				}
-				if(cldata.myPosition == CLANCHIP)
-				{
-					C_menuN = CLAN_CHIP_ReadDATA;		
-					menuInit(C_menuN);
-					C_menuN2=0;	
-				}*/
 				
 				
 				break;
@@ -1285,20 +1238,6 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[0].bottom = menuPos[0].top + by;
 
 
-		/*  #ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-			bx = 32;
-			by = 16;
-			#else
-			GetObject(hCancel_Gray,sizeof(BITMAP),&bit);
-			bx = 32;
-			by = 16;
-			#endif
-
-			menuPos[1].left = BackStartPos.x +BUTTON2_X;		//취소
-			menuPos[1].top = BackStartPos.y +BUTTON2_Y;
-			menuPos[1].right = menuPos[1].left+ bx;
-			menuPos[1].bottom = menuPos[1].top + by;
-			*/
 
 			//텍스트 출력 위치
 			menuPos[2].left	= BackStartPos.x + 60;
@@ -1714,12 +1653,6 @@ void KeyFilter(char *szBuffer)
 			SetWindowText(hFocusWnd, szBuffer);
 			SendMessage(hFocusWnd, EM_SETSEL, lstrlen(szBuffer), lstrlen(szBuffer)+1);
 		}
-		/*
-		else 
-		{
-			SetWindowText(hFocusWnd,"");
-			ZeroMemory(szBuffer,sizeof(char)*256);
-		}*/
 
 
 		SendMessage(hFocusWnd, EM_GETSEL, (WPARAM)&start, NULL);

@@ -239,13 +239,6 @@ int CreateLoaderThread()
 {
 //	DWORD dwMsgId;
 //	HANDLE	handle;
-/*
-//	if ( ThreadLoaderStats==FALSE ) {
-		handle = CreateThread( NULL , 0, smLoaderThreadProc , 0 , 0, &dwMsgId );
-//	}
-
-	SetThreadPriority( handle , THREAD_PRIORITY_HIGHEST );		//클래스를 높게
-*/
 
 	smLoaderThreadProc( 0 );
 

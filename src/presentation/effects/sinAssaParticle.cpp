@@ -67,13 +67,6 @@ int sinAssaParticleKeyDown() //파티클 테스트( 이펙트 테스트)
 
 	//}
 
-/*
-	if(sinGetKeyClick('8')){    
-		AssaParticle_RisingBelt(&Posi,"belt-02.ASE",3,100);
-		//AssaParticle_Summon(lpCurPlayer);
-	}
-
-*/ 	
 	return TRUE;
 }
 
@@ -211,20 +204,6 @@ void sinAssaParticleProcess(cASSAEFFECT *pEffect)
 	}
 
 	//지속되는 스킬적용
-	/* (너무 야매스러워서 뺐다 )
-	for(int i = 0 ; i < MAX_CONTINUE_SKILL ; i++){ 
-		if(ContinueSkill[i].Flag){
-			ContinueSkill[i].Time[0]++;
-			switch(ContinueSkill[i].CODE){
-				case SKILL_WINDY:
-					if(ContinueSkill[i].Time[0] >= 3000 && (ContinueSkill[i].Time[0] % 3000)==0){
-						AssaParticle_Windy2(lpCurPlayer);
-					}
-				break;
-			}
-		}
-	}
-	*/
 }
 /*----------------------------------------------------------------------------*
 *							 스페셜 HIT +_+
@@ -868,17 +847,6 @@ int AssaParticle_Wide(POINT3D *pPosi , char *FileName ,int Num , int Time)
 
 
 		//파티클
-		/*
-		Assa = SetAssaEffect(120,FileName,0,pPosi,0);      
-		AssaGetAniFileMat(cAssaEffect[Assa]);
-		cAssaEffect[Assa]->AniDelayTime = EffectRandomPos(4,10);
-		cAssaEffect[Assa]->AniCount = EffectRandomPos(0,cAssaEffect[Assa]->AniMaxCount);
-		cAssaEffect[Assa]->Size.w = 1000; 
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE_ANGLE_SPEED;
-		cAssaEffect[Assa]->MoveSpeed.z = 256;
-		cAssaEffect[Assa]->NotFadeIn = 1;
-		cAssaEffect[Assa]->Time = Time;
-		*/
 	}
 	return TRUE;
 }
@@ -931,16 +899,6 @@ int AssaParticle_Area_Particle(POINT3D *Posi , char *FileName , int Range , int 
 int AssaParticle_After_Image(POINT3D *Posi , char *FileName , int Range , int Time)
 {
 	//파티클
-	/*
-	Assa = SetAssaEffect(70,FileName,0,Posi,0);                                 
-	cAssaEffect[Assa]->Size.w = 1500;  
-	cAssaEffect[Assa]->StartPosi.z = EffectRandomPos(16*Range,16*Range*2); 
-	AssaSetStartPosi(cAssaEffect[Assa]);
-	cAssaEffect[Assa]->Time = Time;
-	cAssaEffect[Assa]->MOVECODE = ASSA_DECRESIZE;
-	cAssaEffect[Assa]->ReSize.w = 10;
-	cAssaEffect[Assa]->ReSize.h = cAssaEffect[Assa]->ReSize.w;
-	*/
 
 	//요건 선형 파티클 
 	for(int i = 0 ; i < 3 ; i++){              
@@ -995,27 +953,6 @@ int AssaParticle_ElbowRush(cASSAEFFECT *pEffect)
 *-----------------------------------------------------------------------------*/	
 int AssaParticle_Piercing_Aura(cASSAEFFECT *pEffect)
 {
-/*
-	for(int i = 0; i < 100 ; i++){            
-		Assa = SetAssaEffect(100,"line.bmp",0,&pEffect->CenterPosi,0);              
-		cAssaEffect[Assa]->Size.w = 250;
-		cAssaEffect[Assa]->GatherSpeed = 40;
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE_GATHER;
-		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
-		cAssaEffect[Assa]->RDistance.z = EffectRandomPos(256*16,256*16*2);
-		cAssaEffect[Assa]->RAngle = EffectRandomPos(0,4096);
-		cAssaEffect[Assa]->StartPosi.z = cAssaEffect[Assa]->RDistance.z;
-		AssaSetStartPosi(cAssaEffect[Assa]);
-		cAssaEffect[Assa]->Time = EffectRandomPos(0,-300);
-
-		//각에따른 방향으로 Face를 Scale한다 
-		GetMoveLocation(  cAssaEffect[Assa]->StartPosi.x, cAssaEffect[Assa]->StartPosi.y,cAssaEffect[Assa]->StartPosi.z*2 , cAssaEffect[Assa]->Angle.x, cAssaEffect[Assa]->Angle.y, 0 );
-		cAssaEffect[Assa]->ScalePosi.x = GeoResult_X/2;
-		cAssaEffect[Assa]->ScalePosi.y = GeoResult_Y/2;
-		cAssaEffect[Assa]->ScalePosi.z = GeoResult_Z/2;
-
-	}
-*/
 
 	return TRUE;
 } 
@@ -1033,10 +970,6 @@ int AssaParticle_Windy2(smCHAR *pChar)
 		cAssaEffect[Assa]->CODE = ASSA_PARTICLE_WINDY;
 		cAssaEffect[Assa]->NotFadeIn = 1;
 
-/*
-		if( (i % 2) == 0)
-			AssaParticle_RisingParticleContinue(&cAssaEffect[Assa]->Posi,"star01Y_02.bmp",500,0,EffectRandomPos(50,80));
-*/
 	}
 	return TRUE;
 }
@@ -1100,13 +1033,6 @@ int AssaParticle_HolyMind(POINT3D *pPosi , int Flag)
 /*----------------------------------------------------------------------------*
 *				          LIGHT
 *-----------------------------------------------------------------------------*/	
-/*
-#define ASSA_COLOR_CODE_YELLOW		0x00000001
-#define ASSA_COLOR_CODE_BLUE		0x00000002
-#define ASSA_COLOR_CODE_GREEN		0x00000003
-#define ASSA_COLOR_CODE_VIOLET		0x00000004
-#define ASSA_COLOR_CODE_RED			0x00000005
-*/
 
 int AssaParticle_Char_Light(smCHAR *pChar ,  DWORD ColorCODE , int Time ,int MaxAlpha, int  SizeW ,int SizeH )
 {
@@ -1188,65 +1114,6 @@ int sinAssaUnionCoreEffect(smCHAR *pChar )
 
 	SetDynLight( pChar->pX, pChar->pY , pChar->pZ ,255, 150, 100, 150, 100 ,1);   
 	for(int i = 0 ; i < 10 ; i++){ 	    
-/*
-		///////라인  
-		Assa = SetAssaEffect(120,"fire01_02.bmp",pChar,0,0);          
-		cAssaEffect[Assa]->Size.w = 600; 
-		cAssaEffect[Assa]->MoveSpeed.y = 300;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*6,EffectRandomPos(0,4096));
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
-		if(Temp > 0 )Temp = -1;
-		else Temp = 1;
-		cAssaEffect[Assa]->RAngleSpeed = 100*Temp;
-		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
-		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_TRACE;
-		cAssaEffect[Assa]->cAssaTrace->SetLength(30); //연결길이를 잡는다
-		cAssaEffect[Assa]->NotFadeIn = 1;
-
-		/////// 파티클  
-		Assa = SetAssaEffect(120,"star01Y_01.bmp",pChar,0,0);         
-		cAssaEffect[Assa]->Size.w = 2000;  
-		cAssaEffect[Assa]->MoveSpeed.y = 200;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*8,EffectRandomPos(0,4096));
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE | ASSA_CHAR_POSI;
-		if(Temp2 > 0 )Temp2 = -1;
-		else Temp2 = 1;
-		cAssaEffect[Assa]->RAngleSpeed = 50*Temp2;
-		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
-		cAssaEffect[Assa]->cAssaTrace->SetLength(30); //연결길이를 잡는다
-		cAssaEffect[Assa]->NotFadeIn = 1;
-		AssaGetAniFileMat(cAssaEffect[Assa]);
-		cAssaEffect[Assa]->AniDelayTime = EffectRandomPos(10,15);
-		cAssaEffect[Assa]->AniCount = EffectRandomPos(0,cAssaEffect[Assa]->AniMaxCount);
-
-		//메쉬 
-		Assa = SetAssaEffect(70,"GreatHealing.ASE",pChar,0,4000);         
-		cAssaEffect[Assa]->AniMaxCount = 32; 
-		cAssaEffect[Assa]->AniDelayTime = 4;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*8,EffectRandomPos(0,4096));
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE|ASSA_CHAR_POSI;
-		cAssaEffect[Assa]->MoveSpeed.y = 200;
-		if(Temp3 > 0 )Temp3 = -1;
-		else Temp3 = 1;
-		cAssaEffect[Assa]->RAngleSpeed = 50 *Temp3;
-		cAssaEffect[Assa]->CODE = SKILL_GRAND_HEALING;
-		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
-*/
-		/*
-		//회전 
-		Assa = SetAssaEffect(120,"star06Y_04.bmp",pChar,0,0);                               
-		cAssaEffect[Assa]->Size.w = 1000;  
-		//cAssaEffect[Assa]->MoveSpeed.y = 300;
-		AssaGetCirclePosi(cAssaEffect[Assa],256*7,EffectRandomPos(0,4096));
-		cAssaEffect[Assa]->MOVECODE = ASSA_MOVE | ASSA_ROTATE |ASSA_CHAR_POSI;
-		if(Temp4 > 0 )Temp4 = -1;
-		else Temp4 = 1;
-		cAssaEffect[Assa]->RAngleSpeed = 50*Temp4;
-		cAssaEffect[Assa]->Time = EffectRandomPos(-5*i,-i*4);
-		cAssaEffect[Assa]->FACE_TYPE = ASSAFACE_SCALE;
-		cAssaEffect[Assa]->ScalePosi.y = 15000;
-		cAssaEffect[Assa]->NotFadeIn = 1;
-		*/
 
 		//회전 라인 
 		Assa = SetAssaEffect(200,"star06B_04.bmp",pChar,0,-3000);                

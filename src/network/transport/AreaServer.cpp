@@ -330,16 +330,3 @@ int RecvAreaServerMap( TRANS_SEVER_MAP *lpTransServerMap )
 	return TRUE;
 }
 
-/*
-//로딩중 화면 표시
-int OpenTimeCheckThread()
-{
-	DWORD	dwTimeCheckThreadID;
-
-	if ( !hTimeCheckThread ) {
-		hTimeCheckThread = CreateThread( NULL , 0, TimeCheckThread , 0 , 0, &dwTimeCheckThreadID );
-	}
-
-	return TRUE;
-}
-*/

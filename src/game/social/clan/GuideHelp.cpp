@@ -344,24 +344,6 @@ void CGuideHelp::Main()
 						nScl_Bar = tscr_Guide.topScrollLineNum(scrIconPos.top);
 					}
 					//수정전
-					/*if(pCursorPos.y < menuPos[11].top)
-					{
-						pCursorPos.y = menuPos[11].top;
-					}
-					if(pCursorPos.y > menuPos[11].top + 246)
-					{
-						pCursorPos.y = menuPos[11].top + 246;
-					}
-					ScrollSavePoint = pCursorPos;
-					nScl_Bar = tscr_Guide.topScrollLineNum(pCursorPos.y);
-					if(nHelpCountNamugi == nScl_Bar)
-					{
-						scrIconPos.top = menuPos[11].top + 246;
-						ScrollSavePoint.y = scrIconPos.top;
-					}
-					//ktj : 스크롤 아이콘 위치재설정
-					scrIconPos.top =  pCursorPos.y-8;//BackStartPos.y + SCROOBAR_TOP;					
-					*/
 				}
 				else
 					GuideHelpButton[0] = 0;
@@ -455,17 +437,6 @@ void CGuideHelp::Main()
 					}
 					nScl_Bar = tscr_Guide.topScrollLineNum(scrIconPos.top);
 					//scrIconPos.top = pCursorPos.y;
-					/*if(nHelpCountNamugi == nScl_Bar)
-					{
-						//nHelpCountNamugi = nScl_Bar;
-						scrIconPos.top = menuPos[11].top + 246;
-						ScrollSavePoint.y = scrIconPos.top;
-					}
-					else
-					{
-						//ktj : 스크롤 아이콘 위치재설정
-						scrIconPos.top =  ScrollSavePoint.y-8;//BackStartPos.y + SCROOBAR_TOP;
-					}*/
 					GuideHelpButton[0] = 0;
 					break;
 				}
@@ -508,33 +479,6 @@ void CGuideHelp::Main()
 
 				
 				
-				/*if(nHelpCountNamugi == nScl_Bar)
-				{
-					scrIconPos.top = menuPos[15].top + 246;
-					ScrollSavePoint.y = scrIconPos.top;
-				}
-				if(pCursorPos.y > menuPos[15].top + 246)
-				{
-					scrIconPos.top = menuPos[15].top + 246;
-				}
-				else if(pCursorPos.y < menuPos[15].top)
-				{
-					scrIconPos.top = menuPos[15].top;
-				}
-				else
-				{
-					//ktj : 스크롤 아이콘 위치재설정
-					scrIconPos.top =  pCursorPos.y;//BackStartPos.y + SCROOBAR_TOP;				
-				}*/
-				/*nScl_Bar = tscr_Guide.topScrollLineNum(pCursorPos.y);
-				//ktj : 스크롤 아이콘 위치재설정
-				if(pCursorPos.y > menuPos[15].top + 246)
-				{
-					scrIconPos.top = menuPos[15].top + 246;
-				}
-				else
-					scrIconPos.top =  pCursorPos.y-8;//BackStartPos	
-					*/
 				
 				break;
 			default:
@@ -558,11 +502,6 @@ void CGuideHelp::Main()
 
 					//ScrollSavePoint = pCursorPos;
 					
-					/*if(nHelpCountNamugi == nScl_Bar)
-					{
-						scrIconPos.top = menuPos[11].top + 246;
-						ScrollSavePoint.y = scrIconPos.top;
-					}*/
 					//ktj : 스크롤 아이콘 위치재설정
 					//scrIconPos.top =  pCursorPos.y-8;//BackStartPos.y + SCROOBAR_TOP;					
 				}
@@ -1102,71 +1041,6 @@ void CGuideHelp::InitLevelHelpLabel()
 		GetPrivateProfileString("Level_79","Subj","Error",LevelHelp[26],1024,LEVELLABEL);
 		GetPrivateProfileString("Level_80","Subj","Error",LevelHelp[27],1024,LEVELLABEL);		
 	}
-/*
-	if(sinChar->JOB_CODE < 5) // 템스크론과 모라이언의 구분인것 같음 by teze
-	{		
-		strcpy(LevelHelp[0],"프리스톤 테일에 오신것을 환영합니다");
-		strcpy(LevelHelp[1],"포인트 분배는 이렇게");
-		strcpy(LevelHelp[2],"물약 쉽게 사용하기");
-		strcpy(LevelHelp[3],"미니맵 보기");
-		strcpy(LevelHelp[4],"2가지의 장비 착용하기");
-		strcpy(LevelHelp[5],"동료 하는 방법");
-		strcpy(LevelHelp[6],"자동 공격");
-		strcpy(LevelHelp[7],"워프 게이트 이용방법");
-		strcpy(LevelHelp[8],"특화아이템");
-		strcpy(LevelHelp[9],"스킬 배우기");		
-		strcpy(LevelHelp[10],"포스 오브 시스템");//HoDong //11레벨
-		strcpy(LevelHelp[11],"조합으로 강력해지는 아이템,믹스처 시스템"); //12레벨
-		strcpy(LevelHelp[12],"가공을 통한 아이템 성능 향상 에이징 시스템");
-		strcpy(LevelHelp[13],"모두를 하나로 묶어주는 클랜시스템");	
-		strcpy(LevelHelp[14],"보다 강력한 스킬을 배울 수 있는 전업시스템");
-		strcpy(LevelHelp[15],"저주 받은 도시 네비스코");
-		strcpy(LevelHelp[16],"시련의 탑(벨라트라)에 참여해보자");
-		strcpy(LevelHelp[17],"강한 전사만이 갈 수 있는 레벨 제한구역");
-		strcpy(LevelHelp[18],"레벨 40은 이렇다.");
-		strcpy(LevelHelp[19],"고대감옥 1층을 가보고 클랜을 만들어보자");
-		strcpy(LevelHelp[20],"고대감옥 2층도 가보자");
-		strcpy(LevelHelp[21],"더욱 깊숙한 사막과 동굴을 탐험하자");
-		strcpy(LevelHelp[22],"고대감옥 3층을 가보자");
-		strcpy(LevelHelp[23],"어둠의 성전의 입구가 열렸다");
-		strcpy(LevelHelp[24],"어둠의 신전 1층을 가보자");
-		strcpy(LevelHelp[25],"어둠의 신전 2층을 가보자");
-		strcpy(LevelHelp[26],"가까워진 혼돈의 철로");//HoDong
-		strcpy(LevelHelp[27],"혼돈의 철로로, 그리고 바벨을 만나보자");//by teze
-	}
-	else
-	{
-		
-		strcpy(LevelHelp[0],"프리스톤 테일에 오신것을 환영합니다");
-		strcpy(LevelHelp[1],"포인트 분배는 이렇게");
-		strcpy(LevelHelp[2],"물약 쉽게 사용하기");
-		strcpy(LevelHelp[3],"미니맵 보기");
-		strcpy(LevelHelp[4],"2가지의 장비 착용하기");
-		strcpy(LevelHelp[5],"동료 하는 방법");
-		strcpy(LevelHelp[6],"자동 공격");
-		strcpy(LevelHelp[7],"워프 게이트 이용방법");
-		strcpy(LevelHelp[8],"특화아이템");
-		strcpy(LevelHelp[9],"스킬 배우기");		
-		strcpy(LevelHelp[10],"포스 오브 시스템");//HoDong //11레벨
-		strcpy(LevelHelp[11],"조합으로 강력해지는 아이템,믹스처 시스템"); //12레벨
-		strcpy(LevelHelp[12],"가공을 통한 아이템 성능 향상 에이징 시스템");
-		strcpy(LevelHelp[13],"모두를 하나로 묶어주는 클랜시스템");	
-		strcpy(LevelHelp[14],"보다 강력한 스킬을 배울 수 있는 전업시스템");
-		strcpy(LevelHelp[15],"저주 받은 도시 네비스코");
-		strcpy(LevelHelp[16],"시련의 탑(벨라트라)에 참여해보자");
-		strcpy(LevelHelp[17],"강한 전사만이 갈 수 있는 레벨 제한구역");
-		strcpy(LevelHelp[18],"레벨 40은 이렇다.");
-		strcpy(LevelHelp[19],"고대감옥 1층을 가보고 클랜을 만들어보자");
-		strcpy(LevelHelp[20],"고대감옥 2층도 가보자");
-		strcpy(LevelHelp[21],"더욱 깊숙한 사막과 동굴을 탐험하자");
-		strcpy(LevelHelp[22],"고대감옥 3층을 가보자");
-		strcpy(LevelHelp[23],"어둠의 성전의 입구가 열렸다");
-		strcpy(LevelHelp[24],"어둠의 신전 1층을 가보자");
-		strcpy(LevelHelp[25],"어둠의 신전 2층을 가보자");
-		strcpy(LevelHelp[26],"가까워진 혼돈의 철로");//HoDong
-		strcpy(LevelHelp[27],"혼돈의 철로로, 그리고 바벨을 만나보자");//by teze
-	}
-*/
 }
 
 
@@ -1304,18 +1178,6 @@ void CGuideHelp::CheckLevel(int level)
 			nLevelHelpCount = 24;
 		}
 	}
-	/*
-	if((level >=70) &&(level < 80))
-	{
-		if(sinChar->JOB_CODE <5)
-		{
-			nLevelHelpCount = 24;
-		}
-		else
-		{
-			nLevelHelpCount = 24;
-		}
-	}*/
 	//by teze
 	if((level >=70) &&(level < 75))
 	{
@@ -1638,15 +1500,6 @@ jmp1:
 				dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
 			}
 			
-			/*
-			if(sw==2){
-				SetTextColor( hdc, RGB(255, 255, 255));	//클랜이름입력시 흰색				
-			}
-			else {
-				SetTextColor( hdc, RGB(230, 255, 240));	//일반글자색
-			}
-			dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
-			*/
 			
 
 			ZeroMemory(strbuf, sizeof(strbuf));
@@ -1728,15 +1581,6 @@ jmp1:
 				dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
 			}
 			
-			/*
-			if(sw==2){
-				SetTextColor( hdc, RGB(255, 255, 255));	//클랜이름입력시 흰색				
-			}
-			else {
-				SetTextColor( hdc, RGB(230, 255, 240));	//일반글자색
-			}
-			dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
-			*/
 			
 
 			ZeroMemory(strbuf, sizeof(strbuf));
@@ -1818,15 +1662,6 @@ jmp1:
 				dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
 			}
 			
-			/*
-			if(sw==2){
-				SetTextColor( hdc, RGB(255, 255, 255));	//클랜이름입력시 흰색				
-			}
-			else {
-				SetTextColor( hdc, RGB(230, 255, 240));	//일반글자색
-			}
-			dsTextLineOut(hdc, x, y, strbuf, lstrlen(strbuf));
-			*/
 			
 
 			ZeroMemory(strbuf, sizeof(strbuf));
@@ -1886,18 +1721,6 @@ int CGuideHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float 
 	float x2 = (x+w);
 	float y2 = (y+h);
 	
-	/*
-	if(x1 < clipLeft)
-		x1 = clipLeft;
-	if(y1 < clipTop)
-		y1 = clipTop;
-
-	if(x2 >= clipRight)
-		x2 = clipRight-1;
-
-	if(y2 >= clipBottom)
-		y2 = clipBottom-1;
-	*/
 
 	//x1, y1, x2, y2 는 클립된 사각영역이다..
 	Priston::Render::ScreenVertex tlVertex[4];
@@ -1910,50 +1733,8 @@ int CGuideHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float 
 		tlVertex[cnt].specular  =  RGBA_MAKE( specular,specular,specular,0 );
 		tlVertex[cnt].sz = 0;
 	}
-	/*
-	tlVertex[0].sx = x1;
-	tlVertex[0].sy = y1;
-	tlVertex[0].tu = 1.0f*( (x1-(float)x)/w);
-	tlVertex[0].tv = 1.0f*( (y1-(float)y)/h);
-	
-	tlVertex[1].sx = x1;
-	tlVertex[1].sy = y2;
-	tlVertex[1].tu = 1.0f*( (x1-(float)x)/w);
-	tlVertex[1].tv = 1.0f*( (y2-(float)y)/h);
-	
-	tlVertex[2].sx = x2;
-	tlVertex[2].sy = y1;
-	tlVertex[2].tu = 1.0f*( (x2-(float)x)/w);
-	tlVertex[2].tv = 1.0f*( (y1-(float)y)/h);
-	
-	tlVertex[3].sx = x2;
-	tlVertex[3].sy = y2;
-	tlVertex[3].tu = 1.0f*( (x2-(float)x)/w);
-	tlVertex[3].tv = 1.0f*( (y2-(float)y)/h);
-	*/
 	
 	//이게 진짜...
-	/*
-	tlVertex[0].sx = x1;
-	tlVertex[0].sy = y1;
-	tlVertex[0].tu = 1.0f*(float)( (x1-(float)x)/(float)w);
-	tlVertex[0].tv = 1.0f*(float)( (y1-(float)y)/(float)h);
-	
-	tlVertex[1].sx = x1;
-	tlVertex[1].sy = y2;
-	tlVertex[1].tu = 1.0f*(float)( (x1-(float)x)/(float)w);
-	tlVertex[1].tv = 1.0f*(float)( (y2-(float)y)/(float)h);
-	
-	tlVertex[2].sx = x2;
-	tlVertex[2].sy = y1;
-	tlVertex[2].tu = 1.0f*(float)( (x2-(float)x)/(float)w);
-	tlVertex[2].tv = 1.0f*(float)( (y1-(float)y)/(float)h);
-	
-	tlVertex[3].sx = x2;
-	tlVertex[3].sy = y2;
-	tlVertex[3].tu = 1.0f*(float)( (x2-(float)x)/(float)w);
-	tlVertex[3].tv = 1.0f*(float)( (y2-(float)y)/(float)h);
-	*/
 
 	
 	tlVertex[0].sx = x1;
@@ -1976,27 +1757,6 @@ int CGuideHelp::dsDrawTexImageFloat( int Mat , float x, float y, float w, float 
 	tlVertex[3].tu = 1.0f;
 	tlVertex[3].tv = 1.0f;
 	
-	/*
-	tlVertex[0].sx = x;
-	tlVertex[0].sy = y;
-	tlVertex[0].tu = 0;
-	tlVertex[0].tv = 0;
-
-	tlVertex[1].sx = x;
-	tlVertex[1].sy = y+h;
-	tlVertex[1].tu = 0;
-	tlVertex[1].tv = 1;
-
-	tlVertex[2].sx = x+w;
-	tlVertex[2].sy = y;
-	tlVertex[2].tu = 1;
-	tlVertex[2].tv = 0;
-
-	tlVertex[3].sx = x+w;
-	tlVertex[3].sy = y+h;
-	tlVertex[3].tu = 1;
-	tlVertex[3].tv = 1;
-	*/
 
 	//뒤집힌면 그리기
 	//renderDevice.SetCullMode(Priston::Render::CullMode::None);

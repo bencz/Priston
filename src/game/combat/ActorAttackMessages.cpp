@@ -112,17 +112,6 @@ int smCHAR::SendTransAttack( smCHAR *lpChar , smWINSOCK *lpsmsock , int AttackCo
 		return FALSE;
 	}
 */
-/*
-	if ( smConfig.DebugMode ) {
-		//스킬 테스트
-		if ( lpChar && VRKeyBuff[ VK_CONTROL ] && MouseButton[1] ) {
-			//범위형 공격
-			//BeginSkill( SKILL_PLAY_METEO , 0 , lpChar ,0,0,0 );
-			AddChatBuff( "메테오 사용불가~ 메롱" );
-			return TRUE;
-		}
-	}
-*/
 
 	if ( lpsmsock ) {
 		lpPlayInfo = (rsPLAYINFO *)lpsmsock->ExtData1;

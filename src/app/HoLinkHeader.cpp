@@ -75,12 +75,6 @@ int DrawOpening()
 	{
 		renderDevice.BeginScene();
 		
-			/*
-			POINT mousePos;
-			GetCursorPos(&mousePos);
-			ScreenToClient(hwnd, &mousePos);
-			dsDrawTexImage(MatHoCursorDefault , mousePos.x, mousePos.y ,32,32,255);
-			*/
 
 		DrawCursor();
 		renderDevice.EndScene();
@@ -270,13 +264,6 @@ int DrawInterfaceParty()
 
 	EffectHitBoard.Draw();
 	
-	/*
-	if(MouseButton[0])
-	{
-		EffectHitBoard.Start("200", TRUE);
-		MouseButton[0] = FALSE;
-	}
-	*/
 	return TRUE;
 }
 

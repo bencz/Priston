@@ -319,17 +319,6 @@ int smCHAR::MoveAngle( int step )
 int smCHAR::ChangeMoveMode()
 {
 //CHRMOTION_STATE_RUN
-/*
-							if ( !SetMotionFromCode( CHRMOTION_STATE_SOMETIME ) ) {
-								Angle.y = (cnt<<4)&ANGCLIP;
-								ChangeMotion( CHRMOTION_WALK );						
-							}						
-						}
-						else {
-							if ( !SetMotionFromCode( TRUE ) ) {
-								Angle.y = (cnt<<4)&ANGCLIP;
-								ChangeMotion( CHRMOTION_WALK );						
-*/
 	if ( MoveMode==0 ) MoveMode = 1;
 	else MoveMode = 0;
 

@@ -134,10 +134,6 @@ int sinSkillTestKey()
 	
 	POINT3D Posi = {lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ}; 
 
-/*
-	if(VRKeyBuff['4'])
-		Holy_Body_Effect(lpCurPlayer);
-*/
 	if(sinGetKeyClick('4')){           
 		
 		switch(KeyCount){
@@ -309,14 +305,6 @@ void sinSkillEffectMove(cSINEFFECT2 *pEffect)
 			Posi.y = pEffect->sinFace.y;
 			Posi.z = pEffect->sinFace.z;
 
-			/*
-			if((pEffect->Time % 50 ) == 0 )
-				pEffect->ActionTime[0]++;
-
-			if((pEffect->Time % (pEffect->ActionTime[0]+1)) == 0){
-				
-			}
-			*/
 			sinEffect_Agony_Particle(&Posi);
 			
 
@@ -441,13 +429,6 @@ void sinSkillEffectMove(cSINEFFECT2 *pEffect)
 			pEffect->Posi.x = pEffect->pChar->pX + pEffect->RotatePosi.x;
 			pEffect->Posi.z = pEffect->pChar->pZ + pEffect->RotatePosi.z;
 			pEffect->MoveSpeed.y +=20;
-/*
-			if(pEffect->ActionTime[0] < pEffect->Time){
-				pEffect->ActionTime[0] +=50;
-				pEffect->MoveSpeed.y *= -1;
-
-			}
-*/
 			pEffect->Posi.y = pEffect->pChar->pY + 7000 + pEffect->MoveSpeed.y;
 			pEffect->Angle.y = -((pEffect->RotateAngle)+ANGLE_270)&ANGCLIP; 
  
@@ -488,37 +469,6 @@ void sinSkillEffectMove(cSINEFFECT2 *pEffect)
 
 		break;
 
-		/*
-		case SKILL_HEALING:   //현제 이곳은 힐링이 아니다 그냥 쓰고있다 
-			pEffect->MoveSpeed.y +=128;        
-			pEffect->RotateAngle += 100;
-			pEffect->RotateDistance.z -= pEffect->Time;   
-			pEffect->RotatePosi.x =  pEffect->RotateDistance.y*GetCos[ pEffect->RotateAngle&ANGCLIP ] + pEffect->RotateDistance.z*GetSin[ pEffect->RotateAngle&ANGCLIP ];     
-			pEffect->RotatePosi.z = -pEffect->RotateDistance.y*GetSin[ pEffect->RotateAngle&ANGCLIP ] + pEffect->RotateDistance.z*GetCos[ pEffect->RotateAngle&ANGCLIP ];
-			
-			pEffect->RotatePosi.x >>=16;
-			pEffect->RotatePosi.z >>=16;
-
-			if(pEffect->Index == 1){
-				pEffect->sinFace.x = pEffect->pChar->pX + pEffect->RotatePosi.x;
-				pEffect->sinFace.z = pEffect->pChar->pZ + pEffect->RotatePosi.z;
-			}
-			if(pEffect->Index == 2){
-				pEffect->sinFace.x = pEffect->pChar->pX + pEffect->RotatePosi.z;
-				pEffect->sinFace.z = pEffect->pChar->pZ + pEffect->RotatePosi.x;
-			}
-
-			pEffect->sinFace.y = pEffect->pChar->pY + 13000 - pEffect->MoveSpeed.y;
-
-			Posi.x = pEffect->sinFace.x;
-			Posi.y = pEffect->sinFace.y;
-			Posi.z = pEffect->sinFace.z;
-
-			sinEffect_Healing_Particle2(&Posi); 
-			Posi.y += 1000;
-			sinEffect_Healing_Particle(&Posi); 
-		break;
-		*/
 
 		case SKILL_FIRE_BOLT:  
 			pEffect->sinFace.x += pEffect->MoveSpeed.x;                 
@@ -582,13 +532,6 @@ void sinSkillEffectMove(cSINEFFECT2 *pEffect)
 
 			pEffect->Posi.z += pEffect->MoveSpeed.z;
 			sinEffect_Sword_Blast_Particle(&pEffect->Posi);
-/*			
-			if(sinEfect_CheckCrash(pEffect)){ //충돌체크
-				//pEffect->Posi.y -= 3000; //날치기 보정
-				sinEffect_SkillHit(pEffect->CODE,&pEffect->Posi);
-				*pEffect = {}; //초기화 한다
-			}
-*/
 		break;
 
 		case SIN_PARTICLE_SWORDBLAST: 
@@ -642,23 +585,6 @@ int sinEffect_Sword_Blast(smCHAR *pChar , smCHAR *desChar)
 		//cSinEffect2[Index2].Angle.y = GeoResult_Y;
 		cSinEffect2[Index2].Angle.x = GeoResult_X; 
 		cSinEffect2[Index2].Angle.y = (-(GeoResult_Y&ANGCLIP)+ANGLE_180)&ANGCLIP;
-/*	
-		if((cSinEffect2[Index2].DesChar->pX - cSinEffect2[Index2].pChar->pX) >0)
-			cSinEffect2[Index2].MoveSpeed.x = 200;
-		else
-			cSinEffect2[Index2].MoveSpeed.x = -200;
-
-		if((cSinEffect2[Index2].DesChar->pY - cSinEffect2[Index2].pChar->pY) >0)
-			cSinEffect2[Index2].MoveSpeed.y = 1;
-		else
-			cSinEffect2[Index2].MoveSpeed.y = -1;
-
-		if((cSinEffect2[Index2].DesChar->pZ - cSinEffect2[Index2].pChar->pZ) >0)
-			cSinEffect2[Index2].MoveSpeed.z = 200;
-		else
-			cSinEffect2[Index2].MoveSpeed.z = -200;
-
-*/	
 
 		cSinEffect2[Index2].MoveSpeed.x = ( cSinEffect2[Index2].DesChar->pX - cSinEffect2[Index2].pChar->pX)/20;
 		cSinEffect2[Index2].MoveSpeed.y = ( cSinEffect2[Index2].DesChar->pY - cSinEffect2[Index2].pChar->pY)/100;
@@ -745,12 +671,6 @@ int sinEffect_Holy_Body(smCHAR *pChar)
 	//sinEffect_WideContinueLine(pChar,MatHolyBody[1],40,7000);
 
 
-/*
-	cSinEffect2[Index2].AlphaTime = 40;
-	cSinEffect2[Index2].AlphaCount = 1;
-	cSinEffect2[Index2].AlphaAmount = 10;
-	//cSinEffect2[Index2].Color_A = 175;
-*/
 	
 
 	
@@ -1002,15 +922,6 @@ int sinEffect_MultiSpark(smCHAR *pChar , smCHAR *desChar , int Num)
 			cSinEffect2[Index2].MoveSpeed.z = ( (cSinEffect2[Index2].DesPosi.z+cSinEffect2[Index2].pChar->pZ) - cSinEffect2[Index2].sinFace.z)/20;
 
 		}
-		/*
-		for(int j = 0 ; j < 10 ; j++){
-			sinGetMoveLocation2(&cSinEffect2[Index2]);   
-  			GetMoveLocation( 0 , 0, 512, TempAngleX, cSinEffect2[Index2].Angle.y, 0 );
-			cSinEffect2[Index2].Posi.x  += GeoResult_X;
-			cSinEffect2[Index2].Posi.y  += GeoResult_Y;
-			cSinEffect2[Index2].Posi.z  += GeoResult_Z;
-		}
-		*/
 	
 //		ReadTextures();	//텍스쳐 로딩 
 		cSinEffect2[Index2].BoneFlag = 1;
@@ -1018,54 +929,6 @@ int sinEffect_MultiSpark(smCHAR *pChar , smCHAR *desChar , int Num)
 	return TRUE;
 }
 
-/*
-int MultiSpark_Effect(smCHAR *pChar , smCHAR *desChar)
-{
-	int Size;  
-	for(int i = 0 ; i < 100 ; i++){                                             
-		Index2 = sinSearchEmptyIndex();                                                          
-		sinEffectDefaultSet(Index2 , SIN_EFFECT_FACE ,pChar,0,10000);
-		cSinEffect2[Index2].sinFace.MatNum = MatMultiSpark[0];
-		cSinEffect2[Index2].lpMatAni = MatMultiSpark;
-		cSinEffect2[Index2].AniMax = 4;
-		cSinEffect2[Index2].AniTime = 10;
-		cSinEffect2[Index2].AniCount = i%3;
-		//cSinEffect2[Index2].AniReverseNum = 1; //리버스 애니메이션 
-		Size = EffectRandom()%1000+500;
-
-		cSinEffect2[Index2].sinFace.height = Size;
-		cSinEffect2[Index2].sinFace.width  = Size;
-		cSinEffect2[Index2].Max_Time = 40;
-		cSinEffect2[Index2].Angle.x = ((EffectRandom()%(4096/2))-ANGLE_90)&ANGCLIP; 
-		cSinEffect2[Index2].Angle.z = 0;
-		cSinEffect2[Index2].Angle.y = EffectRandom()%4096;
-		cSinEffect2[Index2].Time  -= i/5;
-
-		cSinEffect2[Index2].MoveSpeed.z = 256;
-		cSinEffect2[Index2].CODE = SKILL_MULTISPARK;
-		cSinEffect2[Index2].DesChar = desChar;
-		cSinEffect2[Index2].ActionTime[0] = 20;
-
-		//좌표를 구해온다  
-		
-		for(int j = 0 ; j < 3 ; j++){
-			sinGetMoveLocation2(&cSinEffect2[Index2]);   
-  			GetMoveLocation( 0 , 0, 512, cSinEffect2[Index2].Angle.x, cSinEffect2[Index2].Angle.y, 0 );
-			cSinEffect2[Index2].sinFace.x  += GeoResult_X;
-			cSinEffect2[Index2].sinFace.y  += GeoResult_Y;
-			cSinEffect2[Index2].sinFace.z  += GeoResult_Z;
-		}
-	
-		if(desChar){
-			cSinEffect2[Index2].MoveSpeed.x = (desChar->pX - cSinEffect2[Index2].sinFace.x)/20;
-			cSinEffect2[Index2].MoveSpeed.y = (desChar->pY - cSinEffect2[Index2].sinFace.y)/20;
-			cSinEffect2[Index2].MoveSpeed.z = (desChar->pZ - cSinEffect2[Index2].sinFace.z)/20;
-		}
-
-	}
-	return TRUE;
-}
-*/
 //멀티 스파크 파티클 
 int sinEffect_MultiSpark_Particle(POINT3D *pPosi)
 {
@@ -1133,37 +996,6 @@ int sinEffect_Agony(smCHAR *pChar)
 
 	cSinEffect2[Index2].RotateDistance.z = 128*16*3;
 
-	/*
-	int Size;
-	SetLightFlag = 0; 
-	SetDynLight( pPosi->x  , pPosi->y , pPosi->z ,255, 255, 255, 255, 200 ,1);                    
-	for(int i = 0 ; i < 30 ; i++){                                                                   
-		Index2 = sinSearchEmptyIndex() ;                                                          
-		sinEffectDefaultSet(Index2 , SIN_EFFECT_FACE ,0,pPosi,0);
-		cSinEffect2[Index2].sinFace.MatNum = MatAgony[0];
-		Size = EffectRandom()%1000+500;
-		cSinEffect2[Index2].sinFace.height = Size;
-		cSinEffect2[Index2].sinFace.width = Size;
-
-		cSinEffect2[Index2].RotateAngle = i*128;
-		cSinEffect2[Index2].RotateDistance.z = 256*(EffectRandom()%10+15);
-		cSinEffect2[Index2].RotatePosi.x =  GetCos[ cSinEffect2[Index2].RotateAngle&ANGCLIP ] + cSinEffect2[Index2].RotateDistance.z*GetSin[ cSinEffect2[Index2].RotateAngle&ANGCLIP ];     
-		cSinEffect2[Index2].RotatePosi.z = -GetSin[ cSinEffect2[Index2].RotateAngle&ANGCLIP ] + cSinEffect2[Index2].RotateDistance.z*GetCos[ cSinEffect2[Index2].RotateAngle&ANGCLIP ];
-		cSinEffect2[Index2].RotatePosi.x >>=16;
-		cSinEffect2[Index2].RotatePosi.z >>=16;
-		cSinEffect2[Index2].sinFace.x += cSinEffect2[Index2].RotatePosi.x;
-		cSinEffect2[Index2].sinFace.z += cSinEffect2[Index2].RotatePosi.z;
-		cSinEffect2[Index2].Max_Time = 30;
-		cSinEffect2[Index2].Time = (EffectRandom()%70)*-1;
-		cSinEffect2[Index2].MoveSpeed.y = EffectRandom()%250 + 250;
-		cSinEffect2[Index2].CODE = SKILL_AGONY;
-		cSinEffect2[Index2].AlphaAmount = 3;
-		cSinEffect2[Index2].AlphaCount  = 1;
-		cSinEffect2[Index2].AlphaTime   = cSinEffect2[Index2].Max_Time-30;
-	}
-	Agony_Effect_Particle(pPosi);
-
-	*/
 
 	return TRUE;
 }
@@ -1203,39 +1035,6 @@ int sinEffect_Agony_Particle(POINT3D *pPosi)
 	cSinEffect2[Index2].MoveSpeed.y = EffectRandom()%50+5;
 
 
-	/*
-	int Size;  
-	for(int i = 0 ; i < 40 ; i++){                                  
-		Index2 = sinSearchEmptyIndex();                                                         
-		sinEffectDefaultSet(Index2 , SIN_EFFECT_FACE ,0,pPosi,5000);
-		cSinEffect2[Index2].sinFace.MatNum = MatAgony[1];
-		Size = EffectRandom()%1000+500;
-		cSinEffect2[Index2].sinFace.height = Size;
-		cSinEffect2[Index2].sinFace.width  = Size;
-		cSinEffect2[Index2].Max_Time = 20;
-		cSinEffect2[Index2].Angle.x = ((EffectRandom()%(4096/2))-ANGLE_90)&ANGCLIP; 
-		cSinEffect2[Index2].Angle.z = 0;
-		cSinEffect2[Index2].Angle.y = EffectRandom()%4096;
-		cSinEffect2[Index2].Time  -= (i+1/3);
-
-		cSinEffect2[Index2].MoveSpeed.z = 128;
-		cSinEffect2[Index2].CODE = SIN_PARTICLE_AGONY;
-
-		//좌표를 구해온다  
-		for(int j = 0 ; j < 100 ; j++){
-			sinGetMoveLocation2(&cSinEffect2[Index2]);   
-  			GetMoveLocation( 0 , 0, 256, cSinEffect2[Index2].Angle.x, cSinEffect2[Index2].Angle.y, 0 );
-			cSinEffect2[Index2].sinFace.x  += GeoResult_X;
-			cSinEffect2[Index2].sinFace.y  += GeoResult_Y;
-			cSinEffect2[Index2].sinFace.z  += GeoResult_Z;
-		}
-		cSinEffect2[Index2].MoveSpeed.x = (cSinEffect2[Index2].sinFace.x - pPosi->x)/40; 
-		cSinEffect2[Index2].MoveSpeed.y = (cSinEffect2[Index2].sinFace.y - (pPosi->y+5000))/40;
-		cSinEffect2[Index2].MoveSpeed.z = (cSinEffect2[Index2].sinFace.z - pPosi->z)/40;
-
-
-	}
-	*/
 
 
 	return TRUE;
@@ -1265,18 +1064,6 @@ int sinEffect_HolyMind(smCHAR *pChar , int Time)
 	cSinEffect2[Index2].RotateDistance.z = 128*16*3;
 	cSinEffect2[Index2].BoneFlag = 1 ; //홀리마인드 파티클 본
 
-	/*
-	if(pChar->PatHeight < 5000 ) HeightNum = 0;    //키조정을 위해서     
-	if(pChar->PatHeight < 10000) HeightNum = 500;
-	if(pChar->PatHeight < 15000 ) HeightNum = 1000;
-	if(pChar->PatHeight < 20000 ) HeightNum = 2000;
-	if(pChar->PatHeight < 25000 ) HeightNum = 3000;
-	if(pChar->PatHeight < 30000 ) HeightNum = 4000;
-	if(pChar->PatHeight < 35000 ) HeightNum = 5000;
-	if(pChar->PatHeight < 40000 ) HeightNum = 6000;
-	if(pChar->PatHeight < 45000 ) HeightNum = 7000;
-	if(pChar->PatHeight < 50000 ) HeightNum = 8000;
-	*/
 
 
 	Index2 = sinSearchEmptyIndex();   
@@ -1500,36 +1287,6 @@ int sinEffect_Zenith_Particle(POINT3D *pPosi , int R , int G , int B)
 	cSinEffect2[Index2].Angle.x = ANGLE_270;//ANGLE_270;  //x,z 축으로 회전하면 수직이 된다  
 	sinCreateObject(&cSinEffect2[Index2]); //오브젝트를 생성한다 
 
-	/*
-	int Size;
-	Index2 = sinSearchEmptyIndex();                                                                       
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_FACE ,0,pPosi,0);     
-	cSinEffect2[Index2].sinFace.MatNum = MatHolyMind[0]; 
-	Size = EffectRandom()%500 + 500;
-	cSinEffect2[Index2].sinFace.height = Size;
-	cSinEffect2[Index2].sinFace.width  = Size;
-	cSinEffect2[Index2].Max_Time = EffectRandom()%3+1;
-	//cSinEffect2[Index2].CODE = SIN_PARTICLE_HEALING;
-	cSinEffect2[Index2].CODE = SIN_PARTICLE_ZENITH;
-	cSinEffect2[Index2].Gravity = EffectRandom()%10+5;
-	cSinEffect2[Index2].ActionTime[0] = 70;
-
-	cSinEffect2[Index2].AlphaTime = cSinEffect2[Index2].Max_Time - 50;
-	cSinEffect2[Index2].AlphaAmount = 5;
-	cSinEffect2[Index2].AlphaCount = 1;
-	
-
-	cSinEffect2[Index2].sinFace.x += EffectRandom()%100;
-	cSinEffect2[Index2].sinFace.y += EffectRandom()%100;
-	cSinEffect2[Index2].sinFace.z += EffectRandom()%100;
-
-	cSinEffect2[Index2].MoveSpeed.x = EffectRandom()%3;
-	cSinEffect2[Index2].MoveSpeed.z = EffectRandom()%3;
-	cSinEffect2[Index2].MoveSpeed.y = EffectRandom()%50+5;
-	cSinEffect2[Index2].sinFace.r = R;
-	cSinEffect2[Index2].sinFace.g = G;
-	cSinEffect2[Index2].sinFace.b = B;
-	*/
 
 
 
@@ -1576,33 +1333,6 @@ int sinEffect_Healing(smCHAR *pChar)
 	cSinEffect2[Index2].sinFace.x += cSinEffect2[Index2].RotatePosi.x;
 	cSinEffect2[Index2].sinFace.z += cSinEffect2[Index2].RotatePosi.z;
 	cSinEffect2[Index2].BoneFlag = 1;
-/*
-	Index2 = sinSearchEmptyIndex();                                                                   
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_FACE ,pChar,0,13000); 
-	cSinEffect2[Index2].sinFace.MatNum = MatAgony[0]; 
-	Size = 2000;
-	cSinEffect2[Index2].sinFace.height = Size;
-	cSinEffect2[Index2].sinFace.width  = Size;
-	cSinEffect2[Index2].Max_Time = 80; 
-	cSinEffect2[Index2].CODE = SKILL_HEALING;
-	cSinEffect2[Index2].RotateDistance.z = 128*24*2;
-	cSinEffect2[Index2].Index = 1;
-	cSinEffect2[Index2].Time = -25;
-	cSinEffect2[Index2].BoneFlag = 1;
-
-	Index2 = sinSearchEmptyIndex();                                                                   
-	sinEffectDefaultSet(Index2 , SIN_EFFECT_FACE ,pChar,0,13000); 
-	cSinEffect2[Index2].sinFace.MatNum = MatAgony[0]; 
-	Size = 2000;
-	cSinEffect2[Index2].sinFace.height = Size;
-	cSinEffect2[Index2].sinFace.width  = Size;
-	cSinEffect2[Index2].Max_Time = 80; 
-	cSinEffect2[Index2].CODE = SKILL_HEALING;
-	cSinEffect2[Index2].RotateDistance.z = 128*24*2;
-	cSinEffect2[Index2].Index = 2;
-	cSinEffect2[Index2].Time = -20;
-	cSinEffect2[Index2].BoneFlag = 1;
-*/
 
 	return TRUE;
 }
@@ -1885,11 +1615,6 @@ int sinEffect_HealParticle3(POINT3D *pPosi ,int Mat ,int Num , int Size , int Ti
 		Index2 = sinSearchEmptyIndex();                          
 		cSinEffect2[Index2] = cSinEffect2[TempIndex];
 
-		/*
-		TempIndex = Index2;
-		Index2 = sinSearchEmptyIndex();                          
-		cSinEffect2[Index2] = cSinEffect2[TempIndex];
-		*/
 
 
 	}
@@ -2092,18 +1817,6 @@ int sinEfect_CheckCrash(cSINEFFECT2 *pEffect)
 			pEffect->CrashCheckCount[0]++;
 		}
 	}
-	/*
-	if(pEffect->MoveSpeed.y >=0 ){
-		if(pEffect->Posi.y >= pEffect->DesChar->pY){
-			pEffect->CrashCheckCount[1]++;
-		}
-	}
-	else{
-		if(pEffect->Posi.y <= pEffect->DesChar->pY){
-			pEffect->CrashCheckCount[1]++;
-		}
-	}
-	*/
 	if(pEffect->MoveSpeed.z >=0 ){
 		if(pEffect->Posi.z >= pEffect->DesChar->pZ+1000){
 			pEffect->CrashCheckCount[2]++;

@@ -494,13 +494,6 @@ StartPos:
 			if ( len>0 )
 			{
 				BuffCnt += len;
-				/*
-				BuffSize = smSOCKBUFF_SIZE - BuffCnt;
-
-				if ( BuffSize <= 0 )  {
-					BuffSize = 0;
-				}
-				*/
 				SockInfo->NewData --;
 				SockInfo->smMySock->RecvPacketCount++;		//받은 패킷 카운터
 			}
@@ -566,11 +559,6 @@ StartPos:
 				result = SockInfo->smMySock->CloseSocket();
 				//소켓용 크리티칼 섹션 해제
 				smLeaveCSectionSocket();
-/*
-				if ( result ) {
-					DisconnectPlayer( SockInfo->smMySock );
-				}
-*/	
 				smTransRecvErrorDisCnt++;					//에레 체크 ( 연결 강제 종료 )
 
 				SockInfo = 0;
@@ -604,29 +592,6 @@ StartPos:
 							//패킷 길이가 짧음 ( 다음 패킷 수신을 기다림 )
 							RecvLen = 0;
 							RecvCode = 0;
-							/*
-							//BuffCnt = 0;
-							//BuffSize = smSOCKBUFF_SIZE - BuffCnt;
-
-							EnterCriticalSection( &cTransSection );	//크리티칼 섹션 선언
-
-							if ( SockInfo->smMySock->lpsmRecvRoute==ThreadRoute->MyPoint ) {
-								SockInfo->smMySock->lpsmRecvRoute = 0;
-								SockInfo->dwAcessTime = 0;
-							}
-							ThreadRoute->smThreadSock = 0;
-							SockInfo = 0;
-
-							ThreadRoute->TimeOut = FALSE;
-
-							lpsmsock = PopTransRecvSocket();
-							if ( lpsmsock ) {
-								lpsmsock->lpsmRecvRoute = ThreadRoute->MyPoint;
-								ThreadRoute->smThreadSock = &lpsmsock->smRecvState;
-								SockInfo = &lpsmsock->smRecvState;
-							}
-							LeaveCriticalSection( &cTransSection );	//크리티칼 섹션 해제
-							*/
 							break;
 						}
 					}
@@ -1055,17 +1020,6 @@ int ClearTransQueSocket( smWINSOCK *lpsmsock )
 		}
 	}
 
-/*
-	if ( lpsmsock->lpsmRecvRoute ) {
-		lpsmsock->lpsmRecvRoute->TimeOut = TRUE;
-		WakeWorker( lpsmsock->lpsmRecvRoute );
-	}
-
-	if ( lpsmsock->lpsmSendRoute ) {
-		lpsmsock->lpsmSendRoute->TimeOut = TRUE;
-		WakeWorker( lpsmsock->lpsmSendRoute );
-	}
-*/
 	//크리티칼 섹션 해제
 	LeaveCriticalSection( &cTransSection );
 
@@ -1162,13 +1116,6 @@ int CheckLostTransThread()
 		if ( lpLostSock[cnt]->sock )
 			lpLostSock[cnt]->CloseSocket();
 	}
-/*
-	//문제 있는 소켓 닫기
-	if ( lpLostSock ) {
-		cnt = lpLostSock->CloseSocket();
-		//if ( cnt ) DisconnectPlayer( lpLostSock );
-	}
-*/
 	return LostCount;
 }
 
@@ -1549,15 +1496,7 @@ int smWINSOCK::AttachSock( SOCKET connected , const char *szIP , WORD port )
 	setsockopt( sock , SOL_SOCKET , SO_SNDBUF , (char *)&sockBufferSizeSend , sizeof(sockBufferSizeSend));
 	SetNoDelay( sock );
 
-/*
-	getsockopt( sock , SOL_SOCKET , SO_RCVBUF , (char *)&sockBufferSize , &sockBuffLen );
-	getsockopt( sock , SOL_SOCKET , SO_SNDBUF , (char *)&sockBufferSize , &sockBuffLen );
-*/
 
-/*
-	sockOptSize = sizeof( sockBufferSize );
-	sockOptSize = getsockopt( sock , SOL_SOCKET , SO_SNDBUF , (char *)&sockBufferSize , &sockOptSize );
-*/
 
 	return TRUE;
 }
@@ -1640,15 +1579,6 @@ int smWINSOCK::mesReceve( LPARAM lParam )
 		smRecvState.NewData ++;
 
 		if ( !smTransThreadMode ) { 
-/*
-			if ( !smRecvState.Sleep ) {
-				WaitReadMessage++;
-				PostReadMessage++;
-			}
-			else {
-				dwRecvSusCount = WakeWorker( &smRecvState );
-			}
-*/
 			if ( !smTransTurbRcvMode ) WaitReadMessage++;
 			PostReadMessage++;
 			dwRecvSusCount = WakeWorker( &smRecvState );
@@ -1656,15 +1586,6 @@ int smWINSOCK::mesReceve( LPARAM lParam )
 		}
 		else {
 			RecvThreadRoute( MyPoint );
-/*
-			if ( lpsmSendRoute ) 
-				WakeWorker( lpsmSendRoute );
-			else {
-				if ( !RecvThreadRoute( MyPoint ) ) {
-					//쓰레드 로스 처리 추후 필요 예상
-				}
-			}
-*/
 		}
 
 		break;
@@ -1707,13 +1628,6 @@ int smWINSOCK::Send( char *SendData , int len , int ImpMode )
 
 //	if ( smSendState.SendReady==TRUE && smSendState.Sucess==TRUE ) {
 
-/*
-	if ( fpNetLog ) {
-		char szLogMsg[128];
-		wsprintf( szLogMsg , "Send %x %d\r\n" , ((DWORD *)SendData)[1] , len );
-		fwrite( szLogMsg , lstrlen( szLogMsg ) , 1, fpNetLog);
-	}
-*/
 
 	//크리티칼 섹션 선언
 	EnterCriticalSection( &cSendingSection );
@@ -1730,11 +1644,6 @@ int smWINSOCK::Send( char *SendData , int len , int ImpMode )
 
 		if ( smTransThreadMode ) {
 			SendThreadRoute( MyPoint );
-			/*
-			if ( !SendThreadRoute( MyPoint ) ) {
-				return FALSE;
-			}
-			*/
 		}
 		else {
 			WakeWorker( &smSendState );
@@ -1952,12 +1861,6 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 				BuffOver ++;
 			}
 
-/*
-			if ( (BuffSize<=len ) {
-				smRcvBuffOverCount ++;
-				BuffOver ++;
-			}
-*/
 
 			if ( BuffCnt<WireFrameHeaderSize ) RecvLen = smSOCKBUFF_SIZE-32;
 
@@ -1971,13 +1874,6 @@ DWORD WINAPI smWinsockRecvThreadProc( void *pInfo )
 				BuffCnt += len;
 				SockInfo->NewData--;
 
-/*
-				BuffSize = smSOCKBUFF_SIZE - BuffCnt;
-
-				if ( BuffSize <= 0 )  {
-					BuffSize = 0;
-				}
-*/
 			}
 			else 
 			{
@@ -2547,11 +2443,6 @@ int WSAMessage_Accept( WPARAM wParam , LPARAM lParam )
 
 	//크리티칼 섹션 해제
 	LeaveCriticalSection( &cSocketSection );
-/*
-	if ( Result ) {
-		ConnectPlayer( &smWSock[cnt] );
-	}
-*/
 	return Result;
 }
 
@@ -2775,90 +2666,6 @@ BOOL FillAddr(
 
    return TRUE;
 }
-/*
-#ifdef	_PACKET_PASS_XOR
-//패킷을 암호화 한다
-int	EncodePacket( DWORD dwKey , DWORD PacketCnt , BYTE *lpPacket , BYTE *lpEncBuff )
-{
-	int cnt;
-	BYTE ch;
-	BYTE bNear;
-	DWORD rKey,sKey;
-	int	len;
-	WORD wTotal;
-
-	sKey = (dwKey<<16)|(PacketCnt&0xFFFF);
-
-	len = ((int *)lpPacket)[0];
-	((int *)lpEncBuff)[0] = len+8;
-	((int *)lpEncBuff)[2] = sKey;
-
-	rKey = sKey>>4;
-	rKey += len;
-
-	bNear = (BYTE)(PacketCnt+dwKey);
-	wTotal = 0;
-
-	for( cnt=4;cnt<len;cnt++ ) {
-		wTotal += lpPacket[cnt];
-		ch = lpPacket[cnt] ^ ((BYTE)rKey) ^ bNear;
-		lpEncBuff[cnt+8] = ch;
-		rKey += cnt*(cnt>>1);
-		bNear = ch^_PACKET_PASS_XOR;
-	}
-
-	((int *)lpEncBuff)[1] = (dwKey&0xFFFF0000)|wTotal;
-
-
-
-	return TRUE;
-}
-
-//암호화패킷 을 복구한다
-DWORD DecodePacket( BYTE *lpPacket , BYTE *lpDecBuff )
-{
-	int cnt;
-	BYTE ch;
-	BYTE ch2;
-	BYTE bNear;
-	DWORD rKey,sKey;
-	int	len;
-	DWORD dwKey;
-	DWORD PacketCnt;
-	WORD wTotal;
-
-
-	len = ((int *)lpPacket)[0]-8;
-	sKey = ((int *)lpPacket)[2];
-
-	dwKey = sKey>>16;
-	PacketCnt = sKey&0xFFFF;
-
-	rKey = sKey>>4;
-	rKey += len;
-
-	bNear = (BYTE)(PacketCnt+dwKey);
-	wTotal = 0;
-
-	((int *)lpDecBuff)[0] = len;
-
-	for( cnt=4;cnt<len;cnt++ ) {
-		ch = lpPacket[cnt+8];
-		ch2= ch;
-		ch ^=((BYTE)rKey)^bNear;
-		lpDecBuff[cnt] = ch;
-		rKey += cnt*(cnt>>1);
-		bNear = ch2^_PACKET_PASS_XOR;
-		wTotal += ch;
-	}
-
-	if ( (((int *)lpPacket)[1]&0xFFFF)!=wTotal ) 
-		return NULL;
-
-	return sKey;
-}
-#else
-*/
 
 //패킷을 암호화 한다
 int	EncodePacket( DWORD dwKey , DWORD PacketCnt , BYTE *lpPacket , BYTE *lpEncBuff )
@@ -3037,90 +2844,4 @@ DWORD DecodePacket2( BYTE *lpPacket , BYTE *lpDecBuff , BYTE bDecXor )
 
 
 
-/*
-
-#define _PACKET_PASS_XOR	0x33
-
-//패킷을 암호화 한다
-int	zEncodePacket( DWORD dwKey , DWORD PacketCnt , BYTE *lpPacket , BYTE *lpEncBuff )
-{
-	int cnt;
-	BYTE ch;
-	BYTE bNear;
-	DWORD rKey,sKey;
-	int	len;
-	WORD wTotal;
-
-	dwKey |=smTRANSCODE_ENCODE_PACKET;
-	sKey = (dwKey<<16)|(PacketCnt&0xFFFF);
-
-	len = ((int *)lpPacket)[0];
-	((int *)lpEncBuff)[0] = len+8;
-	((int *)lpEncBuff)[2] = sKey;
-
-	rKey = sKey>>4;
-	rKey += len;
-
-	bNear = (BYTE)(PacketCnt+dwKey);
-	wTotal = 0;
-
-	for( cnt=4;cnt<len;cnt++ ) {
-		wTotal += lpPacket[cnt];
-		ch = lpPacket[cnt] ^ ((BYTE)rKey) ^ bNear;
-		lpEncBuff[cnt+8] = ch;
-		rKey += cnt*(cnt>>1);
-		bNear = ch^_PACKET_PASS_XOR;
-	}
-
-	((int *)lpEncBuff)[1] = (dwKey&0xFFFF0000)|wTotal;
-
-
-
-	return TRUE;
-}
-
-//암호화패킷 을 복구한다
-DWORD zDecodePacket( BYTE *lpPacket , BYTE *lpDecBuff )
-{
-	int cnt;
-	BYTE ch;
-	BYTE ch2;
-	BYTE bNear;
-	DWORD rKey,sKey;
-	int	len;
-	DWORD dwKey;
-	DWORD PacketCnt;
-	WORD wTotal;
-
-
-	len = ((int *)lpPacket)[0]-8;
-	sKey = ((int *)lpPacket)[2];
-
-	dwKey = sKey>>16;
-	PacketCnt = sKey&0xFFFF;
-
-	rKey = sKey>>4;
-	rKey += len;
-
-	bNear = (BYTE)(PacketCnt+dwKey);
-	wTotal = 0;
-
-	((int *)lpDecBuff)[0] = len;
-
-	for( cnt=4;cnt<len;cnt++ ) {
-		ch = lpPacket[cnt+8];
-		ch2= ch;
-		ch ^=((BYTE)rKey)^bNear;
-		lpDecBuff[cnt] = ch;
-		rKey += cnt*(cnt>>1);
-		bNear = ch2^_PACKET_PASS_XOR;
-		wTotal += ch;
-	}
-
-	if ( (((int *)lpPacket)[1]&0xFFFF)!=wTotal ) 
-		return NULL;
-
-	return sKey;
-}
-*/
 

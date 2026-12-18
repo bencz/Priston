@@ -224,26 +224,6 @@ int sFIELD::AddGate2( sFIELD *lpsField , int x, int z, int y )
 	return TRUE;
 }
 
-/*
-	int		WarpGateCount;					//워프 게이트의 수
-	sWARPGATE	WarpGate[FILED_GATE_MAX];	//워프 게이트
-	int	AddWarpGate( int x, int y, int z, int size , int height );	//워프게이트 추가
-	int	AddWarpOutGate( sFIELD *lpsField , int x, int z, int y );	//워프게이트 출구 추가
-
-//필드의 게이트
-struct sWARPGATE	{
-	int	x,z,y;								//필드 게이트 위치
-	int	height,size;						//범위
-	sFGATE	OutGate[FILED_GATE_MAX];		//출구 위치
-	int		OutGateCount;					//출구 카운터
-};
-//필드의 게이트
-struct sFGATE	{
-	int	x,z,y;				//필드 게이트 위치
-	sFIELD	*lpsField;		//필드 포인터
-};
-
-*/
 //워프게이트 추가
 int sFIELD::AddWarpGate( int x, int z, int y, int size, int height )
 {

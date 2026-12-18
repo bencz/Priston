@@ -95,16 +95,6 @@ void AssaEffectKeyDown()
 	sinAssaParticleTestKeyDown();   // Assa 파티클 Test 이펙트 Keydown
 
 	////////////////// 테스트 이미지
-	/*
-	if(sinGetKeyClick('N')){
-		InitAssaEffect();    //이미지 리로드
-
-	}
-	if(sinGetKeyClick('A')){
-		AssaTestEffectImage();
-
-	}
-	*/
 
 	//lpCharSelPlayer	//한번 선택한 대상의 포인터
 	//lpCharMsTrace		//계속 선택한 대상의 포인터

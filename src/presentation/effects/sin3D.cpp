@@ -212,22 +212,6 @@ void cSIN3D::KeyDown()
 			//sinSetEffect_IceVigo(&chrPlayer,SIN_EFFECT_NO_TIME);
 			//sinSetEffect2(SIN_EFFECT_BOSSAURA , &chrPlayer , SIN_EFFECT_NO_TIME);
 		//	setBossMonsterEffect(&chrPlayer,2);
-/*		
-			switch(TestCount2){
-				case 0:
-					sinSetEffect2(SIN_EFFECT_STUN,&chrPlayer,3*70);
-				break;
-				case 1:
-					sinSetEffect_IceVigo(&chrPlayer,100*70);
-
-				break;
-				case 2:
-					sinSetEffect2(SIN_EFFECT_BOSSAURA , &chrPlayer , SIN_EFFECT_NO_TIME);
-					
-				break;
-			}
-			TestCount2++;
-*/			
 		//}
 	}
 }

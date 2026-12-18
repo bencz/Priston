@@ -1697,14 +1697,6 @@ int HoLogin::DrawUserCharacter(int x, int y, int z, int ax, int ay, int az)
 			}
 			
 		}
-		/*
-		if(MouseDownCharacterNum == index)
-		{
-			smRender.Color_R = 120;
-			smRender.Color_G = 120;
-			smRender.Color_B = 120;
-		}
-		*/
 
 		if(UserCharacter[index].DisplayFlag)
 			UserCharacter[index].Draw();
@@ -2120,17 +2112,6 @@ int HoLogin::KeyFilter()
 			*/
 
 //중국
-/*extern BYTE  VRKeyBuff[256];    //키입력 버퍼 
-			if (VRKeyBuff[VK_CONTROL] || VRKeyBuff[VK_SHIFT])
-			{
-				if(VRKeyBuff[v] || VRKeyBuff[VK_INSERT])
-				{
-					UserCharacterNewName[index] = 0;
-					SetWindowText(hFocusWnd, 0);
-					SetWindowText(hFocusWnd, UserCharacterNewName);
-				}
-			}
-*/
 			
 			if(     (UserCharacterNewName[index] >= 0x1f && UserCharacterNewName[index] <= 0x2f) ||
 					(UserCharacterNewName[index] >= 0x3a && UserCharacterNewName[index] <= 0x40) ||
@@ -2163,12 +2144,6 @@ int HoLogin::KeyFilter()
 			SetWindowText(hFocusWnd, UserCharacterNewName);
 			SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserCharacterNewName), lstrlen(UserCharacterNewName)+1);
 		}
-		/*
-		else 
-		{
-			SetWindowText(hFocusWnd,"");
-			ZeroMemory(UserCharacterNewName,sizeof(char)*256);
-		}*/
 //태국어 관련 처리를 넣어야 한다.
 
 		SendMessage(hFocusWnd, EM_GETSEL, (WPARAM)&start, NULL);

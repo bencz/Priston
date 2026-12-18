@@ -627,42 +627,6 @@ void cSHOP::Draw()
 					
 	}
 
-	/*
-	switch(SelectShopButtonPosi){ 
-		case SINALLREPAIR:
-			if(sinShopKind != 3){ //물약 장사가 아니면 그려준다 
-				DrawSprite(264-(256+128-sinMoveKindInter[SIN_SHOP]),306+sinInterHeight2,lpAllRepair,0,0,28,28);
-				DrawSprite(264-26-(256+128-sinMoveKindInter[SIN_SHOP]),306-27+sinInterHeight2,lpRepairAllInfo,0,0,77,27);
-			}
-		break;
-		case SINREPAIR:
-			if(sinShopKind != 3){ //물약 장사가 아니면 그려준다 
-				DrawSprite(231-(256+128-sinMoveKindInter[SIN_SHOP]),306+sinInterHeight2,lpRepair,0,0,28,28);		
-				DrawSprite(231-26-(256+128-sinMoveKindInter[SIN_SHOP]),306-27+sinInterHeight2,lpRepairInfo,0,0,77,27);
-			} 
-		break;
-		case SINSELL:
-			DrawSprite(231-(256+128-sinMoveKindInter[SIN_SHOP]),275+sinInterHeight2,lpSell,0,0,28,28);		
-			DrawSprite(231-26-(256+128-sinMoveKindInter[SIN_SHOP]),275-27+sinInterHeight2,lpSellInfo,0,0,77,27);
-		break;
-		case SINBUY:
-			DrawSprite(263-(256+128-sinMoveKindInter[SIN_SHOP]),275+sinInterHeight2,lpBuy ,0,0,28,28);		
-			DrawSprite(263-26-(256+128-sinMoveKindInter[SIN_SHOP]),275-27+sinInterHeight2,lpBuyInfo,0,0,77,27);
-		break;
-		case SINRIGHTARROW: 
-			DrawSprite(282-(256+128-sinMoveKindInter[SIN_SHOP]),182+sinInterHeight2,cInvenTory.lpInvenArrow[1],0,0,20,20);		
-
-		break;
-		case SINLEFTARROW:		
-			DrawSprite(260-(256+128-sinMoveKindInter[SIN_SHOP]),182+sinInterHeight2,cInvenTory.lpInvenArrow[0],0,0,20,20);				
-		break;
-		case SINSHOPEXIT:
-			DrawSprite(304-(256+128-sinMoveKindInter[SIN_SHOP]),313+sinInterHeight2,lpExit,0,0,20,20);	
-			DrawSprite(314-10-(256+128-sinMoveKindInter[SIN_SHOP]),313-27+sinInterHeight2,cInvenTory.lpExitInfo,0 ,0 , 47,27);
-		break;
-					
-	}
-	*/
 
 	//사용할수없는 아이템을 체크한다 
 	if(cShop.OpenFlag){ 
@@ -1082,12 +1046,6 @@ void cSHOP::LButtonDown(int x , int y)
 			}
 		}
 
-/*
-		if(SelectMyShopItemIndex && CursorClass == SIN_CURSOR_BUY){
-			cCharShop.BuyItem(SelectMyShopItemIndex-1); //인덱스를 뺀후에 넣어준다
-
-		}
-*/
 	}
 
 	///////상점 홍보
@@ -1159,16 +1117,6 @@ void cSHOP::LButtonDown(int x , int y)
 
 		break;
 		case 4: //홍보
-			/*
-			if(!MyShopSendButton){
-				MyShopExpBox = 1;   
-				hFocusWnd = hTextWnd;  
-				//SetWindowText( hFocusWnd , "");
-				cInterFace.ChatFlag = 0;
-				sinChatEnter = 0;
-				sinMessageBoxShowFlag = 1;
-			}
-			*/
 		break;
 
 	}
@@ -1666,17 +1614,6 @@ int cSHOP::SellItemToShop(sITEM *pItem,int ItemCount)
 		cInvenTory.ReFormInvenItem();
 		return FALSE;
 	}
-/*
-	CheckCharForm();//인증 
-	//sinChar->Money += pItem->SellPrice*ItemCount;
-	sinPlusMoney(pItem->SellPrice*ItemCount);
-	ReformCharForm();//재인증 
-	SendSaveMoney(); //금액 조작을 못하게하기위해 호출한다
-	sinPlaySound(pItem->SoundIndex);
-	SendSaveThrowItem(&pItem->sItemInfo);
-	pItem->Flag = 0;
-	ResetInvenItemCode();		//이벤토리 아이템 코드 초기화 **************************
-*/
 
 	//투핸드 무기체크 
     if (pItem->Class == ITEM_CLASS_POTION) return BeginPotionSale(pItem, ItemCount);
@@ -1772,45 +1709,9 @@ void cSHOP::DrawShopText()
 			
 			}
 		}
-		/*
-		wsprintf(strBuff,"%d",cMyShop.GetLimitMoney(Money2)); //소지가능 금액  
-		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[1][0], ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[1][1],
-					strBuff,lstrlen(strBuff));
-
-		wsprintf(strBuff,"%d",Money2 ); //판매 총액 
-		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[0][0], ShopGoldEdit[0][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[0][1],
-					strBuff,lstrlen(strBuff));
-					*/
 
 	}
 
-	/*
-	if(cMyShop.OpenFlag){
-		for(int i = 0 ; i < 30 ; i++){
-			if(cMyShop.MyShopItem[i].Flag){  
-				if(cMyShop.MyShopItem[i].Class == ITEM_CLASS_POTION){
-					wsprintf(strBuff,"%d",cMyShop.MyShopItem[i].sItemInfo.PotionCount);
-					dsTextLineOut(hdc,cMyShop.MyShopItem[i].x , cMyShop.MyShopItem[i].y,strBuff,lstrlen(strBuff));
-					Money2 += sRecvMyShop.sMyShopItem[i].Price * cMyShop.MyShopItem[i].sItemInfo.PotionCount;
-
-				}
-				else{
-					Money2 += sRecvMyShop.sMyShopItem[i].Price;
-
-				}
-				
-			}
-		}
-		wsprintf(strBuff,"%d",Money2); //내돈 
-		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[1][0], ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_SHOP]),ShopGoldEdit[1][1],
-					strBuff,lstrlen(strBuff));
-
-		wsprintf(strBuff,"%d",cMyShop.GetLimitMoney(Money2)); //물건 가격 
-		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[0][0], ShopGoldEdit[0][2], strBuff)-(256+128-sinMoveKindInter[SIN_SHOP]),ShopGoldEdit[0][1],
-					strBuff,lstrlen(strBuff));
-
-	}
-	*/
 	if(cCharShop.OpenFlag){ 
 		for(int i = 0 ; i < 30 ; i++){
 			if(cCharShop.CharShopItem[i].Flag){  
@@ -1821,11 +1722,6 @@ void cSHOP::DrawShopText()
 				}
 			}
 		}
-		/*
-		wsprintf(strBuff,"%d",sinChar->Money); //소지가능 금액  
-		dsTextLineOut(hdc,CenterTextInRect(hdc, ShopGoldEdit[1][0], ShopGoldEdit[1][2], strBuff)-(256+128-sinMoveKindInter[SIN_MYSHOP]),ShopGoldEdit[1][1],
-					strBuff,lstrlen(strBuff));
-		*/
 
 	}
 

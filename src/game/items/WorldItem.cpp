@@ -139,19 +139,6 @@ int scITEM::SetTransItem( TRANS_ITEM *lpTransItem )
 	if ( sinGetItemInfo( ItemCode , szModelName )==FALSE || ItemCode==0 )
 		Priston::Text::Copy( szModelName , "char\\flag\\flag.ini" );
 
-/*
-	switch ( ItemCode ) {
-	case 0:
-		lstrcpy( szModelName , "char\\flag\\flag.ini" );
-		break;
-	case 1:
-		lstrcpy( szModelName , "DropItem\\DRcoin.ASE" );
-		break;
-	case 2:
-		lstrcpy( szModelName , "weapons\\Weapon_low\\Iw07.ASE" );
-		break;
-	}
-*/
 
 	if ( !PatLoading )
 		AddLoaderItem( this , szModelName );

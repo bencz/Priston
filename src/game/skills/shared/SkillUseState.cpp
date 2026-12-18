@@ -124,28 +124,6 @@ void CheckContinueSkill()
 	for(int i=0 ; i < 10 ; i++){ 
 		if(ContinueSkill[i].Flag){
 			//무기가 바뀌었으면 스킬을 꺼준다 
-			/*
-			if(ContinueSkillCancelFlag || !sInven[1].ItemIndex ){
-				Cancel = 1;
-				ContinueSkillCancelFlag = 0;
-			}
-			if(sInven[1].ItemIndex  && 
-				(cInvenTory.InvenItem[sInven[1].ItemIndex-1].sItemInfo.CODE & sinITEM_MASK2) != sinDS1){
-					Cancel = 1;
-
-			}
-			if(Cancel){
-				switch(ContinueSkill[i].CODE){
-					case SKILL_EXTREME_SHIELD:
-					case SKILL_SPARK_SHIELD:
-					case SKILL_DIVINE_INHALATION:
-						ContinueSkill[i].CheckTime = ContinueSkill[i].UseTime*70;
-					break;
-
-				}
-				Cancel =0;
-			}
-			*/
 
 			//캐릭 사망시 
 			if( sinGetLife() ==0 && ( ContinueSkill[i].CODE != SKILL_FORCE_ORB  && ContinueSkill[i].CODE != CHANGE_JOB3_QUEST&& ContinueSkill[i].CODE != CHANGE_JOB5_QUEST&& ContinueSkill[i].CODE != CHANGE_ELEMENTARY_QUEST&& ContinueSkill[i].CODE !=CLANSKILL_ATTACK && ContinueSkill[i].CODE !=CLANSKILL_EVASION && ContinueSkill[i].CODE !=CLANSKILL_ABSORB &&

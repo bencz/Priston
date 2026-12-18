@@ -246,33 +246,6 @@ int sinMoveEffect(sinEFFECT *pEffect)
 		case SIN_EFFECT_WIDE_LINE: 
 
 			sinGetMoveLocation(pEffect); 
-/*
-
-  			GetMoveLocation( 0 , 0, 256, pEffect->MoveAngle.x, pEffect->MoveAngle.y, 0 );
-			pEffect->ObjectPosi.x += GeoResult_X;
-			pEffect->ObjectPosi.y += GeoResult_Y;
-			pEffect->ObjectPosi.z += GeoResult_Z;
-*/
-/*
-			pEffect->MoveRotate.x = GetSin[pEffect->MoveSpeed&ANGCLIP];
-			pEffect->MoveRotate.y = GetCos[pEffect->MoveAngle&ANGCLIP];
-
-			pEffect->MoveRotate.x >>= 16;
-			pEffect->MoveRotate.y >>= 16;
-
-			pEffect->sinFace.x += pEffect->MoveRotate.x;
-			pEffect->sinFace.y += pEffect->MoveRotate.y;
-
-/*
-			pEffect->MoveRotate.x = pEffect->sinFace.x+GetSin[pEffect->MoveAngle&ANGCLIP];
-			pEffect->MoveRotate.y = pEffect->sinFace.y+GetCos[pEffect->MoveAngle&ANGCLIP];
-
-			pEffect->MoveRotate.x >>= 16;
-			pEffect->MoveRotate.y >>= 16;
-
-			pEffect->sinFace.x += pEffect->MoveRotate.x;
-			pEffect->sinFace.y += pEffect->MoveRotate.y;
-*/
 		break;
 
 	}

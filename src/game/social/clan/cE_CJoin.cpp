@@ -779,19 +779,6 @@ void CLANEntity_JOIN::SetLevelTable()
 
 	//ZeroMemory(cldata.nLevelTable,sizeof(cldata.nLevelTable));
 
-	/*cldata.nLevelTable[0][0] = makeclanlevel;
-	cldata.nLevelTable[0][1] = makeclanlevel_clanwon; 
-
-	nMaxLevel = maxlevel - addclanwonlevel_start;
-	nMaxLevel = (nMaxLevel / addlevel) + 1;
-
-	for(cnt = 1; cnt <= nMaxLevel; cnt++)
-	{
-		cldata.nLevelTable[cnt][0] = addclanwonlevel_start + nAddLevel;
-		nAddClanwon +=addclanwon_num;
-		cldata.nLevelTable[cnt][1] = makeclanlevel_clanwon + nAddClanwon;
-		nAddLevel += addlevel;
-	}*/
 
 }
 
@@ -806,13 +793,6 @@ BOOL CLANEntity_JOIN::CheckClanWon(int level)
 	}
 
 
-	/* 2003.8.5 부클랜칩이 가입권유할때 CLAN_CLANWONOVER이 메세지가 떠서 버그 수정
-	C_menuN2 = 0;
-	OpenFlag = 1;
-	ClanCLCharMove = 1;	
-	C_menuN = CLAN_CLANWONOVER;
-	cClanJoin.menuInit(C_menuN);
-	*/
 
 	return TRUE;
 }

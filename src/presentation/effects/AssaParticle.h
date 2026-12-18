@@ -1093,41 +1093,6 @@ private:
 	POINT3D     ShootingAngle;
 };
 
-/*
-//Runic Guardian ¿Ã∆Â∆Æ
-class AssaRunicGuardianBossShot : public cASSAEFFECT
-{
-public:
-	AssaRunicGuardianBossShot();
-	~AssaRunicGuardianBossShot();
-
-	//void Start(smCHAR* curChar, smCHAR* destChar, Priston::Render::Float3* velocity, int liveCount);
-	void Start(POINT3D *pShotPos, POINT3D *pAttackPos, Priston::Render::Float3* velocity);//, int liveCount);
-	void Draw(POINT3D *pPosi , POINT3D *pAngle);
-	void Main();
-
-private:
-	int			ParticleID;
-	
-	Priston::Render::Float3	Velocity;
-	int			LiveCount;
-	
-	Priston::Render::Float3	CurPos;
-	Priston::Render::Float3   AttackPos;
-};
-*/
-/*
-class AssaRunicGuardinaBossSkill : public cASSAEFFECT
-{
-public:
-	AssaRunicGuardianBossSkill();
-	~AssaRunicGuardianBossSkill();
-
-	void	Start(smCHAR* pChar);
-	void    
-	int		ParticleID;
-};
-*/
 
 class AssaRunicGuardianBossSkill : public cASSAEFFECT
 {

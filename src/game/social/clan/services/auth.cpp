@@ -344,10 +344,6 @@ int AUTH_addQue( AUTH_QUE *que)
 	Priston::Text::Copy(pNew->szWavFileName,que->szWavFileName);
 
 
-	/*char gserver[64]; //ÇöÀç ±º¼­¹ö
-	char ClanWon[64];   //ÇöÀç Ä³¸¯ÅÍ¸í
-	char ClanZang[64];  //Å¬·£ Â¯
-*/
 
 	//ktj : »õ·Î ³ÖÀ½. --e
 
@@ -1507,12 +1503,6 @@ int WebDB_Thread::AUTH_proc_isCheckClanJang_Result( int quenum, int threadindex)
 		case 1://»ğÀÔ ¼º°ø
 			iResultCode = AUTH_que[quenum].result;	// µğÆúÆ®´Â ±âÅ¸ÀÇ ¿¡·¯
 			break;
-		/*case 2://Ä³¸¯ÅÍ°¡ ÀÌ¹Ì ´Ù¸¥ Å¬·£¿¡ ¼Ò¼Ó
-			iResultCode = AUTH_que[quenum].result;	// µğÆúÆ®´Â ±âÅ¸ÀÇ ¿¡·¯
-			break;
-		case 3://Å¬·£ÀÌ¸§ Áßº¹
-			iResultCode = AUTH_que[quenum].result;	// µğÆúÆ®´Â ±âÅ¸ÀÇ ¿¡·¯
-			break;*/
 		case 100:				//ÀÎÀÚ°ª ¿¡¶ó
 		iResultCode = AUTH_que[quenum].result;	// µğÆúÆ®´Â ±âÅ¸ÀÇ ¿¡·¯
 			break;
@@ -1674,12 +1664,6 @@ int WebDB_Thread::AUTH_proc_isCheckClanName_Result( int quenum, int threadindex)
 		case 1://Å¬·£ÀÌ¸§ÀÌ Áßº¹
 			iResultCode = AUTH_que[quenum].result;	// µğÆúÆ®´Â ±âÅ¸ÀÇ ¿¡·¯
 			break;
-		/*case 2://Ä³¸¯ÅÍ°¡ ÀÌ¹Ì ´Ù¸¥ Å¬·£¿¡ ¼Ò¼Ó
-			iResultCode = AUTH_que[quenum].result;	// µğÆúÆ®´Â ±âÅ¸ÀÇ ¿¡·¯
-			break;
-		case 3://Å¬·£ÀÌ¸§ Áßº¹
-			iResultCode = AUTH_que[quenum].result;	// µğÆúÆ®´Â ±âÅ¸ÀÇ ¿¡·¯
-			break;*/
 		case 100:				//ÀÎÀÚ°ª ¿¡¶ó
 		iResultCode = AUTH_que[quenum].result;	// µğÆúÆ®´Â ±âÅ¸ÀÇ ¿¡·¯
 			break;
@@ -2232,12 +2216,6 @@ int WebDB_Thread::AUTH_proc_Secession( int quenum, int threadindex)
 	gserver = AUTH_que[quenum].gserver;
 	secession_id = AUTH_que[quenum].ClanWon_ID;
 
-	/*
-	strncpy( AuthQueTmp.clanName, claname, sizeof( AuthQueTmp.clanName ) );
-	strncpy( AuthQueTmp.gserver, gserver, sizeof( AuthQueTmp.gserver ) );
-	strncpy( AuthQueTmp.ClanWon, SecessionID, sizeof( AuthQueTmp.ClanWon ) );
-	strncpy( AuthQueTmp.ClanZang, clanzang, sizeof( AuthQueTmp.ClanZang ) );
-	*/
 
 	
 	//id¿¡ ÇØ´çÇÏ´Â ÀÚ°¡ Å¬·£¸â¹ö¶ó¸é, 100(Å¬·£¸â¹ö), 101(Å¬·£¯…:Å¬·£¸íÀ»°¡Á®¿È), ¾Æ´Ï¸é 102(Å¬·£¿¡ µé¾îÀÖÁö¾ÊÀ½)
@@ -3693,12 +3671,6 @@ void web_DB_start(char *hostN0, int port0, char *hostN1, int port1)
 	static int cnt=0;
 	if(cnt==1) return;
 	cnt=1;
-	/*
-	char hostN[] =  "211.39.144.157";
-	char hostN1[] = "211.39.144.158";
-	int port = 80;
-	int port1 = 80;
-	*/
 
 
 
@@ -4449,80 +4421,6 @@ int WebDB_Thread::AUTH_proc_sodindex_Result( int quenum, int threadindex)
 
 	cSinSod2.RecvWebData(AUTH_que[quenum].sod2index , AUTH_que[quenum].szSod2Buff);
 
-	/*
-
-	char *aszAuthErrStr[] = {
-	"OK",
-	"Err CDKEY", 
-	"Err ISAO_ID", 
-	"Err PASSWORD", 
-	"Err EXPIRE", 
-	"Err LOCOUT", 
-	"Err ISAO_DB", 
-	"Err OTHER", 
-	""
-	};
-
-	char szData[128];
-	
-	if( AUTH_que[quenum].result == 0 ){
-		szData[0] = '\0';
-	}else{
-		sprintf( szData, "faild" );
-	}
-
-	char szBuffer[256];
-
-	// ¿¡·¯ ¸Ş½ÃÁö Å×ÀÌºíÀÇ ¹üÀ§³»¶ó¸é ¹®ÀÚ·Î Ç¥½Ã
-	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-		sprintf( szBuffer, "%s", aszAuthErrStr[AUTH_que[quenum].result] );
-	}else{
-		sprintf( szBuffer, "ExtraCode=%d", AUTH_que[quenum].result );
-	}
-
-	int iResultCode;
-	iResultCode = AUTH_que[quenum].result;	// µğÆúÆ®´Â ±âÅ¸ÀÇ ¿¡·¯
-
-	
-	// ÃÖÁ¾ÀûÀ¸·Î Å¬¶óÀÌ¾ğÆ®¿¡°Ô µ¹·Á ÁÖ´Â ÄÚµå
-	switch( iResultCode ){
-	case 0:
-		ANSdata.setReturnValue(iResultCode);				//tjclan.cpp¿¡ Á¤ÀÇµÈ º¯¼ö¿¡ ´äº¯À» ³Ö´Â´Ù.
-		strcpy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
-		break;
-	case 1:
-		ANSdata.setReturnValue(iResultCode);				//tjclan.cpp¿¡ Á¤ÀÇµÈ º¯¼ö¿¡ ´äº¯À» ³Ö´Â´Ù.
-		strcpy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
-		break;
-	case 5:
-	case 4:
-	case 3:
-	case 2:
-		ANSdata.setReturnValue(iResultCode);				//tjclan.cpp¿¡ Á¤ÀÇµÈ º¯¼ö¿¡ ´äº¯À» ³Ö´Â´Ù.
-		strcpy(ANSdata.ret_Buf, AUTH_que[quenum].ret_Buf);
-		break;
-	case 100:				//ÀÏ¹İ ¸â¹ö,
-		ANSdata.setReturnValue(iResultCode);
-		break;
-	case 1004:
-		ANSdata.setReturnValue(iResultCode);
-		break;
-	default:
-		ANSdata.ret_val = AUTH_ERROR_OTHER;	// ±âÅ¸ÀÇ ¿¡·¯
-		break;
-	}
-
-
-	fd2("Å¬·£¸â¹ö¿©ºÎÀÇ ´äº¯À» ¹ŞÀ½. :  ret_val %d  ", ANSdata.ret_val);
-
-	
-
-	// ¹üÀ§³»¿¡ µé¾î°¡°í ÀÌ¸£´Ù OK.
-	if( 0 <= AUTH_que[quenum].result && AUTH_que[quenum].result < AUTH_ERROR_END ){
-	}else{
-		AUTH_que[quenum].result = AUTH_ERROR_OTHER;
-	}
-	*/
 
 	return TRUE;
 }

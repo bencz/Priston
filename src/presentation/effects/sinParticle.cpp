@@ -1108,18 +1108,6 @@ int sinActiveInterEffect()
 					}
 				}
 			}
-/*
-			if(sInter_Effect[i].FadeType == 1) 
-				sInter_Effect[i].Face.Transparency += 14;
-			if(sInter_Effect[i].FadeType == 2)
-				sInter_Effect[i].Face.Transparency -= 30;
-			
-			if(sInter_Effect[i].Face.Transparency >= 255)
-				sInter_Effect[i].FadeType = 2;
-			
-			if(sInter_Effect[i].Face.Transparency <= 0)
-				sInter_Effect[i].Time = 0;
-*/
 
 			//이펙트 애니메이션 
 			if((sInter_Effect[i].Time%5) == 0 && !sInter_Effect[i].AniKeyFlag2){            
@@ -1157,25 +1145,6 @@ int sinActiveInterEffect()
 				memset(&sInter_Effect[i],0,sizeof(sINTER_EFFECT));
 				sInter_Effect[i].Time = 0; 
 			}
-			/*
-
-			if(sInter_Effect[i].Kind == SIN_INTER_EFFECT_AGING_SUCCESS){
-				for(int j = 0 ; j < SIN_MAX_INTER_EFFECT ; j++){               
-					if(!sInter_Effect[j].Time){  
-						memcpy(&sInter_Effect[j] , &sInter_Effect[i], sizeof(sINTER_EFFECT));
-						count7++;
-						sInter_Effect[j].Speed.x -= count7;
-						sInter_Effect[j].Speed.y -= count7;
-
-						if(count7 > 10 ){
-							count7 = 0;
-							break;
-
-						}
-					}
-				}
-			}
-			*/
 
 		}
 	}
@@ -1206,68 +1175,5 @@ int sinDrawInterEffect()
 
 int sinSetParticle(int Kind ,int Color ,  int x , int y, int z)
 {
-	/*
-	int i,SizeTemp=0;
-	for(i = 0 ; i < SIN_MAX_EFFECT ; i++){
-		if(sinEffect[i].State == SIN_EFFECT_DEAD){
-			sinEffect[i].State = SIN_EFFECT_ALIVE;
-			sinEffect[i].Kind = Kind;
-			sinEffect[i].Color = Color;
-			switch(sinEffect[i].Kind){
-				case SIN_PARTICLE_SPOUT:
-					SizeTemp = 500+EffectRandom()%500;                  
-					sinEffect[i].sinFace = sinSetFace(0 ,x+SIN_RAND_1000-1000,y+SIN_RAND_1000,z+SIN_RAND_1000-1000,SizeTemp,SizeTemp,255,255,255,0,sinTexRect);
-					sinEffect[i].Gravity = SIN_RAND_100;
-					sinEffect[i].AniSpeed = 5;
-					sinEffect[i].LifeTime_MAX = SIN_RAND_100+50;
-					sinEffect[i].Speed.x = EffectRandom()%10;
-					sinEffect[i].Speed.y = EffectRandom()%10;
-					sinEffect[i].Speed.z = EffectRandom()%10;
-
-					sinEffect[i].ExpandTime   = sinEffect[i].LifeTime_MAX/3;
-					sinEffect[i].DecreaseTime = sinEffect[i].LifeTime_MAX/2;
-					sinEffect[i].FadeoutTime  = sinEffect[i].LifeTime_MAX-15;
-
-					SizeTemp = SIN_RAND_1000+10;
-					sinEffect[i].Angle = SizeTemp*128;
-					sinEffect[i].Radian = SizeTemp/10;
-				
-				break;
-				case SIN_PARTICLE_GATHER:
-					//sinEffect[i].sinFace = sinSetFace(0 ,x,y,z,1000,1000,255,255,255,0,sinTexRect);
-				break;
-				case SIN_PARTICLE_ROTATE_RISE: 
-					SizeTemp = 2000+EffectRandom()%2000;                  
-					sinEffect[i].sinFace = sinSetFace(0 ,x+SIN_RAND_1000-1000,y-10000,z+SIN_RAND_1000-1000,SizeTemp,SizeTemp,255,255,255,0,sinTexRect);
-					sinEffect[i].AniSpeed = 5;
-					sinEffect[i].LifeTime_MAX = SIN_RAND_100+50;
-					sinEffect[i].Speed.y = EffectRandom()%100+200;
-  
-					sinEffect[i].ExpandTime   = sinEffect[i].LifeTime_MAX/3;
-					sinEffect[i].DecreaseTime = sinEffect[i].LifeTime_MAX/2;
-					sinEffect[i].FadeoutTime  = sinEffect[i].LifeTime_MAX-15;
-
-					SizeTemp = SIN_RAND_1000+10;
-					sinEffect[i].Angle = SizeTemp*128; 
-					sinEffect[i].Radian = SizeTemp/5;
-
-				break;
-				case SIN_PARTICLE_WIDE:
-					//sinEffect[i].sinFace = sinSetFace(0 ,x,y,z,1000,1000,255,255,255,0,sinTexRect);
-				break;
-
-			}
-			///////공통부분 
-			sinEffect[i].AniCount_MAX = 4;
-			sinEffect[i].Transparency = 20;
-			sinEffect[i].Type = SIN_EFFECT_TYPE_NORMAL;
-			sinEffect[i].FadeType = SIN_EFFECT_TYPE_FADEON;
-			sinEffect[i].sinFace.MatNum = cSin3D.MatParticleGold[0];
-			break;
-
-		}
-
-	}
-	*/
 	return TRUE;
 }

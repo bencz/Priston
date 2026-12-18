@@ -346,13 +346,6 @@ void cASSAPARTSHOT::Main()
 		pos.y = int(Posi.y);
 		pos.z = int(Posi.z);
 
-		/*
-		int step = 6*fONE;				//창이나 기타 던지는 무기
-		GetMoveLocation( 0, 0, step, ShootingAngle.x, ShootingAngle.y, ShootingAngle.z );
-		Posi.x += GeoResult_X;
-		Posi.y += GeoResult_Y;
-		Posi.z += GeoResult_Z;
-		*/
 
 
 		Priston::Render::Float3 term;
@@ -904,25 +897,6 @@ void cASSAPARTSHOT::Start(POINT3D *pCurPosi, POINT3D *pDestPosi, int type)
 		Posi.y += GeoResult_Y;
 		Posi.z += GeoResult_Z;
 
-		/*
-		Priston::Render::Float3 term;
-		term.x = float(DesPosi.x - Posi.x);
-		term.y = float(DesPosi.y - Posi.y);
-		term.z = float(DesPosi.z - Posi.z);
-
-		double length = sqrt(term.x*term.x+term.y*term.y+term.z*term.z);
-		if(length == 0)
-			length = 0;
-
-		ScalePosi.x = -int(term.x/length*8000.f);
-		ScalePosi.y = -int(term.y/length*8000.f);
-		ScalePosi.z = -int(term.z/length*8000.f);
-
-		memset(&Velocity, 0, sizeof(Velocity));
-		Velocity.x = float(term.x/length*1800.f);
-		Velocity.y = float(term.y/length*1800.f);
-		Velocity.z = float(term.z/length*1800.f);
-		*/
 
  		PartNum = g_NewParticleMgr.Start("FireJavelinFire", Posi);
 	}
@@ -1088,16 +1062,6 @@ void cASSAPARTSPARK::Start(POINT3D *pCurPosi)
 
 	Face.width = 4000;
 	int *matNum = AssaSearchTexture("spark01_01.bmp", SMMAT_BLEND_LAMP);
-	/*
-	if(EffectType==ASSA_SHOT_SPARK)
-	{
-		int *matNum = AssaSearchTexture("spark01_01.bmp", SMMAT_BLEND_LAMP);
-	}
-	else if(EffectType==ASSA_SHOT_PARKSPARK)
-	{
-		int *matNum = AssaSearchTexture("spark04_01.bmp", SMMAT_BLEND_LAMP);
-	}
-	*/
 	if(matNum == NULL)
 		return;
 	Face.MatNum = *matNum;
@@ -1146,13 +1110,6 @@ void cASSAPARTSPARK::Main()
 	Posi.z += int(Velocity.z * fONE);
 	Time++;
 
-	/*
-	if(Time == 0)
-	{
-		SetDynLight( Posi.x, Posi.y, Posi.z, 255, 255, 255, 255, 100, 2);
-		g_NewParticleMgr.StartOneShot("DivineLightning", Posi);
-	}
-	*/
 }
 
 void cASSAPARTSPARK::Draw(POINT3D *pPosi, POINT3D *pAngle)
@@ -2459,15 +2416,6 @@ cAssaTwoPointAni::~cAssaTwoPointAni()
 
 }
 
-/*
-void cAssaTwoPointAni::Draw(POINT3D *pPosi, POINT3D *pAngle)
-{
-	if(pChar != NULL)
-	{
-		cASSAFACE::Draw(pPosi, pAngle);
-	}
-}
-*/
 
 void cAssaTwoPointAni::Main()
 {
@@ -6856,141 +6804,6 @@ void AssaRunicGuardianShot::Main()
 
 
 
-/*
-AssaRunicGuardianBossShot::AssaRunicGuardianBossShot()
-{
-	ParticleID = -1;
-	memset(&Velocity, 0, sizeof(Velocity));
-	LiveCount = 0;
-}
-
-AssaRunicGuardianBossShot::~AssaRunicGuardianBossShot()
-{
-
-}
-
-void AssaRunicGuardianBossShot::Start(POINT3D *pShotPos, POINT3D *pAttackPos, Priston::Render::Float3* velocity)
-{
-
-	int *matNum = AssaSearchTexture("shield1.bmp", SMMAT_BLEND_LAMP);
- 	if(matNum == NULL)
-		return;
-
-	//SearchObj = destChar->AnimPattern->GetObjectFromName("Bip01 R Hand"); //오브젝트를 읽는다
-	CurPos.x = (float)pShotPos->x;
-	CurPos.y = (float)pShotPos->y;
- 	CurPos.z = (float)pShotPos->z;
-
-	AttackPos.x = (float)pAttackPos->x;
-	AttackPos.y = (float)pAttackPos->y;
-	AttackPos.z = (float)pAttackPos->z;
-
-	if(velocity != NULL)
-	{
-		Velocity.x = velocity->x;
-		Velocity.y = velocity->y;
-		Velocity.z = velocity->z;
-	}
-
-	ParticleID = g_NewParticleMgr.Start("Skill3AtalantaTriumphOfValhalla", *pShotPos);
- 	Max_Time = 2000;
-	//LiveCount = liveCount;
-
-	Face.MatNum = *matNum;
- 	Face.r = 255;
-	Face.g = 150;
-	Face.b = 50;
-	Face.Transparency = 200;
-   	Face.width = 5000;
-	cAssaTrace->SetLength(20);
-}
-
-
-void AssaRunicGuardianBossShot::Main()
-{
-	//smMATRIX *mWorld;
-    //AnimObjectTree( SearchObj, DestChar->frame, 0, (-DestChar->Angle.y+ANGLE_180)&ANGCLIP, 0);
-	//mWorld = &SearchObj->mWorld;
-
-	Priston::Render::Float3 term;
-	term.x = (AttackPos.x - CurPos.x) / fONE;
-	term.y = (AttackPos.y - CurPos.y) / fONE;
-	term.z = (AttackPos.z - CurPos.z) / fONE;
-	float length = term.x*term.x + term.y*term.y + term.z*term.z;
-	length = (float)sqrt(length);
-	if(length < 15 || Time > 100) //충돌을 했거나 시간이 너무 지났을 경우.
-	{
-		if(ParticleID != -1)
-		{
-			g_NewParticleMgr.SetRendering(ParticleID, FALSE);
-			g_NewParticleMgr.SetStop(ParticleID);
-			g_NewParticleMgr.SetFastStop(ParticleID);
-			ParticleID = -1;
-		}
-		Time = Max_Time;
-	}
-
-	Priston::Render::Float3 velocity;
-	velocity.x = term.x / length;
-	velocity.y = term.y / length;
-	velocity.z = term.z / length;
-
-	Velocity.x += velocity.x;
-	Velocity.y += velocity.y;
-	Velocity.z += velocity.z;
-
-
-	if(length < 100)
-	{
-		Velocity.x = Velocity.x * 0.8f;
-		Velocity.y = Velocity.y * 0.8f;
-		Velocity.z = Velocity.z * 0.8f;
-	}
-
-  	CurPos.x += Velocity.x * fONE;
-	CurPos.y += Velocity.y * fONE;
-	CurPos.z += Velocity.z * fONE;
-
-
-	POINT3D pos;
-	pos.x = (int)CurPos.x;
-	pos.y = (int)CurPos.y;
-	pos.z = (int)CurPos.z;
-
-	cAssaTrace->AddData(&pos);
-  	if(ParticleID != -1)
-	{
-		g_NewParticleMgr.SetAttachPos(ParticleID, CurPos);
-	}
-}
-
-
-
-
-
-
-void AssaRunicGuardianBossShot::Draw(POINT3D *pPosi , POINT3D *pAngle)
-{
- 	if(!Face.MatNum)return;
-	smRender.Init(); //데이터 초기화
-	smMaterialGroup->smMaterial[Face.MatNum].TwoSide = TRUE; //카메라 회전과 상관없이 보이기
-	smRender.SetMaterialGroup(smMaterialGroup);  //읽어드린 메트리얼을 연결
-	Face.width = 1000;
-	if(!AssaAddFaceTrace(&Face, cAssaTrace))
-			return;
-
-	Face.width = 4000;
-	if(!AssaAddFaceTrace(&Face, cAssaTrace))
-			return;
-
-	smRender.SetClipStates(SMCLIP_LEFT | SMCLIP_RIGHT | SMCLIP_TOP | SMCLIP_BOTTOM);
-	smRender.ClipRendFace();
-	smRender.GeomVertex2D(FALSE);
-
-    //renderDevice.SetDepthWriteEnabled(FALSE);
-  	smRender.RenderD3D();
-}
-*/
 
 
 
@@ -8562,20 +8375,6 @@ void AssaShelltomUpWeapon1::Main()
 	if(LocalAngle >= 4096)
 	LocalAngle = 0;
 
-	/*
-    if(LocalPosTransFlag == FALSE)
-	{
-		LocalPos.y -= 10;
-		if(LocalPos.y < 0)
-			LocalPosTransFlag = TRUE;
-	}
-	else
-	{
-		LocalPos.y += 10;
-		if(LocalPos.y > 1600)
-			LocalPosTransFlag = FALSE;
-	}
-	*/
 
 	POINT3D part1Pos;
 	POINT3D part2Pos;

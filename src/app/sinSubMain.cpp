@@ -889,11 +889,6 @@ void ShowInterFace()
 		}
 		else{
 			if(cnt == 1){ //인벤토리일경우 (잠시 막아둔다)
-/*				CrashItemIndex[0] = 0; //인벤토리가 닫힐때 초기화해준다 
-				CrashItemIndex[1] = 0;
-				AutoSetItemIndex = 0;       //양손무기를 셋팅할경우 자동으로 셋팅될 아이템의 인덱스 
-				SelectInvenItemIndex=0;		//선택될 아이템의 인덱스 
-*/
 				SelectPotionIndex = 0;
 
 			}
@@ -1068,13 +1063,6 @@ int sinUsePotion() //모션이 끝난다음에 포션을 사용한다
 	if(PotionKind){
 		if(pUsePotion->sItemInfo.PotionCount >=2){ //포션의 수를 줄인다 
 			pUsePotion->sItemInfo.PotionCount--;
-			/*
-			if(( pUsePotion->sItemInfo.CODE & sinITEM_MASK3 ) == sin03 ||
-				( pUsePotion->sItemInfo.CODE & sinITEM_MASK3 ) == sin04 ){
-				sinPlaySound(SIN_SOUND_EAT_POTION2); //물약 먹는 소리 
-			}
-			else
-			*/
 			sinPlaySound(SIN_SOUND_EAT_POTION); //물약 먹는 소리 
 
 		}
@@ -1082,13 +1070,6 @@ int sinUsePotion() //모션이 끝난다음에 포션을 사용한다
 			pUsePotion->Flag =0;
 			sInven[pUsePotion->ItemPosition-1].ItemIndex = 0; //사용되지 않는다 
 			if(PotionKind != 5){
-			/*			
-				if(( pUsePotion->sItemInfo.CODE & sinITEM_MASK3 ) == sin03 ||
-					( pUsePotion->sItemInfo.CODE & sinITEM_MASK3 ) == sin04 ){
-					sinPlaySound(SIN_SOUND_EAT_POTION2); //물약 먹는 소리 
-				}
-				else
-			*/
 
 				sinPlaySound(SIN_SOUND_EAT_POTION); //물약 먹는 소리 
 			}
@@ -1680,13 +1661,6 @@ void sinTestKey()
 			//cInvenTory.SetForceOrb((sinFO1|sin07) , 200);
 			//cTrade.OpenFlag = 1;
 			//cSinSod2.RecvClanRank("");
-			/*
-			CountTemp = 0;
-			while(CountTemp < 10000){
-				sinWingItemQuestServer(&WingItem,&Char_Info);
-				CountTemp++;
-			}
-			*/
 			//cInvenTory.CheckEventItem();
 			//cSinSod2.ShowSod2MessageBox();
 			//cInvenTory.IncreViewDamage(0);
@@ -1742,13 +1716,6 @@ void sinTestKey()
 			//sinPosBoxNpc();
 			//MouseItem.sItemInfo.PotionCount++;
 
-			/*
-			for(int j=1;j < SIN_MAX_USE_SKILL; j++){
-				if(sinSkill.UseSkill[j].Flag){
-					sinSkill.UseSkill[j].Point++;
-				}
-			}
-			*/
 
 			//cMessageBox.ShowMessage3(MESSAGE_CHANGE_JOB,sinJobList->szName2);
 			//cInvenTory.CheckDamage();
@@ -1802,29 +1769,8 @@ void sinTestKey()
 				
 				//cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo. = 0;
 
-				/*
-				if(cAging.OpenFlag)
-					cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.ItemKindCode = ITEM_KIND_MAKE_ELEMENT;
-				else
-					cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.ItemKindCode = ITEM_KIND_MAKE_MAIN;
-				*/
 					
 				//ReformItem( &cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo);  //아이템 인증 받기 
-				/*
-				cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.JobItem.Lev_Damage[0] = 1;
-				cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.JobItem.Lev_Damage[1] = 1;
-				cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.JobItem.Lev_Attack_Rating = 1;
-				ReformItem( &cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo );
-				ReformCharForm();
-				cInvenTory.ReFormInvenItem();
-				*/
-				/*
-				sCraftItem.CraftItem[0].sItemInfo.Damage[0] = 500;
-				sCraftItem.CraftItem[0].sItemInfo.Damage[1] = 999;
-				ReformItem(&sCraftItem.CraftItem[0].sItemInfo);  //아이템 인증 받기 
-				ReformMixItem(&sCraftItem.CraftItem[0].sItemInfo ); //에이징 재인증 
-				cCraftItem.ReFormCraftItem();   //인벤토리 아이템 인증 
-				*/
 
 				//cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.PotionCount = 0;
 				//cInvenTory.ReFormPotionNum();
@@ -1834,24 +1780,11 @@ void sinTestKey()
 				//cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.JobItem.Add_Defence = 21;
 				//cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.JobItem.Add_fAbsorb = 0.6f;
 	
-				/*	
-				cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.ItemKindCode =ITEM_KIND_AGING;
-				cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.ItemAgingNum[1] = 1;
-				ReformMixItem( &cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo  ); //재인증 (아이템을 인벤토리에 셋팅하기전에 ...)
-				cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.ItemAgingNum[0]++;
-				*/
 
 				//cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.ItemAgingCount[0]++;
 //				cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.ItemAgingNum[1]++;
 //				cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.ItemKindCode = ITEM_KIND_QUEST;
 
-				/*			
-				cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.Attack_Rating =100;
-				//cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo.Damage[1] =30;
-
-				ReformItem( &cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo);  //아이템 인증 받기 
-				cInvenTory.ReFormInvenItem();
-				*/
 			//	ReformItem(&cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo);  //아이템 인증 받기 
 			//	ReformMixItem( &cInvenTory.InvenItem[SelectInvenItemIndex-1].sItemInfo  ); //에이징 재인증 
 			//	cInvenTory.ReFormInvenItem();   //인벤토리 아이템 인증 
@@ -1862,32 +1795,6 @@ void sinTestKey()
 
 		if(!sinSecretFlag)return;
 
-		/*
-		if(sinGetKeyClick('B')){ 
-//	#ifdef	_WINMODE_DEBUG
-			CheckCharForm(); //인증  
-			TempExp = (sinChar->Next_Exp)- (sinChar->Exp^CodeXorExp); 
-			TempExp2 = (int)((float)TempExp/10); 
-
-			sinChar->Exp = ((sinChar->Exp^CodeXorExp)+(TempExp2))^CodeXorExp;
-			//((sinChar->Exp^CodeXorExp)*2)^CodeXorExp;
-			ReformCharForm(); //재인증 
-//	#endif
-		}
-		*/
-		/*
-		if(sinGetKeyClick('N')){
-			for(int j=1;j < SIN_MAX_USE_SKILL; j++){
-				if(sinSkill.UseSkill[j].Flag && sinSkill.UseSkill[j].Point){
-					sinSkill.UseSkill[j].UseSkillCount -=200;
-					if(sinSkill.UseSkill[j].UseSkillCount < 0 )sinSkill.UseSkill[j].UseSkillCount = 0;
-
-				}
-
-			}
-
-		}
-		*/
 
 		if(sinGetKeyClick('U')){   
 			for(int j=1;j < SIN_MAX_USE_SKILL; j++){
@@ -1923,14 +1830,6 @@ void sinTestKey()
 			//else CheatHelpOpenFlag = 1;
 
 		}
-		/*
-		if(sinGetKeyClick('K')){ 
-			cSkill.InitSkillPoint();
-		}
-		if(sinGetKeyClick('K')){ 
-			cSkill.InitSkillPoint();
-		}
-		*/
 	}
 }
 
@@ -2030,9 +1929,6 @@ int sinSkillMaster(int ChangeJob)
 	cInterFace.CheckAllBox(SIN_SKILL); //창을 하나만 띄운다 
 
 	//////////////// 요기는 3차전직 
-	/*
-	if(sinChar->ChangeJob == 1 && FindLastQuestCode(SIN_QUEST_CODE_CHANGEJOB3)
-	*/
 
 	if(sinQuest_ChangeJob.State)//여기서두 초기화해준다 
 		sinChangeJobButtonShow = 0;
@@ -2103,13 +1999,6 @@ int sinSkillMaster(int ChangeJob)
 //스킬 배우기를 마친다 
 int sinSkillMasterClose()
 {
-	/*
-	if(ChangeJobButtonclick){
-		cInterFace.CheckAllBox(SIN_SKILL); //스킬창을 띄워준다 
-
-	}
-	else{
-	*/
 		SkillMasterFlag = 0;	//스킬을 할당할수있는 값을 초기화한다 
 		cSkill.OpenFlag = 0;	//스킬 창을 닫아준다 
 dwCurrentTime = dwPlayTime+5000;
@@ -2153,9 +2042,6 @@ int ShowParty()
 		InterfaceParty.PartyPosState =PARTY_END;
 		haSiegeBoardTempFlag = 0;
 		break;
-	/*case PARTY_END:
-		InterfaceParty.PartyPosState =PARTY_START;
-		break;*/
 
 	}
 	
@@ -2194,9 +2080,6 @@ int ShowQuest()
 		InterfaceParty.PartyPosState =PARTY_END;
 		haSiegeBoardTempFlag = 0;		
 		break;
-	/*case PARTY_END:
-		InterfaceParty.PartyPosState =PARTY_START;
-		break;*/
 
 	}
 	
@@ -2266,18 +2149,6 @@ void sinSetStamina(int Stamina)
 //	short   ItemAgingCount[2];	//0아이템 숙련 카운트 1숙련치 최대 
 
 //////에이징 레벨을 체크한후 올려준다(에이징수치)
-/*
-char *AgingMsgDamageMax = "최대공격력";
-char *AgingMsgDamageMin = "최소공격력";
-char *AgingMsgAttack_Rate = "명중력";
-char *AgingMsgDur = "내구력";
-char *AgingMsgCritical = "크리티컬";
-char *AgingMsgShooting_Range = "사정거리";
-char *AgingMsgMana = "기력";
-char *AgingMsgBlock = "블럭율";
-char *AgingMsgAbsorb = "흡수율";
-char *AgingMsgDefense = "방어율";
-*/
 //내구력
 int sinSetDurabilityAging(sITEMINFO *pItem)
 {
@@ -2550,9 +2421,6 @@ int sinDownDurabilityAging(sITEMINFO *pItem)
 // 에이징 공격력
 int sinDownDamageAging(sITEMINFO *pItem , int Level)
 {
-	/*
-		DownNum =  Down + 1;		
-	*/
 	if( Level < 10 ){
 		pItem->Damage[0] -= DownNum; 
 		pItem->Damage[1] -= DownNum;
@@ -2673,12 +2541,6 @@ int sinAgingItemInit(sITEMINFO *pItem , int Down)
 	AgingLevelTemp = pItem->ItemAgingNum[0];
 
 	pItem->ItemAgingNum[0] -= DownNum;	//먼저 레벨을 내려준다 (크리티컬 계산문제)
-/*
-	if((pItem->CODE & sinITEM_MASK2) == sinMA1){
-	}
-	else{
-	
-*/	
 	//에이징 레벨다운 --
 	switch(AgingFamily(pItem->CODE)){
 		case sinWA1: //도끼 
@@ -2863,41 +2725,6 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 				}
 
 		break;
-		/*
-		case  SIN_AGING_DEFENSE:
-			//////////// 오브 , 비즈  (두번 체크를 해야하기때문에 이렇게해놓는다)
-			if(cInvenTory.InvenItem[sInven[1].ItemIndex-1].Flag ||
-				cInvenTory.InvenItem[sInven[1].ItemIndex-1].sItemInfo.ItemAgingNum[1]){
-					if((cInvenTory.InvenItem[sInven[1].ItemIndex-1].CODE &sinITEM_MASK2) == sinOM1){
-						pItem = &cInvenTory.InvenItem[sInven[1].ItemIndex-1];
-						if( pItem && pItem->sItemInfo.ItemKindCode == ITEM_KIND_AGING) {
-							///////////호출될때마다 올려준다  
-							if(smConfig.DebugMode){
-								pItem->sItemInfo.ItemAgingCount[0] +=200;
-							}
-							else{
-								pItem->sItemInfo.ItemAgingCount[0]++;
-							}
-							if(pItem->sItemInfo.ItemAgingCount[1] &&  pItem->sItemInfo.ItemAgingCount[0] >= pItem->sItemInfo.ItemAgingCount[1] ){
-								//서버로 아이템을 보낸다 
-								SendAgingUpgradeItemToServer(&pItem->sItemInfo); 
-							}
-						}
-						pItem = 0;
-					}
-				}
-
-			// 갑옷 , 로브 	
-			if(cInvenTory.InvenItem[sInven[2].ItemIndex-1].Flag ||
-				cInvenTory.InvenItem[sInven[2].ItemIndex-1].sItemInfo.ItemAgingNum[1]){
-				if((cInvenTory.InvenItem[sInven[2].ItemIndex-1].CODE &sinITEM_MASK2) == sinDA1 ||
-					(cInvenTory.InvenItem[sInven[2].ItemIndex-1].CODE &sinITEM_MASK2) == sinDA2 ){
-					pItem = &cInvenTory.InvenItem[sInven[2].ItemIndex-1];
-				}
-			}
-		
-		break;
-		*/
 		case  SIN_AGING_CRITICAL:
 			if(!sInven[0].ItemIndex) return FALSE;
 			if(!cInvenTory.InvenItem[sInven[0].ItemIndex-1].Flag ||
@@ -3009,27 +2836,6 @@ int sinCheckAgingLevel(int Kind, bool bBillingUse)
 
 
 
-	/*
-
-	//에이징 아이템이 아니거나 에이징이 꽉찬 아이템은 리턴한다 
-	if(pItem->sItemInfo.ItemKindCode != ITEM_KIND_AGING ||
-		(pItem->sItemInfo.ItemAgingCount[0] >= pItem->sItemInfo.ItemAgingCount[1]) )
-		return FALSE;
-		
-
-	//////////////초 노가다 작업 
-	if(!CheckItemForm(&pItem->sItemInfo)){ //아이템 인증받기 
-		SendSetHackUser(12); //해킹을 하려고했던 씨바!! 유저를 고발 TRUE 접속 종료 
-		return FALSE;
-
-	}
-
-	//에이징 아이템 인증확인 
-	if(!CheckMixItem( &pItem->sItemInfo )){
-		SendSetHackUser(52); //해킹을 하려고했던 못된 유저를 고발 TRUE 접속 종료 
-		return FALSE;
-	}
-	*/
 
 	return TRUE;	
 }
@@ -3993,30 +3799,6 @@ DWORD sinWingItemQuestServer(sCRAFTITEM_SERVER *pWingItem , smCHAR_INFO *pChar_I
 
 			}
 
-/*
-		//	if( pWingItem->SheltomCode[i] == sinQT1|sin06 || pWingItem->SheltomCode[i] == sinQT1|sin09 || pWingItem->SheltomCode[i] == sinQT1|sin10 
-		//			|| pWingItem->SheltomCode[i] == sinQT1|sin11 || pWingItem->SheltomCode[i] == sinQT1|sin12 ) break;
-				
-
-		//		if(sWingQuest[pWingItem->Index].NeedItemCode[i]  != pWingItem->SheltomCode[i])
-		//		{
-					FindinvestigatorNineFlag = 1;
-					RandomTemp = GetRandomPos(0,100);
-					ItemIndex = 1; // 조사원을 찾아라 나인아뮬렛 배포
-					//임시로
-					pPresentWeaponName   = PresentFindinvestigatorNineWeaponName3; //포인터 연결
-					pPresentArmorName    = PresentFindinvestigatorNineArmorName3;
-					pPresentPercentIndex = PresentFindinvestigatorNinePercentIndex3;
-					PotionNum = 10; 
-					if(RandomTemp < 50){
-						ItemCountPuzzle = 8;
-					}
-					else{
-						ItemCountPuzzle = 16;
-					}
-					break;
-	//			}
-			*/
 		}
 	}
 

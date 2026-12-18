@@ -259,27 +259,6 @@ int psDrawTexImage2( Priston::Render::TextureReference *hTexHandle , float *x, f
 
 ////////////////////////////
 
-/*
-	tlVertex[0].sx = x[0];
-	tlVertex[0].sy = y[0];
-	tlVertex[0].tu = fx;
-	tlVertex[0].tv = fy;
-
-	tlVertex[1].sx = x[0];
-	tlVertex[1].sy = y[0]+16;
-	tlVertex[1].tu = fx;
-	tlVertex[1].tv = fh;
-
-	tlVertex[2].sx = x[0]+16;
-	tlVertex[2].sy = y[0];
-	tlVertex[2].tu = fw;
-	tlVertex[2].tv = fy;
-
-	tlVertex[3].sx = x[0]+16;
-	tlVertex[3].sy = y[0]+16;
-	tlVertex[3].tu = fw;
-	tlVertex[3].tv = fh;
-*/
 	
 	if (renderDevice.IsDevice() != NULL)
 	{

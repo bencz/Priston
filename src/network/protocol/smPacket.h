@@ -1877,20 +1877,6 @@ struct	rsUSER_LIST_TOP10 {
 
 /////////////// 아이템을 그룹으로 묶어서 전송 /////////////////////
 
-/*
-/////서버로 보내질 아이템 구조체 
-struct sCRAFTITEM_SERVER{
-	int size, code;
-	int DocIndex;
-	int Result;
-	sITEM DesCraftItem;
-	DWORD SheltomCode[12];
-	DWORD Head[12];
-	DWORD CheckSum[12];
-	int Index;
-	int Money;
-};
-*/
 
 
 //아이템 그룹으로 전송
@@ -1928,18 +1914,6 @@ struct	TRANS_ITEMINFO_GROUP2 {
 //단일 아이템 전송
 struct TRANS_ITEMINFO {
 	//------------------------------------------------------------------< _ignore_bug_fix_0x00000000_ //해외
-	/*
-	TRANS_ITEMINFO()  // 생성자
-	{
-		size = 0,code = 0;x=0,y=0,z=0,
-		ZeroMemory(&Item,sizeof(Item));
-		for(int i=0;i<4;i++)
-		{
-			dwSeCode[i] = 0;
-		}
-		
-	};
-	*/
 	//------------------------------------------------------------------  _ignore_bug_fix_0x00000000_ >
 	int	size,code;
 

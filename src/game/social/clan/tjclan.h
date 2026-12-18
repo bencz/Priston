@@ -584,44 +584,6 @@ public:
 	int	hScl_icon_tj;
 
 
-	/*
-	UiImageHandle				hBox1_ktj; //확인
-
-	UiImageHandle				hOk_Gray,hOk_Yellow; //확인
-	UiImageHandle				hCancel_Gray,hCancel_Yellow; //취소
-	UiImageHandle				hYes_Gray,hYes_Yellow; // 예
-	UiImageHandle				hNo_Gray,hNo_Yellow; //아니오
-
-	UiImageHandle	hMark,hClanName;
-	UiImageHandle	hSecession[2];
-	UiImageHandle	hClose[2];
-	UiImageHandle	hIcon;
-	UiImageHandle	hIcon_Click;
-	UiImageHandle	hHelp1;
-	UiImageHandle	hClinetMark;
-	UiImageHandle	hServerMark;
-	UiImageHandle	hWareHouse[2]; //마우스가 위로 올라왔을때
-	UiImageHandle	hWHRight[2];
-	UiImageHandle	hClanMark[2];
-	UiImageHandle	hRemove[2];
-	UiImageHandle	hClanRelease[2];
-	UiImageHandle	hHelp[2];
-	UiImageHandle	hOut[2];
-
-	UiImageHandle	hButton_Box;
-	UiImageHandle	hClanTitle;
-	UiImageHandle	hRemoveToMenu[2];
-	UiImageHandle	hScl_Bar;
-	UiImageHandle	hScl_icon;
-	UiImageHandle	hClanHelpIcon[CLANHELPICON_NUM][4];
-	UiImageHandle    hClanNameInput;
-
-	UiImageHandle   hTxt_Remove[2]; //추방
-	UiImageHandle   hTxt_Release[2]; //해체
-	UiImageHandle   hTxt_Mark[2]; //마크
-	UiImageHandle   hTxt_Help[2]; //도움말
-	UiImageHandle   hTxt_Secession[2];//탈퇴
-	*/
 
 	
 	char		szHelpMsg1[HELPMSG_MAX];

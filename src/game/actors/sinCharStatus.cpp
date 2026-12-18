@@ -270,12 +270,6 @@ void cCHARSTATUS::Draw()
 	if(sinMoveKindInter[SIN_CHARSTATUS] != 0)
 	{
 		DrawSprite(0,600-sinMoveKindInter[SIN_CHARSTATUS]+56 , lpStatusMain,0,0,800,200);
-		/*
-		dsDrawTexImage( MatStatus[0] , 0, 600-sinMoveKindInter[SIN_CHARSTATUS], 256, 256 , 255 );       
-		dsDrawTexImage( MatStatus[1] , 256, 600-sinMoveKindInter[SIN_CHARSTATUS], 256, 256 , 255 );   
-		dsDrawTexImage( MatStatus[2] , 256+256, 600-sinMoveKindInter[SIN_CHARSTATUS], 256, 256 , 255 );       
-		dsDrawTexImage( MatStatus[3] , 256+256+256, 600-sinMoveKindInter[SIN_CHARSTATUS], 32, 256 , 255 );   
-		*/
 
 		if(ShowCharArrow)
 		{ 
@@ -1167,14 +1161,6 @@ void cCHARSTATUS::CheckLevel()
 					cHelpPet.PetMessageHelp("*Level_Message9-2");
 				break;
 				case 10:
-					/*
-					if(sinChar->JOB_CODE < 5 ){ //템스크론
-						cHelpPet.PetMessageHelp("*Level_Message10_T");
-					}
-					else{ //모라이온
-						cHelpPet.PetMessageHelp("*Level_Message10_M");
-					}
-					*/
 					cHelpPet.PetMessageHelp("*Level_Message10-1");
 					cHelpPet.PetMessageHelp("*Level_Message10-2");
 				break;

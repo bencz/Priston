@@ -6,11 +6,6 @@
 #include "app/sinLinkHeader.h"
 #include "app/playmain.h"
 
-/*
-#include "presentation/effects/HoMinMax.h"
-#include "presentation/effects/HoNewParticle.h"
-#include "presentation/effects/HoNewParticleMgr.h"
-*/
 
 HoEffectPatDest::HoEffectPatDest()
 {
@@ -422,11 +417,6 @@ int HoEffectPatDest::StartDest(POINT3D currentPos, POINT3D destPos, std::shared_
 		size.x = 17; 
 		size.y = 600;
 
-		/*
-		PrimitiveBillBoard.StartBillRect(int(WorldX+LocalX), 
-			int(WorldY+LocalY)+300, int(WorldZ+LocalZ), "Blur1.ini", ANI_LOOP, PRIMITIVE_PATH_RECT_LINE);
-		PrimitiveBillBoard.SetSize(size);	
-		*/
 
 		StartBlur("Blur1.ini");
 		Level = level;
@@ -814,12 +804,6 @@ int HoEffectPatDest::EventEnd()
 
 		case MONSTER_WEB_SHOT1:
 		{
-			/*
-			GetMoveLocation( 0, 0, Step*3, DestAngleX, DestAngleY, 0);
-			LocalX += GeoResult_X;
-			LocalY += GeoResult_Y;
-			LocalZ += GeoResult_Z;
-			*/
 
 			//StartEffectMonster(int(WorldX+LocalX), int(WorldY+LocalY), int(WorldZ+LocalZ), MONSTER_WEB_HIT1);
 		}
@@ -976,41 +960,6 @@ int HoEffectShield::CreatePathFace()
 			Vertex[VertexCount+3].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
 		}
 
-		/*
-		//앞쪽...
-		Vertex[VertexCount].x   = int(firstPos.x);
-		Vertex[VertexCount].y   = int(firstPos.y+SizeHeight*18);
-		Vertex[VertexCount].z   = int(firstPos.z);
-		Vertex[VertexCount].sDef_Color[0] = 255;
-		Vertex[VertexCount].sDef_Color[1] = 255;
-		Vertex[VertexCount].sDef_Color[2] = 255;
-		Vertex[VertexCount].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
-		
-		Vertex[VertexCount+1].x = int(firstPos.x);
-		Vertex[VertexCount+1].y = int(firstPos.y-SizeHeight*18);
-		Vertex[VertexCount+1].z = int(firstPos.z);
-		Vertex[VertexCount+1].sDef_Color[0] = 255;
-		Vertex[VertexCount+1].sDef_Color[1] = 255;
-		Vertex[VertexCount+1].sDef_Color[2] = 255;
-		Vertex[VertexCount+1].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
-		
-		//꼬리 부분..
-		Vertex[VertexCount+2].x = int(secondPos.x);
-		Vertex[VertexCount+2].y = int(secondPos.y+SizeHeight*18);
-		Vertex[VertexCount+2].z = int(secondPos.z);
-		Vertex[VertexCount+2].sDef_Color[0] = 255;
-		Vertex[VertexCount+2].sDef_Color[1] = 255;
-		Vertex[VertexCount+2].sDef_Color[2] = 255;
-		Vertex[VertexCount+2].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
-		
-		Vertex[VertexCount+3].x = int(secondPos.x);
-		Vertex[VertexCount+3].y = int(secondPos.y-SizeHeight*18);
-		Vertex[VertexCount+3].z = int(secondPos.z);
-		Vertex[VertexCount+3].sDef_Color[0] = 255;
-		Vertex[VertexCount+3].sDef_Color[1] = 255;
-		Vertex[VertexCount+3].sDef_Color[2] = 255;
-		Vertex[VertexCount+3].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
-		*/
 
 		//Texture 좌표 관련 초기화...
 		TexLink[TexLinkCount].hTexture = 0;
@@ -1051,139 +1000,9 @@ int HoEffectShield::CreatePathFace()
 		FaceCount += 2;
 		TexLinkCount += 2;
 		
-		/*
-		firstPos.x = PosList[index].x;
-		firstPos.y = PosList[index].y;
-		firstPos.z = PosList[index].z; 
-		
-		secondPos.x = PosList[index+1].x;
-		secondPos.y = PosList[index+1].y;
-		secondPos.z = PosList[index+1].z;
-		
-		
-
-		inVector.x = firstPos.x+secondPos.x;
-		inVector.y = firstPos.y+secondPos.y;
-		inVector.z = firstPos.z+secondPos.z;
-		
-		outVector.x = -inVector.x;
-		outVector.y = -inVector.y;
-		outVector.z = -inVector.z;
-		
-		//앞쪽...
-		Vertex[VertexCount].x   = outVector.x+firstPos.x;
-		Vertex[VertexCount].y   = outVector.x+firstPos.y;
-		Vertex[VertexCount].z   = outVector.x+firstPos.z;
-		Vertex[VertexCount].sDef_Color[0] = 255;
-		Vertex[VertexCount].sDef_Color[1] = 255;
-		Vertex[VertexCount].sDef_Color[2] = 255;
-		Vertex[VertexCount].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
-		
-		Vertex[VertexCount+1].x = inVector.x+firstPos.x;
-		Vertex[VertexCount+1].y = inVector.y+firstPos.y;
-		Vertex[VertexCount+1].z = inVector.z+firstPos.z;
-		Vertex[VertexCount+1].sDef_Color[0] = 255;
-		Vertex[VertexCount+1].sDef_Color[1] = 255;
-		Vertex[VertexCount+1].sDef_Color[2] = 255;
-		Vertex[VertexCount+1].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
-		
-		//꼬리 부분..
-		Vertex[VertexCount+2].x = outVector.x+secondPos.x;
-		Vertex[VertexCount+2].y = outVector.y+secondPos.y;
-		Vertex[VertexCount+2].z = outVector.z+secondPos.z;
-		Vertex[VertexCount+2].sDef_Color[0] = 100;
-		Vertex[VertexCount+2].sDef_Color[1] = 100;
-		Vertex[VertexCount+2].sDef_Color[2] = 100;
-		Vertex[VertexCount+2].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
-		
-		Vertex[VertexCount+3].x = inVector.x+secondPos.x;
-		Vertex[VertexCount+3].y = inVector.y+secondPos.y;
-		Vertex[VertexCount+3].z = inVector.z+secondPos.z;
-
-		Vertex[VertexCount+3].sDef_Color[0] = 100;
-		Vertex[VertexCount+3].sDef_Color[1] = 100;
-		Vertex[VertexCount+3].sDef_Color[2] = 100;
-		Vertex[VertexCount+3].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
-		*/
 
 
-		/*
-		//앞쪽...
-		Vertex[VertexCount].x   = int(firstPos.x);
-		Vertex[VertexCount].y   = int(firstPos.y);
-		Vertex[VertexCount].z   = int(firstPos.z-SizeHeight*18);
-		Vertex[VertexCount].sDef_Color[0] = 255;
-		Vertex[VertexCount].sDef_Color[1] = 255;
-		Vertex[VertexCount].sDef_Color[2] = 255;
-		Vertex[VertexCount].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
 		
-		Vertex[VertexCount+1].x = int(firstPos.x);
-		Vertex[VertexCount+1].y = int(firstPos.y);
-		Vertex[VertexCount+1].z = int(firstPos.z+SizeHeight*18);
-		Vertex[VertexCount+1].sDef_Color[0] = 255;
-		Vertex[VertexCount+1].sDef_Color[1] = 255;
-		Vertex[VertexCount+1].sDef_Color[2] = 255;
-		Vertex[VertexCount+1].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
-		
-		//꼬리 부분..
-		Vertex[VertexCount+2].x = int(secondPos.x);
-		Vertex[VertexCount+2].y = int(secondPos.y);
-		Vertex[VertexCount+2].z = int(secondPos.z-SizeHeight*18);
-		Vertex[VertexCount+2].sDef_Color[0] = 100;
-		Vertex[VertexCount+2].sDef_Color[1] = 100;
-		Vertex[VertexCount+2].sDef_Color[2] = 100;
-		Vertex[VertexCount+2].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
-		
-		Vertex[VertexCount+3].x = int(secondPos.x);
-		Vertex[VertexCount+3].y = int(secondPos.y);
-		Vertex[VertexCount+3].z = int(secondPos.z+SizeHeight*18);
-		Vertex[VertexCount+3].sDef_Color[0] = 100;
-		Vertex[VertexCount+3].sDef_Color[1] = 100;
-		Vertex[VertexCount+3].sDef_Color[2] = 100;
-		Vertex[VertexCount+3].sDef_Color[3] = (int)CurrentBlendValue-index*blendStep;
-		*/
-		
-		/*
-		//Texture 좌표 관련 초기화...
-		//Texture 좌표 관련 초기화...
-		TexLink[TexLinkCount].hTexture = 0;
-		TexLink[TexLinkCount].NextTex = 0;
-		TexLink[TexLinkCount].u[0] = (1.0f)*(float(index)/float(PosListCount-1));
-		TexLink[TexLinkCount].v[0] = 0.0f;
-		TexLink[TexLinkCount].u[1] = (1.0f)*(float(index)/float(PosListCount-1));
-		TexLink[TexLinkCount].v[1] = 1.0f;
-		TexLink[TexLinkCount].u[2] = (1.0f)*(float(index+1)/float(PosListCount-1));
-		TexLink[TexLinkCount].v[2] = 0.0f;
-		
-		TexLink[TexLinkCount+1].hTexture = 0;
-		TexLink[TexLinkCount+1].NextTex = 0;
-		TexLink[TexLinkCount+1].u[0] = (1.0f)*(float(index+1)/float(PosListCount-1));
-		TexLink[TexLinkCount+1].v[0] = 0.0f;
-		TexLink[TexLinkCount+1].u[1] = (1.0f)*(float(index)/float(PosListCount-1));
-		TexLink[TexLinkCount+1].v[1] = 1.0f;
-		TexLink[TexLinkCount+1].u[2] = (1.0f)*(float(index+1)/float(PosListCount-1));
-		TexLink[TexLinkCount+1].v[2] = 1.0f;
-
-
-		//삼각형 컬링 때문에....
-		Face[FaceCount].Vertex[0] = VertexCount;
-		Face[FaceCount].Vertex[1] = VertexCount+1;
-		Face[FaceCount].Vertex[2] = VertexCount+2;
-		Face[FaceCount].Vertex[3] = AnimDataMgr.ImageDataBuffer[AnimDataMgr.SequenceDataBuffer[AniDataIndex].DataFileIndex].GetMaterialNum();
-		Face[FaceCount].lpTexLink = &TexLink[TexLinkCount];
-		Face[FaceCount].sum = 0;
-	
-		Face[FaceCount+1].Vertex[0] = VertexCount+2;
-		Face[FaceCount+1].Vertex[1] = VertexCount+1;
-		Face[FaceCount+1].Vertex[2] = VertexCount+3;
-		Face[FaceCount+1].Vertex[3] = AnimDataMgr.ImageDataBuffer[AnimDataMgr.SequenceDataBuffer[AniDataIndex].DataFileIndex].GetMaterialNum();
-		Face[FaceCount+1].lpTexLink = &TexLink[TexLinkCount+1];
-		Face[FaceCount+1].sum = 0;
-		
-		VertexCount += 4;
-		FaceCount += 2;
-		TexLinkCount += 2;
-		*/
 		
 	}
 	return TRUE;
@@ -1213,16 +1032,6 @@ int HoEffectShield::Draw(int x, int y, int z, int ax, int ay, int az)
 		//Camera각도 입력.
 		Priston::Render::projectedGeometry.SetCameraPosi(x, y, z, ax, ay, az);
 	
-		/*
-		Face2d.x = int(WorldX+LocalX);
-		Face2d.y = int(WorldY+LocalY);
-		Face2d.z = int(WorldZ+LocalZ);
-
-		Face2d.r = int(CurrentBlendValue);
-		Face2d.g = int(CurrentBlendValue);
-		Face2d.b = int(CurrentBlendValue);
-		Face2d.Transparency = (int)CurrentBlendValue; //hoEffectAnimationData.SequenceDataBuffer[AniDataIndex].AnimFrame[CurrentFrame].BlendValue;
-		*/
 		//뒤에 가물 가물 그림..
 		//if(AddFace2D(&Face2d))
 		//{
@@ -1499,100 +1308,6 @@ int HoEffectShield::Start(int x, int y, int z, int shieldType, int angle, int ci
 	return TRUE;
 }
 
-/*
-BOOL HoEffectShield::AddFace2D(smFACE2D *face)
-{
-	smRENDVERTEX *v[4];
-	smRENDFACE	 *rf;
-	short		sColor[4];
-
-	sColor[ SMC_A ] = face->Transparency;
-	sColor[ SMC_R ] = face->r;
-	sColor[ SMC_G ] = face->g;
-	sColor[ SMC_B ] = face->b;
-	
-
-	for(int index = 0; index < PosListCount-1; index++)
-	{
-		POINT3D destPos;
-		destPos.x = PosList[index].x+WorldX;
-		destPos.y = PosList[index].y+WorldY;
-		destPos.z = PosList[index].z+WorldZ; 
-		
-		POINT3D currentPos;
-		currentPos.x = PosList[index+1].x+WorldX;
-		currentPos.y = PosList[index+1].y+WorldY;
-		currentPos.z = PosList[index+1].z+WorldZ;
-		
-		if(GetCameraCoord(currentPos) == FALSE)
-			return FALSE;
-
-		if(GetCameraCoord(destPos) == FALSE)
-			return FALSE;
-		
-		float dx    = float(destPos.x - currentPos.x);
-		float dy    = float(destPos.y - currentPos.y);
-		float oolen = (float)sqrt(dx*dx+dy*dy);
-
-		dx = dx/oolen*(SizeHeight*10); //넓이.
-		dy = dy/oolen*(SizeHeight*10);
-
-		Priston::Render::Float3 persp;
-		persp.x = -dy;
-		persp.y = +dx;
-		persp.z = 0;
-		
-		//if (abs((int)dx) > 1.0f) currentPos.x -= (int)dx;
-		//if (abs((int)dy) > 1.0f) currentPos.y -= (int)dy;
-
-		v[0] = smRender.AddRendVertex ( int(destPos.x-persp.x), int(destPos.y-persp.y), int(destPos.z), sColor );
-		v[1] = smRender.AddRendVertex ( int(destPos.x+persp.x), int(destPos.y+persp.y), int(destPos.z), sColor );
-		v[3] = smRender.AddRendVertex ( int(currentPos.x+persp.x), int(currentPos.y+persp.y), int(currentPos.z), sColor );
-		v[2] = smRender.AddRendVertex ( int(currentPos.x-persp.x), int(currentPos.y-persp.y), int(currentPos.z), sColor );
-		
-		
-		//첫번째 폴리곤 ( 1 - 2 - 3 );
-		rf = &smRender.RendFace[ smRender.nRendFace++ ];
-		rf->lpRendVertex[0] = v[0];
-		rf->lpRendVertex[1] = v[1];
-		rf->lpRendVertex[2] = v[2];
-		rf->Matrial    = face->MatNum ;		//메트리얼 복사
-		rf->ClipStatus = v[0]->ClipStatus|v[1]->ClipStatus|v[2]->ClipStatus;
-		rf->lpTexLink  = 0;
-
-		face->TexRect.left   = float(index/PosListCount*index);
-		face->TexRect.top    = 0;
-		face->TexRect.right  = float(index/PosListCount*index+index/PosListCount);
-		face->TexRect.bottom = 1;
-
-	//	Face2d.TexRect.left = 0;
-//		Face2d.TexRect.top = 0;
-//		Face2d.TexRect.right = 1;
-//		Face2d.TexRect.bottom = 1;
-
-		//텍스쳐 연결
-		smRender.AddRendTempTexLink( rf , 0,	face->TexRect.left , face->TexRect.bottom,
-									face->TexRect.right , face->TexRect.bottom,
-									face->TexRect.left , face->TexRect.top );
-
-
-		//두번째 폴리곤 ( 2 - 4 - 3 );
-		rf = &smRender.RendFace[ smRender.nRendFace++ ];
-		rf->lpRendVertex[0] = v[1];
-		rf->lpRendVertex[1] = v[3];
-		rf->lpRendVertex[2] = v[2];
-		rf->Matrial    = face->MatNum ;		//메트리얼 복사
-		rf->ClipStatus = v[1]->ClipStatus|v[2]->ClipStatus|v[3]->ClipStatus;
-		rf->lpTexLink  = 0;
-
-		//텍스쳐 연결
-		smRender.AddRendTempTexLink( rf , 0,	face->TexRect.right , face->TexRect.bottom,
-												face->TexRect.right , face->TexRect.top,
-												face->TexRect.left , face->TexRect.top );
-	}
-	return TRUE;
-}
-*/
 
 HoEffectPower::HoEffectPower()
 {
@@ -1656,16 +1371,6 @@ int HoEffectPower::Main()
 	{
 		BackBillBoard.Main();
 		
-		/*
-		if(Character != NULL)
-		{
-			WorldX = float(Character->pX);
-			WorldY = float(Character->pY+10000);
-			WorldZ = float(Character->pZ);
-			
-			BackBillBoard.Move( int(WorldX), int(WorldY), int(WorldZ));
-		}
-		*/
 
 		BackBillBoard.TranslateWorld( int(WorldX), int(WorldY), int(WorldZ));
 		static int count;
@@ -1675,11 +1380,6 @@ int HoEffectPower::Main()
 
 			
 			//ktj : 원본임.
-			/*
-			StartEffectMonster(int(WorldX), int(WorldY), int(WorldZ), MONSTER_PIGON_PARTICLE1);
-
-			//StartEffect(int(WorldX), int(WorldY), int(WorldZ), EFFECT_FIRE1_PARTICLE);
-			*/
 
 			
 			
@@ -1810,332 +1510,6 @@ int HoEffectHitLine::Main()
 
 
 
-/*
-
-int HoEffectTracker::Main()
-{
-	if(StartFlag == FALSE)
-		return FALSE;
-
-	POINT3D currentPos;
-	currentPos.x = int(WorldX+LocalX);
-	currentPos.y = int(WorldY+LocalY);
-	currentPos.z = int(WorldZ+LocalZ);
-
-	//추적 하는 방향의 백터를 구한다.
-	float vx = float(DestPos.x-currentPos.x);
-	float vy = float(DestPos.y-currentPos.y);
-	float vz = float(DestPos.z-currentPos.z);
-	
-	float length = vx*vx+vy*vy+vz+vz;
-	if( (SkillCode == MONSTER_PIGON_SHOT1) ||
-		(SkillCode == MONSTER_WEB_SHOT1) ||
-		(SkillCode == MONSTER_IMP_SHOT1) || 
-		(SkillCode == MONSTER_MEPHIT_SHOT1) ||
-		//ktj : 추가
-		(SkillCode == MONSTER_MEPHIT_SHOT2) ||
-		//ktj : 추가함.
-		(SkillCode == MONSTER_IMP_SHOT2) || (SkillCode == MONSTER_IMP_SHOT3)   )
-
-	{
-		
-		if(EffectObj)
-		{
-			//ktj : 클라스변수로교체함.
-			//static int	liveCount = 0;
-			//static BOOL	liveFlag = FALSE; 
-
-			if(length < 2000*2000)
-				liveFlag = TRUE;
-				
-			if(liveFlag)
-				liveCount++;
-
-			if(length < 1000*1000)
-			{
-				if(SkillCode == MONSTER_WEB_SHOT1)
-				{
-					EffectObj->SetState(FALSE);
-					StartFlag = FALSE;
-					StartEffectMonster( currentPos.x, currentPos.y, currentPos.z, MONSTER_WEB_HIT1);
-				}
-			}
-
-			if(length < 800*800 || liveCount > 4)
-			{
-				//ktj : 임시
-				if(SkillCode == MONSTER_PIGON_SHOT1)
-				{
-					EffectObj->SetState(FALSE);
-					StartFlag = FALSE;
-					StartEffect( currentPos.x, currentPos.y, currentPos.z, EFFECT_FIRE_HIT2 );
-					esPlaySound( esSOUND_FIGON_IMPACT , GetDistVolume(currentPos.x, currentPos.y, currentPos.z) );
-				}
-
-				
-				liveCount = 0;
-				liveFlag = FALSE;
-				StartFlag = FALSE;
-				EffectObj->SetState(FALSE);
-				
-				
-				
-				if(SkillCode == MONSTER_IMP_SHOT1) 
-					StartEffectMonster( currentPos.x, currentPos.y, currentPos.z, MONSTER_IMP_HIT1);
-				//ktj : 추가
-				if(SkillCode == MONSTER_IMP_SHOT2)
-					StartEffectMonster( currentPos.x, currentPos.y, currentPos.z, MONSTER_IMP_HIT2);
-
-				//ktj : 추가
-				if(SkillCode == MONSTER_IMP_SHOT3)
-					StartEffectMonster( currentPos.x, currentPos.y, currentPos.z, MONSTER_IMP_HIT3);
-				
-
-
-				if(SkillCode == MONSTER_MEPHIT_SHOT1)
-				{
-					StartEffectMonster( currentPos.x, currentPos.y, currentPos.z, MONSTER_MEPHIT_HIT1);
-				}
-
-				if(SkillCode == MONSTER_MEPHIT_SHOT2)
-				{
-					StartEffectMonster( currentPos.x, currentPos.y, currentPos.z, MONSTER_MEPHIT_HIT2);
-				}
-			}					
-
-
-
-			
-
-
-		}
-	}
-	
-	//ktj : 클라스변수로교체함.
-	//static int sparkCount = 0;
-	if( (SkillCode == SKILL_SPARK))
-	{
-		if(length < 1000*1000)
-		{
-			StartFlag = FALSE;
-			StartEffect(currentPos.x, currentPos.y, currentPos.z, EFFECT_SPARK2, Level);
-
-			//전기 소리
-			SkillPlaySound( SKILL_SOUND_SKILL_SPARK3 , currentPos.x, currentPos.y, currentPos.z );
-
-			
-		}
-
-		if(sparkCount >= 3)
-		{
-			sparkCount = 0;
-			StartChildEffect(currentPos.x, currentPos.y , currentPos.z, EFFECT_SPARK1, this);
-		}
-
-		sparkCount++;
-	}
-	
-
-	//ktj : 추가==============================================================================start
-	//ktj : 꼬리에 불붙어 날아가는것을 표현하기위해 넣은것으로 불덩이를 따라서 연기가피어오름
-	//ktj : 클라스변수로교체함.
-	//static int IMP_SHOT2_liveCount = 0;
-	if( SkillCode == MONSTER_IMP_SHOT2 )
-	{
-		IMP_SHOT2_liveCount++;
-		IMP_SHOT2_liveCount &= 0x03;
-
-		if(IMP_SHOT2_liveCount ==0)
-			StartEffectMonster(currentPos.x, currentPos.y, currentPos.z, MONSTER_PIGON_PARTICLE1);
-	}
-
-	//ktj : 클라스변수로교체함.
-	//static int IMP_SHOT3_liveCount = 0;
-	if( SkillCode == MONSTER_IMP_SHOT3 )
-	{
-		IMP_SHOT3_liveCount++;
-		IMP_SHOT3_liveCount &= 0x03;
-
-		if(IMP_SHOT3_liveCount ==0)
-			StartEffectMonster(currentPos.x, currentPos.y, currentPos.z, MONSTER_PIGON_PARTICLE1_BLH);
-	}
-	//ktj : 추가==============================================================================end
-
-
-
-
-	if(EffectObj)
-		EffectObj->TranslateWorld(currentPos.x, currentPos.y, currentPos.z);
-
-	if(SkillCode == SKILL_METEO)
-	{
-		int mapY1, mapY2;
-		if(smGameStage[0])
-		{
-			mapY1 = smGameStage[0]->GetHeight(currentPos.x, currentPos.z);
-		}
-		if(smGameStage[1])
-		{
-			mapY2 = smGameStage[1]->GetHeight(currentPos.x, currentPos.z);
-		}
-
-		if(smGameStage[0] && smGameStage[1])
-			if (mapY1 < mapY2) mapY1 = mapY2;
-		if(smGameStage[0] == NULL && smGameStage[1])
-			mapY1 = mapY2;
-		
-		//맵과 총돌을 했는지 검사한다.
-		if(mapY1 > currentPos.y+Vy)
-		{
-			StartFlag = FALSE;
-			currentPos.y = mapY1;
-			EffectObj->SetState(FALSE);
-			StartEffect( currentPos.x, currentPos.y, currentPos.z, EFFECT_FIRE_HIT2);
-		}
-	}
-	WorldX += (int)Vx;
-	WorldY += (int)Vy;
-	WorldZ += (int)Vz;
-	
-	return TRUE;
-}
-
-int HoEffectTracker::Start(POINT3D currentPos, POINT3D destPos, int skillCode, HoEffectObject *effectObj, int level)
-{
-	StartFlag = TRUE;
-	WorldX = (float)currentPos.x;
-	WorldY = (float)currentPos.y;
-	WorldZ = (float)currentPos.z;
-	
-	DestPos.x = destPos.x;
-	DestPos.y = destPos.y;
-	DestPos.z = destPos.z;
-
-	LocalX = 0.f;
-	LocalY = 0.f;
-	LocalZ = 0.f;
-	
-	SkillCode = skillCode;
-
-	Level = 1;
-	if(SkillCode == SKILL_METEO)
-	{
-		Vx = 0.f;
-		Vy = 0.f;
-		Vz = 0.f;
-		
-		EffectObj = effectObj;
-
-		POINT3D currentPos;
-		currentPos.x = int(WorldX+LocalX);
-		currentPos.y = int(WorldY+LocalY);
-		currentPos.z = int(WorldZ+LocalZ);
-		
-		//추적 하는 방향의 백터를 구한다.
-		float vx = float(DestPos.x-currentPos.x);
-		float vy = float(DestPos.y-currentPos.y);
-		float vz = float(DestPos.z-currentPos.z);
-		
-		float length = (float)sqrt(vx*vx+vz*vz+vy*vy);
-		Vx += vx/length*2000;
-		Vy += vy/length*2000;
-		Vz += vz/length*2000;
-
-	}
-	
-	//ktj : 추가됨
-	//if( (SkillCode == MONSTER_PIGON_SHOT1) || (SkillCode == MONSTER_WEB_SHOT1)
-	//	|| (SkillCode == MONSTER_IMP_SHOT1) || (SkillCode == MONSTER_MEPHIT_SHOT1) )
-	if( (SkillCode == MONSTER_PIGON_SHOT1) || (SkillCode == MONSTER_WEB_SHOT1)
-		|| (SkillCode == MONSTER_IMP_SHOT1) || (SkillCode == MONSTER_MEPHIT_SHOT1) 
-		|| (SkillCode == MONSTER_MEPHIT_SHOT2)	//ktj : 추가
-		|| (SkillCode == MONSTER_IMP_SHOT2)		//ktj : 추가
-		|| (SkillCode == MONSTER_IMP_SHOT3)		//ktj : 추가
-		)
-	{
-		Vx = 0.f;
-		Vy = 0.f;
-		Vz = 0.f;
-		
-		EffectObj = effectObj;
-
-		POINT3D currentPos;
-		currentPos.x = int(WorldX+LocalX);
-		currentPos.y = int(WorldY+LocalY);
-		currentPos.z = int(WorldZ+LocalZ);
-		
-		//추적 하는 방향의 백터를 구한다.
-		float vx = float(DestPos.x-currentPos.x);
-		float vy = float(DestPos.y-currentPos.y);
-		float vz = float(DestPos.z-currentPos.z);
-		
-		float length = (float)sqrt(vx*vx+vz*vz+vy*vy);
-		
-		if(SkillCode == MONSTER_PIGON_SHOT1)
-		{
-			Vx += vx/length*1500;
-			Vy += vy/length*1500;
-			Vz += vz/length*1500;
-		}
-		//ktj : 추가함.
-		//else if(SkillCode == MONSTER_IMP_SHOT1 || SkillCode == MONSTER_MEPHIT_SHOT1)
-		else if(SkillCode == MONSTER_IMP_SHOT1 || SkillCode == MONSTER_MEPHIT_SHOT1
-
-			|| SkillCode == MONSTER_MEPHIT_SHOT2	//ktj : 추가
-
-			|| (SkillCode == MONSTER_IMP_SHOT2)
-			)//ktj : 추가
-
-		{
-			Vx += vx/length*1300;
-			Vy += vy/length*1300;
-			Vz += vz/length*1300;
-		}
-		//ktj : 추가
-		else if(SkillCode == MONSTER_IMP_SHOT3)
-		{
-			
-			Vx += vx/length*1000;
-			Vy += vy/length*1000;
-			Vz += vz/length*1000;
-			
-		}
-		else
-		{
-			Vx += vx/length*800;
-			Vy += vy/length*800;
-			Vz += vz/length*800;
-		}
-
-	}
-	
-	if( SkillCode == SKILL_SPARK)
-	{
-		Vx = 0.f;
-		Vy = 0.f;
-		Vz = 0.f;
-		
-		POINT3D currentPos;
-		currentPos.x = int(WorldX+LocalX);
-		currentPos.y = int(WorldY+LocalY);
-		currentPos.z = int(WorldZ+LocalZ);
-		
-		//추적 하는 방향의 백터를 구한다.
-		float vx = float(DestPos.x-currentPos.x);
-		float vy = float(DestPos.y-currentPos.y);
-		float vz = float(DestPos.z-currentPos.z);
-		
-		float length = (float)sqrt(vx*vx+vz*vz+vy*vy);	
-		Vx += vx/length*1600;
-		Vy += vy/length*1600;
-		Vz += vz/length*1600;
-
-		Level = level;
-	}
-
-	return TRUE;
-}
-*/
 
 
 int HoEffectHitLine::Draw(int x, int y, int z, int ax, int ay, int az)
@@ -2312,28 +1686,6 @@ int HoEffectHitLine::CreatePathFace()
 		TexLink[TexLinkCount+1].u[2] = (1.0f)*(float(index+1)/float(PosListCount));
 		TexLink[TexLinkCount+1].v[2] = 1.0f;
 		
-		/*
-		//Texture 좌표 관련 초기화...
-		TexLink[TexLinkCount].hTexture = 0;
-		TexLink[TexLinkCount].NextTex = 0;
-		
-		TexLink[TexLinkCount].u[0] = 0.0f;
-		TexLink[TexLinkCount].v[0] = (1.0f)*(float(index)/float(PosListCount));
-		TexLink[TexLinkCount].u[1] = 1.0f;
-		TexLink[TexLinkCount].v[1] = (1.0f)*(float(index)/float(PosListCount));
-		TexLink[TexLinkCount].u[2] = 0.0f;
-		TexLink[TexLinkCount].v[2] = (1.0f)*(float(index+1)/float(PosListCount));
-		
-		TexLink[TexLinkCount+1].hTexture = 0;
-		TexLink[TexLinkCount+1].NextTex = 0;
-		
-		TexLink[TexLinkCount+1].u[0] = 0.0f;
-		TexLink[TexLinkCount+1].v[0] = (1.0f)*(float(index+1)/float(PosListCount));
-		TexLink[TexLinkCount+1].u[1] = 1.0f;
-		TexLink[TexLinkCount+1].v[1] = (1.0f)*(float(index)/float(PosListCount));
-		TexLink[TexLinkCount+1].u[2] = 1.0f;
-		TexLink[TexLinkCount+1].v[2] = (1.0f)*(float(index+1)/float(PosListCount));
-		*/
 
 		//삼각형 컬링 때문에....
 		Face[FaceCount].Vertex[0] = VertexCount;
@@ -2490,26 +1842,6 @@ HoEffectStun::~HoEffectStun()
 int HoEffectStun::Start(int worldX, int worldY, int worldZ, smCHAR *character)
 {
 
-	/*
-	StartFlag = TRUE;
-
-	WorldX = worldX;
-	WorldY = worldY;
-	WorldZ = worldZ;
-
-	LocalX = 5000;
-	LocalY = 0;
-	LocalZ = 0;
-	
-	Character = character;
-	//따라 다니는 콩알 탄..
-	BackBillBoard.StartBillRect(worldX, worldY, worldZ, "ContinueStun.ini", ANI_LOOP);
-	
-	RotateAngle.x = 0;
-	RotateAngle.y = 0;
-	RotateAngle.z = 0;
-
-	*/
 	
 	char *iniName = "ContinueStun.ini";
 	AniDataIndex = AnimDataMgr.GetSearchSequenceData(iniName);
@@ -2554,15 +1886,6 @@ int HoEffectStun::Start(int worldX, int worldY, int worldZ, smCHAR *character)
 
 int HoEffectStun::Main()
 {
-	/*
-	GetMoveLocation((int)LocalX, (int)(LocalY), (int)LocalZ, 0, RotateAngle.y, 0);
-	
-	BackBillBoard.TranslateWorld(int(WorldX+GeoResult_X), int(WorldY+GeoResult_Y), int(WorldZ+GeoResult_Z));
-	BackBillBoard.Main();
-	
-	RotateAngle.y += ANGLE_360/36;
-	RotateAngle.y &= ANGCLIP;
-	*/
 	
 	if(StartFlag == FALSE || AniDataIndex == -1)
 		return FALSE;
@@ -2581,23 +1904,6 @@ int HoEffectStun::Main()
 		TimeCount++;
 	}
 	
-	/*
-	static int delayCount = 0;
-	if(DirectionAngle.y >= ANGLE_360)
-	{
-		delayCount++;
-
-		CurrentBlendValue-= 30;
-		if(delayCount > 5)
-		{
-			//StartSkill((WorldX+LocalX), (WorldY+LocalY), (WorldZ+LocalZ), 0, 0, 0, SKILL_GREAT_SMASH);
-			StartFlag = FALSE;
-			delayCount = 0;
-		}
-	}
-	else
-	{
-	*/
 
 	WorldX = float(Character->pX);
 	WorldY = float(Character->pY+10000);
@@ -2807,28 +2113,6 @@ int HoEffectStun::CreatePathFace()
 		TexLink[TexLinkCount+1].u[2] = (1.0f)*(float(index+1)/float(PosListCount));
 		TexLink[TexLinkCount+1].v[2] = 1.0f;
 		
-		/*
-		//Texture 좌표 관련 초기화...
-		TexLink[TexLinkCount].hTexture = 0;
-		TexLink[TexLinkCount].NextTex = 0;
-		
-		TexLink[TexLinkCount].u[0] = 0.0f;
-		TexLink[TexLinkCount].v[0] = (1.0f)*(float(index)/float(PosListCount));
-		TexLink[TexLinkCount].u[1] = 1.0f;
-		TexLink[TexLinkCount].v[1] = (1.0f)*(float(index)/float(PosListCount));
-		TexLink[TexLinkCount].u[2] = 0.0f;
-		TexLink[TexLinkCount].v[2] = (1.0f)*(float(index+1)/float(PosListCount));
-		
-		TexLink[TexLinkCount+1].hTexture = 0;
-		TexLink[TexLinkCount+1].NextTex = 0;
-		
-		TexLink[TexLinkCount+1].u[0] = 0.0f;
-		TexLink[TexLinkCount+1].v[0] = (1.0f)*(float(index+1)/float(PosListCount));
-		TexLink[TexLinkCount+1].u[1] = 1.0f;
-		TexLink[TexLinkCount+1].v[1] = (1.0f)*(float(index)/float(PosListCount));
-		TexLink[TexLinkCount+1].u[2] = 1.0f;
-		TexLink[TexLinkCount+1].v[2] = (1.0f)*(float(index+1)/float(PosListCount));
-		*/
 
 		//삼각형 컬링 때문에....
 		Face[FaceCount].Vertex[0] = VertexCount;

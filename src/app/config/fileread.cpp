@@ -443,15 +443,6 @@ int AddModelDecode( char *iniFile, smMODELINFO *Info )
 						Info->MotionInfo[Info->MotionCount].EndFrame -= 8;
 					}
 
-/*
-char *szFallDownWord = "떨어";
-char *szFallStandLargeWord = "큰착지";
-char *szFallStandSmallWord = "작은착지";
-
-#define CHRMOTION_STATE_FALLDOWN	0x140
-#define CHRMOTION_STATE_FALLSTAND	0x150
-#define CHRMOTION_STATE_FALLDAMAGE	0x160
-*/
 
 					MotionLastPos = Info->MotionCount;
 					Info->MotionCount++;
@@ -629,18 +620,6 @@ char *szFallStandSmallWord = "작은착지";
 			break;
 
 
-/*
-		case 11:
-			//*점프동작
-			SetIniMotionInfo( &Info->MotionInfo[CHRMOTION_JUMP] , p );
-			Info->MotionInfo[CHRMOTION_JUMP].MotionFrame = MotionFileListCnt;
-			break;
-		case 12:
-			//*공격동작
-			SetIniMotionInfo( &Info->MotionInfo[CHRMOTION_ATTACK] , p );
-			Info->MotionInfo[CHRMOTION_ATTACK].MotionFrame = MotionFileListCnt;
-			break;
-*/
 
 		case 11:
 			//"*착용무기",
@@ -1180,10 +1159,6 @@ rsSERVER_CONFIG	rsServerConfig;
 static int	srAdminCmdCnt = 0;
 DWORD GetSwapIPCode( char *szIP );			//아이피 주소를 뒤집어서 변환 ( onserver.cpp )
 
-/*
-	int		LimitVersion;			//접속 가능한 최하 버전
-	char	szAdminPassword[3][64];	//관리자 권한 부여 패스워드
-*/
 
 #ifdef _W_SERVER
 
@@ -2893,60 +2868,7 @@ smCONFIG *smConfigDecode( char *iniFile  )
 
 		case 11:
 			//"*조명각도",
-			/*
-			p = GetConfigWord( strBuff , p );
-			Config->MapLightVector.x = (int)(atof(strBuff)*fONE);
-			p = GetConfigWord( strBuff , p );
-			Config->MapLightVector.z = (int)(atof(strBuff)*fONE);
-			p = GetConfigWord( strBuff , p );
-			Config->MapLightVector.y = (int)(atof(strBuff)*fONE);
-			*/
 
-			/*
-			p = GetConfigWord( strBuff , p );
-			MapLightAngY = atoi(strBuff) * 16;
-			p = GetConfigWord( strBuff , p );
-			MapLightAngX = (128-atoi(strBuff)) * 16;
-			MapLightAngX = (MapLightAngX - ANGLE_90) & ANGCLIP;
-
-			MapLightAngY = 128 * 16;
-			MapLightAngX = (128-10) * 16;
-			MapLightAngX = (MapLightAngX - ANGLE_90) & ANGCLIP;
-
-			x = 0;
-			y = 0;
-			z = (int)(1.5*fONE);
-
-			smMATRIX rX , rY , mVect;
-			int vx,vy,vz;
-
-			smIdentityMatrix( rX );
-			smIdentityMatrix( rY );
-
-			smRotateYMatrix( rY , MapLightAngY );
-			smRotateXMatrix( rX , MapLightAngX );
-			smMatrixMult( mVect , rX , rY );
-
-			vx = x * mVect._11 +
-				 y * mVect._21 +
-				 z * mVect._31 ;
-
-			vy = x * mVect._12 +
-				 y * mVect._22 +
-				 z * mVect._32 ;
-
-			vz = x * mVect._13 +
-				 y * mVect._23 +
-				 z * mVect._33 ;
-
-			vx>>=FLOATNS;
-			vy>>=FLOATNS;
-			vz>>=FLOATNS;
-
-			Config->MapLightVector.x = vx;
-			Config->MapLightVector.y = vy;
-			Config->MapLightVector.z = vz;
-			*/
 
 			break;
 		case 12:
@@ -3645,15 +3567,6 @@ int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 //			lpItem->JobItem.Add_Defence = atoi(strBuff);
 			NextFlag = TRUE;
 		}
-/*
-		if ( !NextFlag && lstrcmp( decode , "*방어력" )==0 ) {
-			p=GetConfigWord(strBuff,p);
-			lpDefItem->sSpecial_Defence[0] = atoi(strBuff);
-			p=GetConfigWord(strBuff,p);
-			lpDefItem->sDefence[1] = atoi(strBuff);
-			NextFlag = TRUE;
-		}
-*/
 		///////////////// *이동속도 ///////////////////////
 		if ( !NextFlag && lstrcmp( decode , "**이동속도" )==0 ) {
 			p=GetConfigWord(strBuff,p);
@@ -3737,11 +3650,6 @@ int DecodeItemInfo( char *szItemFile , sDEF_ITEMINFO *lpDefItem  )
 		/////////////////////////////////////////////////////
 		/////////////////// %비율 상승 //////////////////////
 		/////////////////////////////////////////////////////
-/*
-	float	Per_Mana_Regen;			//마나 재생 
-	float	Per_Life_Regen;			//라이프 재생 
-	float	Per_Stamina_Regen;		//스테미나 재생
-*/
 		///////////////// *마나재생 ///////////////////////
 		if ( !NextFlag && ( lstrcmp( decode , "**마나재생" )==0 || lstrcmp( decode , "**기력재생" )==0 ) ) {
 			p=GetConfigWord(strBuff,p);
@@ -5627,14 +5535,6 @@ int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode 
 					}
 				}
 			}
-/*
-			if ( dwSpecialJob==JOB_CODE_ARCHER || dwSpecialJob==JOB_CODE_ATALANTA ) {
-				//아쳐 아탈 특화
-				if ( (lpItem->CODE&sinITEM_MASK2)==sinDA1 ) {		//갑옷
-					lpItem->Dexterity = lpItem->Level + 20;			//민첩추가
-				}
-			}
-*/
 			//흡수력
 			if ( lpDefItem->fSpecial_Absorb[1]!=0 ) {
 				lpItem->JobItem.Add_fAbsorb = GetRandomFloatPos(lpDefItem->fSpecial_Absorb[0],lpDefItem->fSpecial_Absorb[1]);
@@ -5701,26 +5601,6 @@ int CreateDefItem( sITEMINFO *lpItem , sDEF_ITEMINFO *lpDefItem , int SpJobCode 
 	}
 
 
-/*
-		///////////////// *흡수력 ///////////////////////
-		if ( !NextFlag && lstrcmp( decode , "**흡수력" )==0 ) {
-			p=GetConfigWord(strBuff,p);
-			lpDefItem->fSpecial_Absorb[0] = (float)atof(strBuff);
-			p=GetConfigWord(strBuff,p);
-			lpDefItem->fSpecial_Absorb[1] = (float)atof(strBuff);			
-			//lpItem->JobItem.Add_fAbsorb = (float)atof(strBuff);
-			NextFlag = TRUE;
-		}
-		///////////////// *방어력 ///////////////////////
-		if ( !NextFlag && lstrcmp( decode , "**방어력" )==0 ) {
-			p=GetConfigWord(strBuff,p);
-			lpDefItem->sSpecial_Defence[0] = atoi(strBuff);
-			p=GetConfigWord(strBuff,p);
-			lpDefItem->sSpecial_Defence[1] = atoi(strBuff);
-//			lpItem->JobItem.Add_Defence = atoi(strBuff);
-			NextFlag = TRUE;
-		}
-*/
 
 	//아이템 인증 받기
 	ReformItem( lpItem );
@@ -5917,14 +5797,6 @@ int SetLowerItem( sDEF_ITEMINFO *lpDefItem  )
 	lpItem->fIncrease_Mana = (float)lpDefItem->Increase_Mana[0];
 	lpItem->fIncrease_Stamina = (float)lpDefItem->Increase_Stamina[0];
 
-/*
-	if ( lpItem->JobCodeMask ) {
-		//특화 아이템 설정
-		lpItem->JobItem.Add_fAbsorb = lpDefItem->fSpecial_Absorb[0];
-		lpItem->JobItem.Add_Defence = lpDefItem->sSpecial_Defence[0];
-		lpItem->JobItem.Add_fSpeed = lpDefItem->fSpecial_fSpeed[0];
-	}
-*/
 
 	DWORD	dwSpecialJob;
 	int		RndPos;

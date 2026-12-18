@@ -70,32 +70,6 @@ int smCHAR::RecvPlayData2( char *lpData )
 		MakePlayBuffFromPosi( lpPlayData->x , lpPlayData->y , lpPlayData->z ,lpPlayData->angle[0] , lpPlayData->angle[1], lpPlayData->angle[2], act );
 		MoveCnt = 0;
 
-/*
-		if ( PlayBuffCnt==PlayBuffPosi_End ) {
-
-			pX = lpPlayData->x;
-			pY = lpPlayData->y;
-			pZ = lpPlayData->z;
-
-			Angle.x = lpPlayData->angle[0] & ANGCLIP;
-			Angle.y = lpPlayData->angle[1] & ANGCLIP;
-			Angle.z = lpPlayData->angle[2] & ANGCLIP;
-			act = lpPlayData->angle[3];
-
-			if ( act!=action ) {//|| ( act!=CHRMOTION_WALK && act!=CHRMOTION_STAND ) )
-				if ( Pattern )
-					ChangeMotion( act );
-				else
-					act = 0;
-			}
-
-			action = act;
-
-			MoveCnt = 0;
-			dwTarget = 0;
-			//PlayBuffCnt = PlayBuffPosi_End;
-		}
-*/
 		LastPlayDataType = 1;			//원거리 교신
 		smCharInfo.bUpdateInfo[1] = 0xFF;
 		break;
@@ -127,15 +101,6 @@ int smCHAR::RecvPlayData2( char *lpData )
 		CriticalLog = lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_POTION]>>4;
 		dwDispAppSkill = lpTransPlayData->bEventInfo[TRANS_PLAYDATA_EVENT_SKIL];
 
-/*
-		if ( dwDispAppSkill&SKILL_APPMASK_ICE ) {
-			//얼음 공격받음
-			if ( AttackIce<=0 ) AttackIce = 1;
-		}
-		else {
-			if ( AttackIce>0 ) AttackIce = -AttackIce;
-		}
-*/
 
 		if (CriticalLog>=8) CriticalLog = -1;
 		AttackCritcal = CriticalLog;
@@ -146,30 +111,6 @@ int smCHAR::RecvPlayData2( char *lpData )
 			lpTransPlayBuff += lpTransPlayData->PlayBuffCnt-1;
 
 			dwTarget = lpTransPlayData->dwTarget;
-/*
-			if ( lpTransPlayData->bUpdateInfo[0]!=smCharInfo.bUpdateInfo[0]) {
-				//내용 정보가 바뀜
-				//Close();				//캐릭터 닫기 
-				//smCharInfo.bUpdateInfo[1] = lpTransPlayData->bUpdateInfo[0];
-
-
-				//smCharInfo.bUpdateInfo[0] = lpTransPlayData->bUpdateInfo[0];
-
-				if ( !dwUpdateCharInfoTime || (dwUpdateCharInfoTime+1000)<dwPlayTime ) {
-					Send_GetCharInfo( dwObjectSerial , ServerCode );
-				
-					if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_HUNGKY && !dwUpdateCharInfoTime) { 
-						//이펙트 ( 헐크 변신 )
-						StartEffect( pX,pY+48*fONE,pZ, EFFECT_RETURN1 );
-						SetDynLight( pX,pY,pZ, 50, 100,70,0, 300 , 1 );
-
-						//변신 소리
-						CharPlaySound(this, CHRMOTION_STATE_WARP);
-					}
-					dwUpdateCharInfoTime = dwPlayTime;
-				}
-			}
-*/
 			if ( smCharInfo.bUpdateInfo[1]==0xFF ) {
 				//스킬포인터 오래되서 새로 갱신
 				smCharInfo.bUpdateInfo[1] = lpTransPlayData->bUpdateInfo[1];
@@ -401,12 +342,6 @@ int smCHAR::RecvPlayData2( char *lpData )
 					dwTradeMsgCode = ((smEFFECT_ITEM *)lpBuff)->dwItemCode;
 
 					if ( TradeMsgCode!=dwTradeMsgCode ) {
-						/*
-						if ( szTradeMessage[0] )
-							dwMsgCode = GetSpeedSum( szTradeMessage );
-						else
-							dwMsgCode = 0;
-						*/
 
 						//코드 변경
 						std::snprintf( szTradeMessage , Priston::Text::Capacity(szTradeMessage), "%s :" , smCharInfo.szName ); 
@@ -606,92 +541,6 @@ int smCHAR::RecvPlayData( smTHREADSOCK *pData )
 		memcpy( &AttackTrans , (TRANS_ATTACKDATA *)pData->Buff , sizeof(TRANS_ATTACKDATA) );
 		XorAttackTrans();
 
-		/*
-		TRANS_ATTACKDATA	*lpTransAttackData;
-
-		lpTransAttackData = (TRANS_ATTACKDATA *)pData->Buff;
-
-		if ( lpCurPlayer->MotionInfo->State != CHRMOTION_STATE_DAMAGE && lpCurPlayer->MotionInfo->State != CHRMOTION_STATE_DEAD && DisplayFlag ) {
-
-			len = GetDistanceDbl( lpCurPlayer->pX , lpCurPlayer->pZ , pX, pZ );
-			cnt = GetDistanceDbl( lpCurPlayer->pX , lpCurPlayer->pZ , lpTransAttackData->x, lpTransAttackData->z );
-
-			if ( smCharInfo.dwCharSoundCode==snCHAR_SOUND_FIGON || smCharInfo.dwCharSoundCode==snCHAR_SOUND_WEB ) {
-				//원거리 공격
-				len = 0;
-				cnt = 0;
-			}
-
-			//주인공 몬스터 스킨일 경우
-			if ( lpCurPlayer->smCharInfo.State==smCHAR_STATE_ENEMY ) act = 1;
-			else act = 0;
-
-			if ( cnt<lpTransAttackData->AttackSize && lpCurPlayer->smCharInfo.Life[0]>0 && ( len<(128*128) || act ) && DisplayAlpha==0 ) {
-
-				lpChar = 0;
-
-				//공격한 상대방을 찾아 방향을 바꾼다
-				for( cnt=OtherActorSlots.Next(0);cnt<OTHER_PLAYER_MAX;cnt=OtherActorSlots.Next(cnt+1)) {
-					if ( chrOtherPlayer[cnt].Flag && chrOtherPlayer[cnt].dwObjectSerial==lpTransAttackData->dwDestObjectSerial ) {
-						lpChar = &chrOtherPlayer[cnt];
-						break;
-					}
-				}
-
-				//블럭율 계산
-				if ( lpChar && ( (rand()%100)>=sinGetBlockRating( lpChar->smCharInfo.Level ) || act ) ) { 
-
-					//방어율 계산
-					//cnt = GetPlayDefence( &smCharInfo , &lpCurPlayer->smCharInfo );
-					cnt = sinGetMonsterAccuracy( smCharInfo.Level , smCharInfo.Attack_Rating );
-					//cnt = 100;
-					if ( (rand()%100)<=cnt || act ) {	
-
-						//흡수율 계산
-						cnt = (lpTransAttackData->Power - lpCurPlayer->smCharInfo.Absorption);
-
-						if ( cnt<=0 ) cnt = 1;
-
-							CheckCharForm();
-							//명중 ( 공격 성공 )
-							lpCurPlayer->smCharInfo.Life[0] -= cnt;
-
-							//피튀기는 파티클
-							StartEffect( lpCurPlayer->pX, lpCurPlayer->pY+16*fONE, lpCurPlayer->pZ, EFFECT_DAMAGE1 );
-							SetDynLight( lpCurPlayer->pX, lpCurPlayer->pY+16*fONE, lpCurPlayer->pZ, 160, 0,0,0, 180 );
-
-							if ( (lpCurPlayer->dwDispAppSkill&SKILL_APPMASK_PHYSICAL_ABSORB) ) {
-								//피지클업솝 적용이펙트
-								StartEffect( lpCurPlayer->pX, lpCurPlayer->pY+24*fONE , lpCurPlayer->pZ , EFFECT_PHYSICAL_ABSORB_DAMAGE );
-							}
-
-							if ( lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_EAT && lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_ATTACK &&
-								lpCurPlayer->MotionInfo->State!=CHRMOTION_STATE_SKILL && cnt>1 ) {
-								lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_DAMAGE );
-								CharPlaySound( lpCurPlayer );
-							}
-
-							//임시 처리
-							if ( lpCurPlayer->smCharInfo.Life[0]<=0 ) {
-								lpCurPlayer->SetMotionFromCode( CHRMOTION_STATE_DEAD );
-								lpCurPlayer->smCharInfo.Life[0] = 0;
-								ReformCharForm();					//캐릭터 정보 인증
-								CharPlaySound( lpCurPlayer );
-								DeadPlayerExp( lpCurPlayer );
-								//게임을 저장
-								SaveGameData();
-								break;
-							}
-							ReformCharForm();					//캐릭터 정보 인증
-
-					}
-				}
-				dwBattleTime = dwPlayTime;			//전투 시간 기록
-				//공격한 상대방을 찾아 방향을 바꾼다
-				//lpCurPlayer->Angle.y = GetRadian2D( lpCurPlayer->pX , lpCurPlayer->pZ ,lpChar->pX, lpChar->pZ );
-			}
-		}
-		*/
 		break;
 	}
 

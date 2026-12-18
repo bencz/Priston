@@ -460,13 +460,6 @@ void cTRADE::Load()
 		cAging.lpGraySheltom[i] = LoadUiImage(szTemp);
 	}
 	// pluto 제작 아이템 제작 필요한 룬
-	/*
-	for( int j = 0; j < MAX_SHELTOM; j++ )	// 모양이 같아서 안쓴다
-	{
-		wsprintf( szTemp, "Image\\SinImage\\shopall\\Manufacture\\itos%d_.bmp",100+j+1 );
-		ManufactureItem.m_lpGrayRune[j] = LoadUiImage( szTemp );
-	}
-	*/
 }
 /*----------------------------------------------------------------------------*
 *						     Release
@@ -636,32 +629,6 @@ void cTRADE::Draw()
 		}
 	}
 	// pluto 제작 룬 인덱스 그림
-/*	if( ManufactureItem.m_OpenFlag )
-	{
-		int RecipeIndex = 0;
-		if( g_sManufactureItem.ManufactureItem[0].Flag )
-		{
-			RecipeIndex = ManufactureItem.GetRecipeIndex( g_sManufactureItem.ManufactureItem[0].CODE & sinITEM_MASK3 );
-			for( i = 0; i < 4; i++ )
-			{
-				for( int a = 0; a < 3; a++ )
-				{
-					for( int r = 0; r < MAX_RECIPE_KIND; r++ )
-					{
-						if( g_sManufacture_Rune[r].RecipeCode == RecipeIndex)
-						{
-							if( g_sManufacture_Rune[r].NeedRuneIndex[i][a] )
-							{
-								DrawSprite( AgingLevelSheltomXY[i][a].x, AgingLevelSheltomXY[i][a].y,  // 좌표는 같아서 걍 썻다
-									ManufactureItem.m_lpGrayRune[ g_sManufacture_Rune[RecipeIndex].NeedRuneIndex[i][a]-1 ], 0, 0, 22, 22);
-							}
-						}
-					}
-				}
-			}
-		}
-
-	}*/
 
 	////////////////아이템 배경 색 셋팅 (녹) No셋팅(적) Select(황)...
 	switch(TradeColorIndex){
@@ -906,10 +873,6 @@ void cTRADE::Draw()
 	}
 
 
-/*	
-	CraftItemMessageSize.x = 15; //임시 
-	CraftItemMessageSize.y = 5;
-*/
 	CraftItemMessageBoxPosi.x = 230;
 	CraftItemMessageBoxPosi.y = 200;
 
@@ -1846,10 +1809,6 @@ void cTRADE::LButtonDown(int x , int y)
 					}
 				}
 
-/*				if(CraftItemButtonIndex == 1){ //아이템 조합 
-					cAging.sinSendAgingItem(); //에이징 아이템을 서버로 보낸다									
-				}
-*/
 
 				if(CraftItemButtonIndex == 1&& AgingCheckSheltomFlag){ //아이템 조합 
 					if(cCraftItem.CraftCheckEmptyArea(&sAgingItem.AgingItem[0])){
@@ -2146,15 +2105,6 @@ void cTRADE::RButtonUp(int x , int y)
 *-----------------------------------------------------------------------------*/	
 void cTRADE::KeyDown()
 {
-/*
-	if(sinGetKeyClick('M')){
-		lstrcpy(szCraftItemBuff,"모든속성 +5\r기력 +10\r명중력 +50\r 최대공격력+5\r"); //아이템 정보를 보여준다 
-		CraftItemMessageSize.x = 14;           //박스 사이즈 
-		CraftItemMessageSize.y = ((3)*2)+2;  //박스 사이즈 
-
-
-	}
-*/
 }
 
 
@@ -2228,24 +2178,6 @@ void cTRADE::DrawTradeText()
 		}
 
 
-		/*
-		lstrcpy(strBuff,cTrade.szTradeCharName);
-		dsTextLineOut(hdc,CheckEditSize(UpTradePosi[T_MONEY_TEXT_POSI][0],UpTradePosi[T_MONEY_TEXT_POSI][2], strBuff)-2-(256+128-sinMoveKindInter[SIN_TRADE]),
-			UpTradePosi[T_MONEY_TEXT_POSI][1]+6,strBuff,lstrlen(strBuff));
-
-		
-		wsprintf(strBuff,"%d",sTradeRecv.Weight);
-		dsTextLineOut(hdc,CheckEditSize(UpTradePosi[T_WEIGHT_TEXT_POSI][0],UpTradePosi[T_WEIGHT_TEXT_POSI][2], strBuff)-2-(256+128-sinMoveKindInter[SIN_TRADE]),
-			UpTradePosi[T_WEIGHT_TEXT_POSI][1]+5+2+28,strBuff,lstrlen(strBuff));
-		
-
-
-		if(sTradeRecv.Money >0){
-			wsprintf(strBuff,"%d",sTradeRecv.Money-193);
-			dsTextLineOut(hdc,CheckEditSize(UpTradePosi[T_MONEY_TEXT_POSI][0],UpTradePosi[T_MONEY_TEXT_POSI][2], strBuff)-2-(256+128-sinMoveKindInter[SIN_TRADE]),
-				UpTradePosi[T_MONEY_TEXT_POSI][1]+5+2+30,strBuff,lstrlen(strBuff));
-		}
-		*/		
 		///////////// 거래 아래 
 		memset(strBuff,0,sizeof(strBuff));
 		std::snprintf(strBuff, Priston::Text::Capacity(strBuff),"%d",sTrade.Weight);
@@ -2408,12 +2340,6 @@ void cTRADE::DrawTradeText()
 			}
 
 		}
-		/*
-		if(CraftItemMessageSize.y == 4){
-			SetTextXposi = (CraftItemMessageBoxPosi.x + 135) - ((len/2)*11);
-			dsTextLineOut(hdc,SetTextXposi-3,CraftItemMessageBoxPosi.y+35, szCraftItemBuff , len );
-		}
-		*/
 
 	}
 	
@@ -2535,12 +2461,6 @@ int cTRADE::SetTradeItemAreaCheck(sITEM *pItem)
 				}
 
 				//이벤트 아이템은 트레이드할수없다 
-				/*
-				if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinGP1){
-					TradeColorIndex = NOT_SETTING_COLOR;
-					return FALSE;
-				}
-				*/
 
 				return TRUE;
 			}
@@ -2718,24 +2638,6 @@ int cTRADE::CrashTradeItem(RECT &desRect ,int PassItemIndex , int Kind)
 }
 
 //겹친 아이템을 셋팅한다  
-/*
-int cTRADE::ChangeTradeItem(sITEM *pItem)
-{
-
-	if(TradeCrashItemIndex[0]){//충돌 된 아이템이 있으면 아이템을 바꿔준다 
-		memcpy(&TempItem,&sTrade.TradeItem[TradeCrashItemIndex[0]-1],sizeof(sITEM)); //마우스 아이템을 템프로 복사 
-		sTrade.TradeItem[TradeCrashItemIndex[0]-1].Flag = 0 ; //복사한후에 초기화
-		TempItem.x = pItem->x;
-		TempItem.y = pItem->y;
-		LastSetTradeItem(pItem); //마우스 아이템을 인벤토리로 복사 
-		memcpy(pItem,&TempItem,sizeof(sITEM));
-		SendTradeItem(TradeCharCode);
-		return TRUE;
-		
-	}
-	return FALSE;
-}
-*/
 //트레이드창으로  아이템으로 복사한다 
 int cTRADE::LastSetTradeItem(sITEM *pItem)
 {
@@ -2986,13 +2888,6 @@ int cTRADE::CancelTradeItem()
 						}
 					}
 
-					/*
-					//요기는 무기포지션(현제 사용하고있지않다)
-					if(ArrowState[1]==0)sArrowPosi = 4;
-					else sArrowPosi = 3;
-					sinButtonFlag = sArrowPosi;
-					sinChangeSetFlag = sArrowPosi;
-					*/
 
 					if(sinThrowItemToFeild(&sTrade.TradeItem[i])){//아이템을 버린다 
 						sTrade.TradeItem[i].Flag = 0;
@@ -3633,26 +3528,6 @@ int cCRAFTITEM::SetCraftItemAreaCheck(sITEM *pItem , int Kind)
 							}
 						}
 
-						/*
-						// pluto 셀레스토까지 사용
-						if(!smConfig.DebugMode){
-							if((pItem->sItemInfo.CODE & sinITEM_MASK3) >= sin10){
-								TradeColorIndex = NOT_SETTING_COLOR;
-								return FALSE;
-							}
-						}
-						*/
-						/*
-						//데비네까지 사용  
-						if(!smConfig.DebugMode)
-						{//gm모드가 되는건 gm모드만 되게한거다. 유저모드는 안되는거다!
-							if((pItem->sItemInfo.CODE & sinITEM_MASK3) >= sin09)
-							{
-								TradeColorIndex = NOT_SETTING_COLOR;
-								return FALSE;
-							}
-						}
-						*/
 					}
 
 					//퀘스트 아이템일 경우에는 아이템을 셋팅할수 엄따 
@@ -3953,13 +3828,6 @@ int cCRAFTITEM::SetCraftItemAreaCheck(sITEM *pItem , int Kind)
 					
 			}
 
-			/*
-			//이벤트 아이템은 셋팅할수없다 
-			if((pItem->sItemInfo.CODE & sinITEM_MASK2) == sinGP1){ 
-				TradeColorIndex = NOT_SETTING_COLOR;
-				return FALSE;
-			}
-			*/
 
 			return TRUE;
 		}
@@ -4324,14 +4192,6 @@ int cCRAFTITEM::MixingItem()
 		for(j = 0;j < CRAFT_ITEM_FAMILY_MAX ; j++){ //무기 코드 검사 
 			if(sCraftItem_Recv.DesCraftItem.Flag){ 
 				//방패와 갑옷도 이젠 믹스가된다 +_+ 띠요요요요용
-				/*
-				if(!smConfig.DebugMode){ 
-					if((sCraftItem_Recv.DesCraftItem.CODE & sinITEM_MASK2) == sinDA1 ||
-						(sCraftItem_Recv.DesCraftItem.CODE & sinITEM_MASK2) == sinDS1 )
-						break;
-
-				}
-				*/
 
 				if((sCraftItem_Info[i].MainItemCode[j] & sinITEM_MASK2) ==
 					(sCraftItem_Recv.DesCraftItem.sItemInfo.CODE & sinITEM_MASK2)){ //조합할수있는 무기이면 
@@ -4346,13 +4206,6 @@ int cCRAFTITEM::MixingItem()
 
 					////검색 조건에 맞으면 
 					if(!CheckFlag){
-						/*
-						if(!CheckItemForm(&sCraftItem_Recv.DesCraftItem.sItemInfo)){ //아이템 인증받기 
-							SendSetHackUser(7); //해킹을 하려고했던 못된 유저를 고발 TRUE 접속 종료 
-							return FALSE;
-
-						}
-						*/
 						for(k = 0 ; k < 9 ; k++ ){ //능력치를 더한다 
 							//사용된 최상위쉘텀을 확인한다
 							if(sCraftItem.SheltomIndex[k])
@@ -4522,42 +4375,6 @@ int cCRAFTITEM::MixingItem()
 						//믹스쳐의 결과를 서버로 보낸다 
 						//sinSendCraftItemResult(&sCraftItem_Recv.DesCraftItem , i, TRUE);
 
-						/*
-						ShowItemCraftMessageFlag = 1; //아이템이 조합됬을때 메세지를 보여준다 
-						lstrcpy(szCraftItemBuff,sCraftItem_Info[i].Doc); //아이템 정보를 보여준다 
-						
-						Temp = lstrlen(szCraftItemBuff);
-						for( i = 0 ; i < Temp ; i++){
-							if(szCraftItemBuff[i] == '\r'){
-								LineCount++;
-							}
-						}
-
-						CraftItemMessageSize.x = 14;           //박스 사이즈 
-						CraftItemMessageSize.y = ((LineCount)*2)+2;  //박스 사이즈 
-
-						
-						sinAgingSuccessFlag2 = 1;
-
-						CheckCharForm(); //인증 
-						//sinChar->Money -= sCraftItem_Recv.DesCraftItem.sItemInfo.Price;
-						sinMinusMoney(sCraftItem_Recv.DesCraftItem.sItemInfo.Price);
-						ReformCharForm(); //재인증 
-						SendSaveMoney(); //금액 조작을 못하게하기위해 호출한다 
-
-						
-						//실패든 성공이든간에 아이템을 원상 복귀 시킨다 
-						cCraftItem.OpenFlag = 0; //창을 닫는다
-						cInvenTory.AutoSetInvenItem(&sCraftItem_Recv.DesCraftItem); //아이템을 셋팅한다 
-						for(int y=1;y<15;y++){ //날라간 쉘텀을 서버에 알려준다 
-							if(sCraftItem.CraftItem[y].Flag)
-								SendSaveThrowItem(&sCraftItem.CraftItem[y].sItemInfo);
-
-						}
-						memset(&sCraftItem,0,sizeof(sCRAFTITEM)); //구조체 초기화 
-						//믹스쳐 할때 돈을 뺀다 
-						
-						*/	
 						return TRUE;
 
 					}
@@ -4571,29 +4388,6 @@ int cCRAFTITEM::MixingItem()
 
 	//sinSendCraftItemResult(&sCraftItem_Recv.DesCraftItem , 0, FALSE);
 
-	/*
-
-	//믹스쳐 할때 돈을 뺀다 
-	CheckCharForm(); //인증 
-	//sinChar->Money -= sCraftItem_Recv.DesCraftItem.sItemInfo.Price;
-	sinMinusMoney(sCraftItem_Recv.DesCraftItem.sItemInfo.Price);
-	ReformCharForm(); //재인증 
-	SendSaveMoney(); //금액 조작을 못하게하기위해 호출한다 
-
-	//memcpy(&TempItem,&sCraftItem_Recv.DesCraftItem,sizeof(sITEM));
-	cInvenTory.AutoSetInvenItem(&sCraftItem_Recv.DesCraftItem); //아이템을 셋팅한다 
-	for(int y=1;y<15;y++){ //날라간 쉘텀을 서버에 알려준다 
-		if(sCraftItem.CraftItem[y].Flag)
-			SendSaveThrowItem(&sCraftItem.CraftItem[y].sItemInfo);
-
-	}
-	memset(&sCraftItem,0,sizeof(sCRAFTITEM)); //구조체 초기화 
-	cCraftItem.OpenFlag = 0; //창을 닫는다 
-	cMessageBox.ShowMessage(MESSAGE_FAILD_CRAFT_ITEM);
-	sinPlaySound(SIN_SOUND_FAILD_MIXITEM);
-	//memset(&sCraftItem_Recv.DesCraftItem,&TempItem,sizeof(sITEM)); //아이템 복구 
-
-	*/
 
 
 	return FALSE;
@@ -4861,13 +4655,6 @@ int cAGING::AgingItem(int MakeItemFlag)
 	int DestroyPersent = 0;
 
 	//돈을 뺀다 
-	/*
-	CheckCharForm(); //인증 
-	//sinChar->Money -= sAgingItem.AgingItem[0].sItemInfo.Price+(sAgingItem.AgingItem[0].sItemInfo.Price*sAgingItem.AgingItem[0].sItemInfo.ItemAgingNum[0]);
-	sinMinusMoney(sAgingItem.AgingItem[0].sItemInfo.Price+(sAgingItem.AgingItem[0].sItemInfo.Price*sAgingItem.AgingItem[0].sItemInfo.ItemAgingNum[0]));
-	ReformCharForm(); //재인증 
-	SendSaveMoney(); //금액 조작을 못하게하기위해 호출한다 
-	*/
 
 	///////////쉘텀이 맞는지를 확인한다 
 	// 박재원 - 에이징 설정 변경(오르도 쉘텀 추가)
@@ -5413,27 +5200,6 @@ int cAGING::AgingItem(int MakeItemFlag)
 		return FALSE;
 	}
 
-	/*
-	if(AgingOkPercent[sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0]] > DestroyPersent){
-		if(sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0] ==3 || 
-			sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0] ==4 )
-		{
-			AgingItemFaildNum = 1;
-
-		}
-		else if( sAging_Recv.DesCraftItem.sItemInfo.ItemAgingNum[0] ==5){
-			AgingItemFaildNum = GetRandomPos(1,2);
-		}
-		else{
-			AgingItemFaildNum = GetRandomPos(0,2);
-		}
-
-	}
-	if(!AgingItemFaildNum){
-		sAging_Recv.Result = FALSE;
-		return FALSE;
-	}
-	*/
 
 	if(AgingItemFaildNum ==1 || AgingItemFaildNum ==2 ){
 		sinAgingItemInit(&pItem->sItemInfo,AgingItemFaildNum);//능력치 다운
@@ -5512,20 +5278,6 @@ int cAGING::AgingItem(int MakeItemFlag)
 	ReformMixItem( &sAging_Recv.DesCraftItem.sItemInfo  ); //재인증 (아이템을 인벤토리에 셋팅하기전에 ...)
 	sAging_Recv.Result = AgingItemFaildNum;
 
-/*
-	
-	for(int i=0;i<15;i++){
-		if(sAgingItem.AgingItem[i].Flag){ //쉘텀은 날린다 
-			sAgingItem.AgingItem[i].Flag = 0;
-
-		}
-
-	}
-	
-	cAging.OpenFlag = 0; //에이징 인터페이스를 닫는다 
-	AgingCheckSheltomFlag = 0; //에이징 가능 플랙 초기화 
-	AgingSheltomCnt2 = 0;
-*/
 	return TRUE;
 }
 
@@ -6007,13 +5759,6 @@ int cWAREHOUSE::CheckCopyItem()
 			}
 		}
 	}
-	/*
-	//덩달아 돈고도 체크 (음... 찝찝하다)
-	if(8000000 < sWareHouse.Money-2023-1000000){
-			SendSetHackUser2(1110,sWareHouse.Money-2023); //해킹한 유저를 신고한다
-
-	}
-	*/
 
 
 	return TRUE;
@@ -6349,13 +6094,6 @@ int cCRAFTITEM::sinRecvCraftItemResult(sCRAFTITEM_SERVER *pCraftItem_Server)
 					sCraftItemBackUp.CraftItem[0].sItemInfo.ItemHeader.dwChkSum);
 			}
 
-			/*
-			for(int y=1;y<15;y++){ //날라간 쉘텀을 서버에 알려준다 
-				if(sCraftItem.CraftItem[y].Flag)
-					SendSaveThrowItem(&sCraftItem.CraftItem[y].sItemInfo);
-
-			}
-			*/
 		}
 		cCraftItem.OpenFlag = 0; //창을 닫는다
 		CheckCharForm(); //인증 
@@ -6372,13 +6110,6 @@ int cCRAFTITEM::sinRecvCraftItemResult(sCRAFTITEM_SERVER *pCraftItem_Server)
 			sinThrowItemToFeild(&sCraftItem.CraftItem[0]);
 		}
 		//=======================================================================================
-		/*
-		for(int y=1;y<15;y++){ //날라간 쉘텀을 서버에 알려준다 
-			if(sCraftItem.CraftItem[y].Flag)
-				SendSaveThrowItem(&sCraftItem.CraftItem[y].sItemInfo);
-
-		}
-		*/
 	
 		//믹스쳐 할때 돈을 뺀다 
 		CheckCharForm(); //인증 
@@ -8234,32 +7965,6 @@ int CManufacture::GetRecipeIndex( DWORD Code )
 			RecipeIndex = MEMORY_RECIPE; //  기억의 제작서	// 장별 - 대장장이의 혼
 		break;
 	}
-	/*
-	if( Code == sin01 )
-	{
-		RecipeIndex = OLD_RECIPE;
-		return RecipeIndex;
-	}
-	else if( Code == sin02 )
-	{
-		RecipeIndex = DISCOLORED_RECIPE;
-		return RecipeIndex;
-	}
-	else if( Code == sin03 )
-	{
-		RecipeIndex = ANCIENT_RECIPE;
-		return RecipeIndex;
-	}
-	else if( Code == sin04 )
-	{
-		RecipeIndex = DISMAL_RECIPE;
-		return RecipeIndex;
-	}
-	else
-	{
-		return RecipeIndex;
-	}
-	*/
 	return RecipeIndex;
 }
 

@@ -1027,14 +1027,6 @@ int ParkAssaParticle_IceGoblinHit1(smCHAR *pChar)
 {
 
 	int i = GetAssaEffect();
-	/*
-	cAssaMotionBlur *motionBlur = new cAssaMotionBlur;
-	motionBlur->Start(pChar, "Bip-skill01", "Bip-skill", 150);
-	motionBlur->SetScale(fScale);
-	cAssaEffect[i] = motionBlur;
-
-     i = GetAssaEffect();
-	 */
  	cAssaTraceCharMeshParticle *traceMeshParticle = new cAssaTraceCharMeshParticle;
  	traceMeshParticle->Start(pChar, "Bip-hammer", "IceGoblin", false, 130);
 	cAssaEffect[i] = traceMeshParticle;
@@ -1551,11 +1543,6 @@ void ParkAssaParticle_SpiderTrooperHit1(smCHAR *pChar)
   	gravity.x = 0.f;
  	gravity.y = 0.f;
 	gravity.z = 0.f;
-/*	
-	AssaSkill3BombShotExplision *explision = new AssaSkill3BombShotExplision;
-	explision->Start(&pos, &velocity, &gravity, "IronMonsterBombHit2");
-	cAssaEffect[i] = explision;
-*/	
 	
 	num = g_NewParticleMgr.Start("ParkSpiderTrooper", pos);
 	if(num != -1)
@@ -2141,17 +2128,6 @@ int AssaParticle_HolyMind_Attack(smCHAR *pChar, int liveCount)
 	 return TRUE;
 }
 
-/*
-int AssaParticle_AgingBody(smCHAR *pChar)
-{
-	int i = GetAssaEffect();
-	cASSAItem *partItem = new cASSAItem;
-	partItem->Start(pChar, AGING_BODY);
-	cAssaEffect[i] = partItem;
-	
-	return TRUE;
-}
-*/
 
 int AssaParticle_Fury_Eye(smCHAR *pChar)
 {
@@ -2504,17 +2480,6 @@ int AssaParticle_ThornCrawlerShot(smCHAR *pChar, POINT3D *destPos)
 	cAssaEffect[i] = traceMeshDestParticle;
 
 	
-	/*
-  	GetMoveLocation( 0, 0, -15*fONE, pChar->Angle.x, pChar->Angle.y, 0);
-	posi.x += GeoResult_X;
-	posi.z += GeoResult_Z;
-
-    Assa = SetAssaEffect(0,"m_thorncrowler.ASE",0,&posi,0, 1);
-	cAssaEffect[Assa]->AniMaxCount = 20;
-	cAssaEffect[Assa]->AniDelayTime = 2;
-	cAssaEffect[Assa]->Angle.y = (-pChar->Angle.y+ANGLE_180)&ANGCLIP;
-	cAssaEffect[Assa]->NotFadeIn = TRUE;
-	*/
 
     //GetMoveLocation( 0, 0, 25*fONE, pChar->Angle.x, pChar->Angle.y, 0);
 	//posi.x += GeoResult_X;
@@ -3171,14 +3136,6 @@ void AssaParticle_Concentration(smCHAR *pChar, int liveCount)
 		cAssaEffect[Assa]->ScalePosi.z = -destPos.z;
 	}
 
-	/*
-	POINT3D charPos;
-	charPos.x = pChar->pX;
-	charPos.y = pChar->pY;
-	charPos.z = pChar->pZ;
-
-	g_NewParticleMgr.StartOneShot("Skill3FighterConcentration1", charPos);
-	*/
 	int i = GetAssaEffect();
 	AssaSkill3Concentration *concentration = new AssaSkill3Concentration;
 	concentration->Start(pChar, liveCount);
@@ -3344,14 +3301,6 @@ void AssaParticle_SwiftAxe(smCHAR *pChar, int liveCount)
 		cAssaEffect[Assa]->ScalePosi.z = -destPos.z;
 	}
 
-	/*
-	POINT3D charPos;
- 	charPos.x = pChar->pX;
-	charPos.y = pChar->pY;
-	charPos.z = pChar->pZ;
-
-	g_NewParticleMgr.StartOneShot("Skill3FighterSwiftAxe1", charPos);
-	*/
 
 	int i = GetAssaEffect();
 	AssaSkill3SwiftAxe *swiftAxe = new AssaSkill3SwiftAxe;
@@ -3693,16 +3642,6 @@ void AssaParticle_PerforationHit(smCHAR* monster, smCHAR* character, float delay
 
 void AssaParticle_GrandSmash(smCHAR *pChar)//(POINT3D *pPosi)
 {
-	/*
- 	pPosi->y += 3000;
-	int partID = g_NewParticleMgr.Start("Skill3Hit2", *pPosi);
-
-	POINT3D angle;
-	angle.x = EffectRandom()%ANGLE_90;
-	angle.y = EffectRandom()%ANGLE_360;
-	angle.z = EffectRandom()%ANGLE_90;
-	g_NewParticleMgr.SetAngle(partID, angle); 
-	*/
 
  	if(pChar == NULL)
 		return;
@@ -3959,32 +3898,6 @@ void AssaParticle_Diastrophism(smCHAR *pChar)
 
 	}
 
-	/*
-	else
-	{
-		Priston::Render::Float3 vector;
-  		vector.x = float(pChar->pX - lpCurPlayer->pX)/fONE;
-		vector.y = float(pChar->pY - lpCurPlayer->pY)/fONE;
-		vector.z = float(pChar->pZ - lpCurPlayer->pZ)/fONE;
-		
-		float length;
- 		length = (float)sqrt(vector.x*vector.x+vector.y*vector.y+vector.z*vector.z);
-		if(length == 0)
-			length = 1;
-
-		float factor;
- 	 	factor = float(((50000/fONE)-length)/(50000/fONE))*40.f+10.f;
-		if(factor == 0)
-			factor = 1;
-		
-  		float power = 0;
-		if(factor < 5)
-			power = 10;
-		else
-			power  = factor;		//100000만 거리에 있는 캐릭만 영향을 받게 한다.
-		EffectWaveCamera((int)power, 3);
-	}
-	*/
 }
 
 void AssaParticle_HolyIncantationShot(smCHAR* pDestChar)
@@ -4640,17 +4553,6 @@ void AssaParticle_MonsterIronSadNessSkill1(smCHAR *pChar)
 	explision->Start(&pos, &velocity, &gravity, "IronMonsterSadnessShot");
 	cAssaEffect[i] = explision;
 	
-	/*
-	num = g_NewParticleMgr.Start("MonsterIron1", pos);
-	if(num != -1)
-	{
-		POINT3D angle;
-		angle.x = 0;
-		angle.y = pChar->Angle.y;
-		angle.z = 0;
-		g_NewParticleMgr.SetAngle(num, angle);
-	}
-	*/
 
 }
 
@@ -5210,13 +5112,6 @@ void ParkAssaParticle_WorldCupMonsterAttack(smCHAR* pMonster, smCHAR *pChar)
 	cASSAPARTSHOT *partShot = new cASSAPARTSHOT;
 	partShot->Start(&pCur, &pDest, cAssaEffect[Assa], SKILL_TWIST_JAVELIN);
 	cAssaEffect[i] = partShot;
-	/*
-
-	int i = GetAssaEffect(); 
-	ParkMeshEffect *WorldCupMonster = new ParkMeshEffect;
-	WorldCupMonster->Start(&pCur, &pDest, "Arrow.ase" , NULL, "twistJavelin1");
-	cAssaEffect[i] = WorldCupMonster;
-	*/
 }
 
 void ParkWorldCupMonsterHit(smCHAR *pChar)	// 월드컵 몬스터가 공격시 캐릭터 피격이펙트
@@ -5715,21 +5610,6 @@ void AssaParticle_MonsterRunicGuardianBossLightShot(smCHAR **pCharList, int char
 				runicGuardianLight->Start(pCharList[index],pCharList[index+1], 0, true, true);
 			//}
 
-			/*
-			else
-			{
-				if(index == 0)
-				{
-					runicGuardianLight->Start(pCharList[index],pCharList[index+1], 0, true, false);
-				}
-				else if(index == (charCount - 2))
-				{
-					runicGuardianLight->Start(pCharList[index],pCharList[index+1], 0, false, true);
-				}
-				else
-					runicGuardianLight->Start(pCharList[index],pCharList[index+1], 0, false, true);
-			}
-			*/
 
 			cAssaEffect[i] = runicGuardianLight;
 		}
@@ -6112,32 +5992,6 @@ bool	GetAssaContinueSkill(int skillCode)
 	return false;
 }
 
-/*
-//같은 상태 이펙트를 쓰는지 찾는다..
-BOOL GetAssaCodeEffect(smCHAR *pChar, int code)
-{
-    for(int i = 0; i < cAssaEffectEnd; i++)
-	{
-		if(cAssaEffect[i])
-		{
-			if(cAssaEffect[i]->CODE == code)
-			{
-				if(cAssaEffect[i]->pChar == pChar)
-				{
-   					return TRUE;
-				}
-			}
-	
-		}
-	}
-
-	BOOL ret = FALSE;
-	ret = HoEffectManager::GetInstance()->GetSkillCode();
-	if(ret)
-		return ret;
-	return FALSE;
-}
-*/
 
 //같은 상태 이펙트를 쓰는지 찾는 함수 찾았으면 시간을 더해 준다.
 bool AddAssaCodeEffectTime(smCHAR *pChar, int code, int time)

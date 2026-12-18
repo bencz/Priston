@@ -1065,13 +1065,6 @@ int SetChangeJob3QuestItem(sITEMINFO *pItem,int Down)
 		case sinWV1:
 			if(Down){
 				//pItem->Attack_Speed -=2;
-				/*
-				Temp = GetRandomPos(2,4);
-				pItem->Damage[0] -=Temp;
-				pItem->Damage[1] -=Temp;
-				Temp = GetRandomPos(15,20);
-				pItem->Attack_Rating -=Temp;
-				*/
 
 			}
 			else{
@@ -1094,13 +1087,6 @@ int SetChangeJob3QuestItem(sITEMINFO *pItem,int Down)
 		case sinWT1:
 			if(Down){
 				//pItem->Attack_Speed -=2;
-				/*
-				Temp = GetRandomPos(2,4);
-				pItem->Damage[0] -=Temp;
-				pItem->Damage[1] -=Temp;
-				Temp = GetRandomPos(15,20);
-				pItem->Attack_Rating -=Temp;
-				*/
 
 			}
 			else{
@@ -1124,14 +1110,6 @@ int SetChangeJob3QuestItem(sITEMINFO *pItem,int Down)
 		case sinWN1:
 			if(Down){
 				//pItem->Attack_Speed -=2;
-				/*
-				Temp = GetRandomPos(2,4);
-				pItem->Damage[0] -=Temp;
-				pItem->Damage[1] -=Temp;
-				Temp = GetRandomPos(4,8);
-				fTemp = (float)Temp/10.0f;
-				pItem->fMana_Regen -= fTemp;
-				*/
 
 			}
 			else{
@@ -1248,18 +1226,6 @@ int CheckChangeJob_QuestItem()
 /*----------------------------------------------------------------------------*
 *					레벨 퀘스트
 *-----------------------------------------------------------------------------*/	
-/*
-#define SIN_QUEST_CODE_LEVEL30			0x0005
-#define SIN_QUEST_CODE_LEVEL55			0x0006
-#define SIN_QUEST_CODE_LEVEL70			0x0007
-#define SIN_QUEST_CODE_LEVEL80			0x0008
-
-sQUEST_CHANGEJOB3   sinQuest_Level30;
-sQUEST_CHANGEJOB3   sinQuest_Level55;
-sQUEST_CHANGEJOB3   sinQuest_Level55_2;
-sQUEST_CHANGEJOB3   sinQuest_Level70;
-sQUEST_CHANGEJOB3   sinQuest_Level80;
-*/
 
 //퀘스트를 받을수있는지 체크한다
 int sinCheckLevelQuest30()

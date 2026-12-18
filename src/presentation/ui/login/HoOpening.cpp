@@ -557,14 +557,6 @@ int HoOpening::Load()
 	return TRUE; 
 }
 
-/*
-int HoOpening::DrawWide()
-{
-	dsDrawTexImage(BlackBoxImage,0, 0, 800, 62, 255);
-	dsDrawTexImage(BlackBoxImage,0, 600-62, 800, 600, 255);
-	return TRUE;
-}
-*/
 
 namespace
 {
@@ -1126,21 +1118,6 @@ int HoOpening::KeyFilter(char *message)
 		SendMessage(hFocusWnd, EM_SETSEL, lstrlen(message)+1, lstrlen(message)+1);
 	}
 	
-	/*
-	//Edit에서 Left를 안먹게 한다.
-	int leftCaret;
-	SendMessage(hFocusWnd, EM_GETSEL, (WPARAM)&leftCaret, NULL);
-	if(LoginInputState == 0)
-	{
-		if(leftCaret < (int)lstrlen(UserAccount))
-			SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserAccount), lstrlen(UserAccount)+1);
-	}
-	else if(LoginInputState == 1)
-	{
-		if(leftCaret < (int)lstrlen(UserPassword))
-			SendMessage(hFocusWnd, EM_SETSEL, lstrlen(UserPassword), lstrlen(UserPassword)+1);
-	}
-	*/
 
 	//안쓰는 문자는 체크한다.(Filter)
 	for(int index = 0; index < (int)strlen(message); index++)
@@ -1174,22 +1151,6 @@ int HoOpening::KeyFilter(char *message)
 			break;
 		}
 		
-/*
-		if(LoginInputState == 1) //암호 입력중..
-		{
-			//영문자하고 숫자만 받는다.
-			if( !((message[index] >= 0x61 && message[index] <= 0x7a) || 
-				(message[index]>= 0x41 && message[index] <= 0x5a)  || 
-				(message[index] >= 0x30 && message[index] < 0x31+10)))
-			{
-				
-				message[index] = 0;
-				SetWindowText(hFocusWnd, 0);
-				SetWindowText(hFocusWnd, UserPassword);
-				SendMessage(hTextWnd, EM_SETSEL, lstrlen(UserPassword)+1, lstrlen(UserPassword)+1);
-			}
-		}
-*/
 	}
 	return TRUE;
 };
@@ -1420,19 +1381,6 @@ void HoOpening::Close()
 	
 	InitSky();
 
-	/*
-	if(Bird)
-	{
-		delete Bird;
-		Bird = NULL;
-	}
-
-	if(BirdBone)
-	{
-		delete BirdBone;
-		BirdBone = NULL;
-	}
-	*/
 
 	//InitSky();
 	//smRender.Color_R = 40;

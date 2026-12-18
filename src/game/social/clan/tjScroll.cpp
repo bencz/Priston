@@ -136,20 +136,5 @@ int tSCROLL::ret_WHEELpoint(int wheelN, int point)
 
 //void aa333()
 //{
-	/*
-	tscr.Init(0, 100, 10, 10);
-	int n =  tscr.topScrollLineNum(205);
-	n =  tscr.topScrollLineNum(6);
-	n =  tscr.topScrollLineNum(7);
-	n =  tscr.topScrollLineNum(8);
-	n =  tscr.topScrollLineNum(9);
-	n =  tscr.topScrollLineNum(10);
-	n =  tscr.topScrollLineNum(11);
-	n =  tscr.topScrollLineNum(12);
-
-	n =  tscr.topScrollLineNum(50);
-	n =  tscr.topScrollLineNum(61);
-	n =  tscr.topScrollLineNum(70);
-	*/
 //}
 

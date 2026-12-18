@@ -22,16 +22,6 @@ constexpr int kPlayHeldGapMost = 8;
 
 //초당 프로그램 진행 카운터
 #define PLAYCOUNT_PER_SECOND		70
-/*
-#define DIST_TRANSLEVEL_NEAR	0x12000				//((64*3)^2)*2	
-#define DIST_TRANSLEVEL_HIGH	0xC8000				//((64*8)^2)*2	
-#define DIST_TRANSLEVEL_MHIGH	0x120000			//((64*12)^2)*2	
-#define DIST_TRANSLEVEL_MID		0x200000			//((64*16)^2)*2		
-#define DIST_TRANSLEVEL_LOW		0x320000			//((64*20)^2)*2	
-
-#define DIST_TRANSLEVEL_DISCONNECT	0x320000			//((64*20)^2)*2	
-#define DIST_TRANSLEVEL_CONNECT		0x200000			//((64*16)^2)*2	
-*/
 
 #define DIST_TRANSLEVEL_NEAR	0x12000				//((64*3)^2)*2	
 #define DIST_TRANSLEVEL_HIGH	0x48000				//((64*6)^2)*2	
@@ -693,13 +683,6 @@ public:
 
 
 
-/*
-#define CHRMOTION_STAND		0
-#define CHRMOTION_WALK		1
-#define CHRMOTION_RUN		2
-#define CHRMOTION_JUMP		3
-#define CHRMOTION_ATTACK	4
-*/
 #define CHRMOTION_EXT		10
 
 #define hvPOSI_RHAND	0x0001

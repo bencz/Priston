@@ -627,20 +627,6 @@ void cMESSAGEBOX::LButtonDown(int x , int y)
 						sMessageBox2[i].Count = (int)MyShopPotion.PotionCount;
 
 					}
-					/*
-					//돈 한도 초과 
-					if(!cInvenTory.CheckMoneyLimit(sMessageBox2[i].Count*(int)MyShopPotion.ItemHeader.dwVersion)){
-						while(1){
-							sMessageBox2[i].Count--;
-							if(cInvenTory.CheckMoneyLimit(sMessageBox2[i].Count*(int)MyShopPotion.ItemHeader.dwVersion))
-								break;
-							if(sMessageBox2[i].Count <= 0){
-								sMessageBox2[i].Count = 0;
-								break;
-							}
-						}
-					}
-					*/
 				}
 
 				if(i == MESSAGE_BUY_STAR){
@@ -806,16 +792,6 @@ void cMESSAGEBOX::KeyDown()
 						    sMessageBox2[i].Count /= 10;
 				
 					}
-					/*
-					if(i == MESSAGE_SIEGE_SET_MERCENRAY){
-						sMessageBox2[i].szCount[sMessageBox2[i].Line]=szKeyBuff[j];
-						sMessageBox2[i].Count = atoi(sMessageBox2[i].szCount);
-						if(cSinSiege.MercenaryNum[haMercenrayIndex-1]+sMessageBox2[i].Count > 20){
-							sMessageBox2[i].Count = 0;
-						}
-
-					}
-					*/
 					
 		
  					if (i == MESSAGE_SOD2_GET_MONEY ){
@@ -849,19 +825,6 @@ void cMESSAGEBOX::KeyDown()
 
 						}
 						//돈 한도 초과 
-						/*
-						if(!cInvenTory.CheckMoneyLimit(sMessageBox2[i].Count*(int)MyShopPotion.ItemHeader.dwVersion)){
-							while(1){
-								sMessageBox2[i].Count--;
-								if(cInvenTory.CheckMoneyLimit(sMessageBox2[i].Count*(int)MyShopPotion.ItemHeader.dwVersion))
-									break;
-								if(sMessageBox2[i].Count <= 0){
-									sMessageBox2[i].Count = 0;
-									break;
-								}
-							}
-						}
-						*/
 					}
 
 					if(i == MESSAGE_BUY_STAR){
@@ -1010,12 +973,6 @@ void cMESSAGEBOX::KeyDown()
 		cSinSod2.ClanMasterMessageBoxFlag = 0;
 		
 		/////////// 창을 닫아준다  (보관소를 농락할수있다 안돼!!!!)
-		/*
-		if(cWareHouse.OpenFlag){
-			cWareHouse.OpenFlag = 0;
-			cWareHouse.CloseWareHouse();
-		}
-		*/
 
 	}
 	//////////스킬 습득 메세지 
@@ -1749,12 +1706,6 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 		case MESSAGE_POSTBOX:
 			//여기서 아이템 받는 함수를 호출한다 
 			//SendItemExpress( ExpressItemCode );
-			/*
-			if(sPostbox_Item[PostBoxIndexCnt+1].CODE){
-				PostBoxIndexCnt++;
-			}
-			else PostBoxIndexCnt =0; //0으로 플랙을 초기화해서 체크한다 
-			*/
 			
 
 		break;
@@ -2049,19 +2000,6 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 			ReformCharForm(); //재인증 
 			
 			// 장별 - 블레스 캐슬
-			/*
-			//<ha>15세이상만 공성전 필드로 이동한다.
-			if ( sBiInfo && (sBiInfo->EventPlay[0]&BIMASK_ADULT_USER)!=0 ) {
-					WarpField2( 33 );
-					sinMinusMoney(haC_TeleportMoney); //돈을뺀다
-					sinPlaySound(SIN_SOUND_COIN);
-					ReformCharForm(); //재인증 
-			}
-			else{
-				cMessageBox.ShowMessage(MESSAGE_NOT_CASTLE_TELEPORT);
-
-			}
-			*/
 
 			
 		break;
@@ -2203,13 +2141,6 @@ int cMESSAGEBOX::CheckOkMessageBox2(int Kind)
 			chaPremiumitem.Using_ItemKind = 0;
 			chaPremiumitem.UseTeleportScrollItem(chaPremiumitem.TelePortCore.ItemIndex);
 		break;
-/*		
-		case MESSAGE_STARDUST_SEND:			
-			if(cInvenTory.SendStarDustItem()){		//빛나는 가루를 보내준다 //크리스마스
-				SendWingQuestItem();
-			}
-		break;
-*/
 		case MESSAGE_FALLGAME:   //
 			WarpField2( 39 );
 		break;
@@ -2427,20 +2358,6 @@ int cMESSAGEBOX::CheckOkMessageBox(int Kind)
 			sinGiveMoneyAmount = sMessageBox2[Kind].Count;
 			std::snprintf(szGiveMoneyBuff, Priston::Text::Capacity(szGiveMoneyBuff),"%d",sinGiveMoneyAmount);
 
-			/*
-			if(sinChar->Money - sMessageBox2[Kind].Count < 0){
-				SendSetHackUser2(4100,5); //해킹한 유저를 신고한다 
-				sMessageBox2[Kind].Count = sinChar->Money;
-
-			}
-
-			CheckCharForm();//인증 
-			sinMinusMoney2(sMessageBox2[Kind].Count);
-			ReformCharForm();//재인증 	
-			//여기서 서버로 돈을 보낸다
-//			SendGiveMoneyToServer(sMessageBox2[Kind].Count);
-			sinPlaySound(SIN_SOUND_COIN);
-			*/
 
 		break;
 		case MESSAGE_MYSHOP_ITEM: //개인상점에 아이템 등록 
@@ -2449,20 +2366,6 @@ int cMESSAGEBOX::CheckOkMessageBox(int Kind)
 				cMyShop.LastSetMyShopItem(&MyShopMouseItem);
 			}
 
-			/*
-			if(MyShopMouseItem.Class == ITEM_CLASS_POTION){
-				if(cInvenTory.CheckMoneyLimit(sMessageBox2[Kind].Count*MyShopMouseItem.sItemInfo.PotionCount)){
-					MyShopMouseItem.sItemInfo.Money = sMessageBox2[Kind].Count;
-					cMyShop.LastSetMyShopItem(&MyShopMouseItem);
-				}
-			}
-			else{
-				if(cInvenTory.CheckMoneyLimit(sMessageBox2[Kind].Count)){ 
-					MyShopMouseItem.sItemInfo.Money = sMessageBox2[Kind].Count;
-					cMyShop.LastSetMyShopItem(&MyShopMouseItem);
-				}
-			}
-			*/
 		break;
 		case MESSAGE_MYSHOP_POTION:
 			if(cCharShop.OpenFlag){
@@ -2509,33 +2412,6 @@ int cMESSAGEBOX::CheckOkMessageBox(int Kind)
 			sinPlaySound(SIN_SOUND_COIN);
 		break;
 
-/*
-
-		case MESSAGE_EVENT_SMASHTV: //이벤트 스메쉬 TV 
-			///////////////// 어디로 보낼지는 정해지지 않았슴
-			if(sinChar->Money - sMessageBox2[Kind].Count < 0 || sMessageBox2[Kind].Count > 100000){
-				SendSetHackUser2(4100,5); //해킹한 유저를 신고한다 
-				sMessageBox2[Kind].Count = sinChar->Money;
-
-			}
-			if(sMessageBox2[Kind].Count < 100000){
-				CloseMessage(); //메세지박스를닫아준다 
-				ShowMessage(MESSAGE_NOT_ENOUGH_MONEY);
-				return FALSE;
-
-			}
-			CheckCharForm();//인증 
-			//sinChar->Money -= sMessageBox2[Kind].Count;
-			sinMinusMoney(sMessageBox2[Kind].Count);
-			ReformCharForm();//재인증 	
-			SendCollectMoney(sMessageBox2[Kind].Count);
-			sinPlaySound(SIN_SOUND_COIN);
-			//ShowMessage(MESSAGE_GIVE_MONEY_TRUE);
-			//요기서 이벤트에 입장하면 되겠심다 두둥!
-			
-		break;
-
-*/
 
 	}
 	sinMessageBoxShowFlag  = 0; //처리를 다해준다음에 박스를 닫아준다 

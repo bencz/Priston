@@ -670,233 +670,12 @@ BOOL whisperFlag = FALSE;
 BOOL buttonMessageFlag = FALSE;
 int HoParty::Draw()
 {
-	/*
-	if(!renderDevice.IsDevice())
-		return FALSE;
-	
-	if(MouseButton[0] == FALSE)
-	{
-		faceFlag = FALSE;
-		buttonMessageFlag = FALSE;
-	}
-	
-	if(MouseDblClick == FALSE)
-		whisperFlag = FALSE;
-	*/
     /*
 	if(PartyPosState == PARTY_START || PartyPosState == PARTY_PROCESS
 		|| PartyPosState == PARTY_END)
 	{
     */
 		//ktj ; 지움.
-		/*
-		renderDevice.BeginScene();
-		//Party창 출력.
-		if(MatPartyBackGround != -1)
-			dsDrawTexImage( MatPartyBackGround, BackStartPos.x, BackStartPos.y, 256, 256, 255);
-		renderDevice.EndScene();
-
-
-
-
-
-
-
-
-		for(int index = 0; index < PartyMemberCount; index++)
-		{
-			//Life를 표시.
-			if(BmpLifeBlue != NULL && BmpLifeRed != NULL)
-			{
-				DrawSprite(TextStartPos.x-3+14, TextStartPos.y+30*index-2+15, BmpLifeRed,  0, 0, 94, 4, 1);
-				DrawSprite(TextStartPos.x-3+14, TextStartPos.y+30*index-2+15, BmpLifeBlue, 0, 0, int((94.f/100.f)*(float)PartyMember[index].Life), 4, 1);
-			}
-			
-			if(pCursorPos.x > TextStartPos.x && pCursorPos.y > TextStartPos.y+30*index-10 &&
-			   pCursorPos.x < TextStartPos.x +110 && pCursorPos.y < TextStartPos.y+30*index+18)
-			{
-				if(BmpMan[1] != NULL && PartyMember[index].JangFlag == FALSE)
-					DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[1],  0, 0, 13, 17,1);
-				
-				if(BmpMan[2] != NULL && PartyMember[index].JangFlag)
-					DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[2],  0, 0, 13, 17,1);
-			
-				//캐릭터 선택.
-				if(MouseButton[0] && PartyPosState == PARTY_PROCESS)
-				{
-					MouseDownPartyMember = index;
-					
-					//얼굴 출력 함수..
-					if(strlen(PartyMember[MouseDownPartyMember].Name) != 0 &&
-					   strlen(PartyMember[MouseDownPartyMember].ModelName1) != 0 &&
-					   strlen(PartyMember[MouseDownPartyMember].ModelName2) != 0 && faceFlag == FALSE)
-					{
-						if(faceFlag == FALSE)
-						{
-							faceFlag = TRUE;
-							OpenPartyPlayer(PartyMember[MouseDownPartyMember].Name, PartyMember[MouseDownPartyMember].ModelName1, PartyMember[MouseDownPartyMember].ModelName2);
-						}
-					}
-				}
-				
-				//귀말 보내기...
-				if(MouseDblClick && whisperFlag == FALSE)
-				{
-					//ktj : 홍씨가 만드게 이상해서 MouseDownPartyMember->index로 바꿈.(제대로됨)
-					
-					//if(lpCurPlayer->dwObjectSerial != PartyMember[MouseDownPartyMember].ChrCode )
-					//{
-					//	whisperFlag = TRUE;
-					//	WhisperPartyPlayer(PartyMember[MouseDownPartyMember].Name);
-					//}
-					if(lpCurPlayer->dwObjectSerial != PartyMember[index].ChrCode )
-					{
-						whisperFlag = TRUE;
-						WhisperPartyPlayer(PartyMember[index].Name);
-					}
-				}
-			}
-			else
-			{
-				if(BmpMan[0] != NULL && PartyMember[index].JangFlag == FALSE)
-					DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[0],  0, 0, 13, 17,1);
-				
-				if(BmpMan[2] != NULL && PartyMember[index].JangFlag)
-					DrawSprite(TextStartPos.x-4, TextStartPos.y+30*index-2, BmpMan[2],  0, 0, 13, 17,1);
-			}
-		}
-		
-		if(PartyPosState == PARTY_PROCESS)
-		{
-			//눌린 멤버 표시하기.
-			if(MouseDownPartyMember != -1 && PartyMember[MouseDownPartyMember].JangFlag == FALSE)
-				DrawSprite(TextStartPos.x-4, TextStartPos.y+30*MouseDownPartyMember-2, BmpMan[1],  0, 0, 13, 17,1);
-			if(MouseDownPartyMember != -1 && PartyMember[MouseDownPartyMember].JangFlag == TRUE)
-				DrawSprite(TextStartPos.x-4, TextStartPos.y+30*MouseDownPartyMember-2, BmpMan[2],  0, 0, 13, 17,1);
-		}
-		
-		HDC hdc;
-		HFONT oldFont;
-		renderDevice.GetUiTextDC(&hdc);
-		if(hFont != NULL)
-			oldFont = (HFONT)SelectObject( hdc , hFont );
-		
-		//뒤에 그림자..
-		SetBkMode( hdc, TRANSPARENT );
-		
-		//Level을 찍기..
-		char levelBuffer[256];
-		for(index = 0; index < PartyMemberCount; index++)
-		{
-			SetTextColor( hdc, RGB(0, 0, 0));
-			dsTextLineOut(hdc, TextStartPos.x+11, TextStartPos.y+30*index+1, PartyMember[index].Name, lstrlen(PartyMember[index].Name));
-			memset(levelBuffer, 0, sizeof(levelBuffer));
-
-			if(PartyMember[index].Level > 10)
-				wsprintf(levelBuffer, "%s%d%s", "L",PartyMember[index].Level/10,"x");
-			else
-				wsprintf(levelBuffer, "%s%d", "L", PartyMember[index].Level);
-			dsTextLineOut(hdc, TextStartPos.x+110, TextStartPos.y+5+30*index+1, levelBuffer, lstrlen(levelBuffer));
-		}
-		
-		
-		//진짜 글씨..
-		SetBkMode( hdc, TRANSPARENT );
-		for(index = 0; index < PartyMemberCount; index++)
-		{
-			if( MouseDownPartyMember != index)
-				SetTextColor( hdc, RGB(209, 190, 154));		
-			else
-				SetTextColor( hdc, RGB(255, 150, 0));
-			
-			if(pCursorPos.x > TextStartPos.x && pCursorPos.y > TextStartPos.y+30*index-10 &&
-			   pCursorPos.x < TextStartPos.x +110 && pCursorPos.y < TextStartPos.y+30*index+18)
-				SetTextColor( hdc, RGB(255, 150, 0));
-			dsTextLineOut(hdc,TextStartPos.x+10, TextStartPos.y+30*index, PartyMember[index].Name, lstrlen(PartyMember[index].Name));
-
-			memset(levelBuffer, 0, sizeof(levelBuffer));
-			
-			if(PartyMember[index].Level > 10)
-				wsprintf(levelBuffer, "%s%d%s", "L",PartyMember[index].Level/10,"x");
-			else
-				wsprintf(levelBuffer, "%s%d", "L", PartyMember[index].Level);
-
-			SetTextColor( hdc, RGB(255, 190, 107));
-			dsTextLineOut(hdc, TextStartPos.x+110, TextStartPos.y+5+30*index, levelBuffer, lstrlen(levelBuffer));
-		}
-		
-		if(oldFont)
-			SelectObject( hdc, oldFont);
-		renderDevice.ReleaseUiTextDC(hdc);
-		
-		
-		//Button찍기.
-		for(index = 0; index < 5; index++)
-		{
-			if(pCursorPos.x > BackStartPos.x+114+index*22     && pCursorPos.y > BackStartPos.y+220 &&
-			   pCursorPos.x < BackStartPos.x+114+20+index*22  && pCursorPos.y < BackStartPos.y+220+20)
-			{
-				if(lpCurPlayer->dwObjectSerial != PartyMember[0].ChrCode)
-				{
-					if(index == 0 || index == 1 || index == 2)
-						continue;
-				}
-				
-				if(PartyMemberCount == 0 && index != 4)
-					continue;
-				//Button 표시
-				DrawSprite(BackStartPos.x+114+index*22, BackStartPos.y+222, Button[index],  0, 0, 20, 20,1);
-				
-				if(MouseButton[0] && PartyPosState == PARTY_PROCESS)
-				{
-					
-					if(buttonMessageFlag == FALSE)
-					{
-						MouseDownButton = index;
-						buttonMessageFlag = TRUE;
-						//파티 버튼 보내기...
-						PartyButton(MouseDownPartyMember, index);
-						MouseDownPartyMember = -1;
-					}
-					
-					//나가기 버튼..
-					if(MouseDownButton == 4)
-						PartyPosState = PARTY_END;
-				}
-			}
-		}
-
-		//눌린 버튼 표시하기..
-		if(MouseDownButton != -1)
-		{
-			DrawSprite(BackStartPos.x+114+MouseDownButton*22+1, BackStartPos.y+222+1, Button[MouseDownButton],  0, 0, 20, 20,1);
-			MouseDownButton = -1;
-		}
-		//ToolTip 표시.
-		for(index = 0; index < 5; index++)
-		{
-			if(lpCurPlayer->dwObjectSerial != PartyMember[0].ChrCode )
-			{
-				if(index == 0 || index == 1 || index == 2)
-					continue;
-			}
-
-			if(PartyMemberCount == 0)
-			{
-				if(index == 0 || index == 1 || index == 2 || index == 3)
-					continue;
-			}
-
-			if(pCursorPos.x > BackStartPos.x+114+index*22     && pCursorPos.y > BackStartPos.y+220 &&
-			   pCursorPos.x < BackStartPos.x+114+20+index*22  && pCursorPos.y < BackStartPos.y+220+20
-			   && PartyPosState == PARTY_PROCESS)
-			{
-				//ToolTip 표시
-				DrawSprite(BackStartPos.x+114+index*22-15, BackStartPos.y+226-28, ToolTip[index],  0, 0, 47, 27,1);
-			}
-		}
-
-		*/
 
 
 
@@ -905,90 +684,6 @@ int HoParty::Draw()
 		//ktj ; 넣음.
 		//InterfaceParty_KTJ.Draw();
 	//}
-	/*
-	//MessageBox 출력시..
-	if(MessageBoxOpenFlag == TRUE)
-	{
-		static int PartySpotTimer = 0;
-		renderDevice.BeginScene();
-		//Message창 출력.
-		if(MatMessageBoxBackGround != -1)
-			dsDrawTexImage( MatMessageBoxBackGround, MessageBoxStartPos.x, MessageBoxStartPos.y, 256, 64, 255);
-			PartySpotTimer++;
-		
-		if(PartySpotTimer > 15)
-		{
-			dsDrawColorBox( RGBA_MAKE( 0,200,255,80 ), MessageBoxStartPos.x+5, MessageBoxStartPos.y+5, 160, 53 ); //깜빡인다 
-			if(PartySpotTimer >30)
-				PartySpotTimer = 0;
-		}
-		renderDevice.EndScene();
-		
-		//Message 박스 관련..
-		////////////////////////////////////////////////////////////////////////////////////////////////
-		//ok
-		if(pCursorPos.x > MessageBoxStartPos.x+140     && pCursorPos.y > MessageBoxStartPos.y+11 &&
-		   pCursorPos.x < MessageBoxStartPos.x+140+23  && pCursorPos.y < MessageBoxStartPos.y+11+23)
-		{
-			if(BmpMessageOk[1] != NULL)
-				DrawSprite(MessageBoxStartPos.x+140, MessageBoxStartPos.y+11, BmpMessageOk[1],  0, 0, 23, 23,1);
-			if(MouseButton[0])
-			{
-				SendJoinPartyUser(PartyMessageBoxChrCode);
-				PartyPosState = PARTY_START;
-				MessageBoxOpenFlag = FALSE;
-
-
-
-				//ktj:...
-				InitMenuSet(1);
-				//PmenuN=1;
-
-
-			}
-		}
-		else
-		{
-			if(BmpMessageOk[0] != NULL)
-				DrawSprite(MessageBoxStartPos.x+140, MessageBoxStartPos.y+11, BmpMessageOk[0],  0, 0, 23, 23,1);
-		}
-		
-		//Cancel
-		if(pCursorPos.x > MessageBoxStartPos.x+144     && pCursorPos.y > MessageBoxStartPos.y+37 &&
-		   pCursorPos.x < MessageBoxStartPos.x+144+15  && pCursorPos.y < MessageBoxStartPos.y+37+15)
-		{
-			if(BmpMessageCancel[0] != NULL)
-				DrawSprite(MessageBoxStartPos.x+144, MessageBoxStartPos.y+37, BmpMessageCancel[1],  0, 0, 15, 15,1);
-			
-			if(MouseButton[0])
-				MessageBoxOpenFlag = FALSE;
-			
-		}
-		else
-		{
-			if(BmpMessageCancel[0] != NULL)
-				DrawSprite(MessageBoxStartPos.x+144, MessageBoxStartPos.y+37, BmpMessageCancel[0],  0, 0, 15, 15,1);
-		}
-		
-		HDC hdc;
-		HFONT oldFont;
-		renderDevice.GetUiTextDC(&hdc);
-		oldFont = (HFONT)SelectObject( hdc , hFont);
-		
-		SetBkMode( hdc, TRANSPARENT );
-
-		SetTextColor( hdc, RGB(255, 255, 255));
-		
-		dsTextLineOut(hdc, MessageBoxStartPos.x+36, MessageBoxStartPos.y+16, PartyMessageBoxChrName, lstrlen(PartyMessageBoxChrName));
-		dsTextLineOut(hdc, MessageBoxStartPos.x+28, MessageBoxStartPos.y+38, HoText_PartyMessage, lstrlen(HoText_PartyMessage));
-		
-		
-		
-		if(oldFont)
-			SelectObject( hdc, oldFont);
-		renderDevice.ReleaseUiTextDC(hdc);
-	}
-	*/
     //DrawPartyMessage(MessageBoxStartPos.x, MessageBoxStartPos.y);
 	
 	if (renderDevice.IsDevice() == NULL)
@@ -2198,16 +1893,6 @@ void HoParty_KTJ::menuSet(int sw)
 		menuPos[0].right = -1;	//right
 		menuPos[0].bottom= -1;	//bottom
 
-		/*
-		menuPos[1].left  = BackStartPos.x+90;
-		menuPos[1].top   = (BackStartPos.y-8)+10;
-		menuPos[1].right = BackStartPos.x+160;	
-		menuPos[1].bottom= (BackStartPos.y-8)+30;	
-		menuPos[2].left  = BackStartPos.x+170;
-		menuPos[2].top   = (BackStartPos.y-8)+10;
-		menuPos[2].right = BackStartPos.x+240;
-		menuPos[2].bottom= (BackStartPos.y-8)+30;
-		*/
 
 		savePmenuN = sw;
 
@@ -2419,22 +2104,11 @@ void HoParty_KTJ::Init()
 	memset(PartyMember, 0, sizeof(PartyMember));
 	PartyMemberCount = 0;
 	//ktj : 삭제
-	/*
-	MessageBoxDrawCount = 0;
-	Close();
-	*/
 
 	//chatButN = 12;	//채팅->친구목록을 로드하게함.(현버전에서는 거부만되기땜에 13으로함.
 	q_explationS = 0;
 
 
-	/*
-	//ktj : 임시 나중에 지울것
-	quest_Progress_Clear();
-	quest_End_Clear();
-	quest_Progress_Set("워메진행한다", "ChangeJob1a.Msg");
-	quest_End_Set("워메끝한다", "파일네임이다");
-	*/
 }
 
 
@@ -2690,23 +2364,6 @@ void HoParty_KTJ::Load()
 	
 	
 	//ktj : 일단 삭제
-	/*
-	char buffer[256];
-	for(int index = 0; index < 5; index++)
-	{
-		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "%s%d%s", "Effect\\Party\\ToolTip", index+1, ".bmp");
-		ToolTip[index] = LoadUiImage(buffer);
-	}
-	
-	
-	for(index = 0; index < 5; index++)
-	{
-		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "%s%d%s", "Effect\\Party\\icon-", index+1, ".bmp");
-		Button[index] = LoadUiImage(buffer);
-	}
-	*/
 	
 	for(index = 0; index < 3; index++)
 	{
@@ -2717,23 +2374,6 @@ void HoParty_KTJ::Load()
 	
 
 	//ktj : 일단 삭제
-	/*
-	//메시지 창관련..			
-	//////////////////////////////////////////////////////////////////////////
-	MatMessageBoxBackGround = CreateTextureMaterial( "Effect\\Party\\MessageBackGround.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
-	for(index = 0; index < 2; index++)
-	{
-		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Ok", index+1, ".bmp");
-		BmpMessageOk[index] = LoadUiImage(buffer);
-
-		memset(buffer, 0, sizeof(buffer));
-		wsprintf(buffer, "%s%d%s", "Effect\\Party\\Cancel", index+1, ".bmp");
-		BmpMessageCancel[index] = LoadUiImage(buffer);
-	}
-	
-	ReadTextures();
-	*/
 
 
 
@@ -2759,12 +2399,6 @@ void HoParty_KTJ::Load()
 extern int	WhisperPartyPlayer( char *szName );
 extern int	PartyButton( int Num , int Button );
 
-/*
-//ktj : 삭제
-BOOL faceFlag = FALSE;
-BOOL whisperFlag = FALSE;
-BOOL buttonMessageFlag = FALSE;
-*/
 
 
 //이건 퀘스트용
@@ -2817,18 +2451,6 @@ int HoParty_KTJ::Draw()
 
 
 
-	/*
-	static int cnt=0;
-	if(cnt==0)
-		Init();
-	cnt=1;
-
-	PmenuN = 2;
-	//ktj: 임시
-	BackStartPos.x = 539;
-	PartyPosState = PARTY_PROCESS;
-	menuSet(PmenuN);
-	*/
 
 
 	if( PmenuN==1) goto menu_dongru;
@@ -3056,45 +2678,6 @@ menu_dongru:
 	//동료용 메뉴폰트 ======================================start
 	//menuButPosx =BackStartPos.x+110;
 	//menuButPosy =BackStartPos.y+220;
-	/*
-	//ktj : 원본
-	mSu = 3;
-	for(i= 0; i < 5; i++)
-	{
-		if(b_Nflag[i])	{//마우스가 위에 있는지의 여부를 0으로 한다.
-
-
-			//ktj : 홍씨거에서 따온거 == //ok임.
-			if(lpCurPlayer->dwObjectSerial != PartyMember[0].ChrCode )
-			{
-				if(i == 0 || i == 1 || i == 2)
-					goto jump0;
-			}
-
-			if(PartyMemberCount == 0)
-			{
-				if(i == 0 || i == 1 || i == 2 || i == 3)
-					goto jump0;
-			}
-			//==
-
-
-			//말풍선
-			DrawSprite(menuPos[mSu  ].left-30, menuPos[mSu  ].top-30, 
-				binfo_Bmp[ dbi_Nis[i] ],  0, 0, 76, 27,1);
-
-			//폰트
-			DrawSprite(menuPos[mSu  ].left, menuPos[mSu  ].top, butt_Bmp[  db_Nis[i]  ],  0, 0, 20, 20,1);
-		}
-		else {
-jump0:
-			DrawSprite(menuPos[mSu  ].left, menuPos[mSu  ].top, butt_Bmp[  db_Nis[i]+1  ],  0, 0, 20, 20,1);
-		}
-
-
-		mSu++;
-	}
-	*/
 
 	//동료용 메뉴폰트 ======================================end
 
@@ -3468,18 +3051,6 @@ jmp1:
 
 
 
-		/*
-	
-		//ktj : 임시로 동료의 최근목록에 넣는것임
-		static int cc=0;
-		char buf[32];
-		wsprintf(buf, "ktj입%d", cc);
-		//wsprintf(buf, "ktj입");
-		//if(cc<10) latest_Insert(buf);
-		//if(cc<10) friend_Insert(buf);
-		cc++;
-		if(cc>=10) cc=0;
-		*/
 		
 
 		SetTextColor( hdc, RGB(255, 220, 0));
@@ -4481,88 +4052,6 @@ int HoParty_KTJ::ReadFileData(char *fname)	//퀘스트의 설명글 그리기
 
 
 
-/*
-//동료의 데이타를 관련 함수 ================= start
-int HoParty_KTJ::Read_FriendData(char *fname)
-{
-	int i;
-	HANDLE hFile;
-    DWORD dwAcess =0;
-
-	hFile = CreateFile( fname, 
-				GENERIC_READ , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_EXISTING , FILE_ATTRIBUTE_NORMAL , NULL );
-
-	ZeroMemory((void*)QuestReadBuf, sizeof(QuestReadBuf));
-
-    if( hFile != INVALID_HANDLE_VALUE ) {
-		DWORD rbyte;
-		//int chk = ReadFile(hFile, (LPVOID)QuestReadBuf, sizeof(QuestReadBuf ), &rbyte, NULL);
-
-		DWORD fileH;
-		DWORD fsize = GetFileSize(hFile, &fileH);
-		if(fsize==0) {
-			CloseHandle( hFile );
-			return 0;
-		}
-
-
-		PartyMemberCount = fsize/sizeof(hoPartyMember);
-		for(i=0; i<PartyMemberCount ; i++) {
-			ReadFile(hFile, (LPVOID)&PartyMember[i], sizeof(hoPartyMember), &rbyte, NULL);
-		}
-		//hoPartyMember	PartyMember[MAX_PARTY_MEMBER];	//파티맴버 정보 구조체..
-		//int				PartyMemberCount;				//현재 인원수...
-
-		//파일 닫기
-        CloseHandle( hFile );
-		return 1;
-    }
-
-	return 0;		//파일없음.
-}
-
-int HoParty_KTJ::Write_FriendData(char *fname)
-{
-	int i;
-	HANDLE hFile;
-    DWORD dwAcess =0;
-
-
-	if(PartyMemberCount ==0){	
-		CreateFile( fname, 
-				GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, 
-				TRUNCATE_EXISTING, //넣을 데이타가 없으므로 파일이 있으면 무조건 0바이트로 만든다.
-				FILE_ATTRIBUTE_NORMAL , NULL );
-		return 0;
-	}
-
-
-
-	hFile = CreateFile( fname, 
-				GENERIC_WRITE , FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, 
-				CREATE_ALWAYS, //파일이 있어도 무조건 덮어쓰기
-				FILE_ATTRIBUTE_NORMAL , NULL );
-
-	ZeroMemory((void*)QuestReadBuf, sizeof(QuestReadBuf));
-
-    if( hFile != INVALID_HANDLE_VALUE ) {
-		DWORD rbyte;
-		//int chk = ReadFile(hFile, (LPVOID)QuestReadBuf, sizeof(QuestReadBuf ), &rbyte, NULL);
-
-		for(i=0; i<PartyMemberCount ; i++) {
-			WriteFile(hFile, (LPVOID)&PartyMember[i], sizeof(hoPartyMember), &rbyte, NULL);
-		}
-
-
-		//파일 닫기
-        CloseHandle( hFile );
-		return 1;
-    }
-
-	return 0;		//파일없음.
-}
-//동료의 데이타를 관련 함수 ================= end
-*/
 
 
 /*==================================================================================

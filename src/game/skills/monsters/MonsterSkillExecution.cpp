@@ -453,11 +453,6 @@ int smCHAR::EventSkill_Monster()
 		case snCHAR_SOUND_GUARDIAN_SAINT:
 			//가디안 - 세인트
 			AssaParticleClanMonsterHit1( this );
-			/*
-			if ( smConfig.DebugMode ) {
-				AddChatBuff( "Guardian Power" , 0 );
-			}
-			*/
 			break;
 
 		case snCHAR_SOUND_HYPERMACHINE:

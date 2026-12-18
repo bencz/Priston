@@ -235,30 +235,6 @@ void StartOftenModelPreloads()
 
 int LoadOftenFace()
 {
-/*
-	HANDLE hFindHandle;
-	WIN32_FIND_DATA	fd;
-
-	char	szFindPath[64];
-	char	szFilePath[64];
-
-	lstrcpy( szFindPath , szArmorDirectory );
-	lstrcat( szFindPath , "*.inf" );
-
-	hFindHandle = FindFirstFile( szFindPath , &fd );
-	if ( hFindHandle!=INVALID_HANDLE_VALUE ) {
-		while(1) {
-			lstrcpy( szFilePath , szArmorDirectory );
-			lstrcat( szFilePath, fd.cFileName );
-
-			LoadOftenMeshPattern(szFilePath);
-
-			//다음 파일 찾음
-			if ( FindNextFile( hFindHandle , &fd )==FALSE ) break;
-		}
-	}
-	FindClose( hFindHandle );
-*/
 	int cnt,cnt2;
 	int ErrorCount = 0;
 

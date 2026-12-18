@@ -12,8 +12,3 @@
 //#define __CLANSERVER__
 //#endif
 
-/*
-#ifndef CLAN_DEBUG
-#define CLAN_DEBUG
-#endif
-*/

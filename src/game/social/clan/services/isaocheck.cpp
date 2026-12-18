@@ -251,252 +251,6 @@ int ISAOCHECK::connect_WEBdb_1(char *szWriteBuffer, char *szReadBuffer)
         return ISAO_ERR_RECONNECT;
     return ISAO_ERR_TCP_CONNECT;
 }
-/*
-int ISAOCHECK::connect_WEBdb( char *szWriteBuffer, char *szReadBuffer)
-{
-	struct timeval tmv;    //timeval
-	struct sockaddr_in server;
-	char Value = '\0';
-	char Msg[1024] = "";
-	SOCKET Fd;
-	
-	int iLen;
-	int iRet= ISAO_ERR_WINSOCK_NOERR;
-	int iSelectRet;
-	
-    fd_set fdset;
-
-	//-----------------------------------------------
-	// ∫∏≈Î ªÁøÎµ«¥¬ TCP º“ƒœ ¿€º∫
-	//-----------------------------------------------
-	WORD         wSocketVersion;
-	WSADATA      wsaData;
-    int          iError;
-
-	wSocketVersion = MAKEWORD(1,1);
-	iError = WSAStartup(wSocketVersion,&wsaData);
-	if(iError != 0)
-	{
-		return ISAO_ERR_WINSOCK_START;
-	}
-	if(HIBYTE(wsaData.wVersion) != 1 || LOBYTE(wsaData.wVersion) != 1)
-	{
-		WSACleanup();
-		return ISAO_ERR_WINSOCK_VERSION;
-	}	
-
-	Fd = socket (AF_INET,SOCK_STREAM,0);
-	memset(&server,0, sizeof(server));
-	server.sin_family = AF_INET;
-	server.sin_port = htons(hostPORT );					//≈¨∂ÛΩ∫≥ªø°º≠ º¬∆√ 
-	server.sin_addr.s_addr = inet_addr(hostName);		//hostPORT hostName
-
-	//ygy : ºˆ¡§ ∫Œ∫–
-	//struct hostent* ClanHostName = gethostbyname(hostName);
-	//memcpy(&server.sin_addr.s_addr , ClanHostName->h_addr_list[0],ClanHostName->h_length);
-	//end ygy
-	//connect
-	if (connect( Fd, (struct sockaddr *)&server,sizeof(server)) == -1){
-		return ISAO_ERR_TCP_CONNECT;
-	}
-
-
-   	
-	//ktj : ¿”Ω√
-	//fd2( "send( %s )", szWriteBuffer  );
-	send(Fd,szWriteBuffer,strlen(szWriteBuffer)+1,0);
-
-	tmv.tv_sec = iTimeOut;		// ∫∏≥Ω»ƒ ¥Î±‚Ω√∞£∏∏≈≠∏∏ ¥‰∫Ø¿ª ±‚¥Ÿ∏≤
-	tmv.tv_usec = 0;
-	FD_ZERO( &fdset );			// read select
-    FD_SET( Fd, &fdset );		// fd¿« «√∑°±◊ º¬∆√
-	iSelectRet = select( Fd + 1, &fdset, (fd_set*)NULL,(fd_set*)NULL,&tmv);		// ¥‰∫Ø¿ª πﬁ¥¬µøæ» ∞Ëº” ¥Î±‚«‘.
-
-	if( iSelectRet > 0 && FD_ISSET( Fd, &fdset ) ){		// º∫∞¯«ﬂ¥Ÿ
-
-	}else{												// Ω«∆–«ﬂ¥Ÿ
-		iRet = ISAO_ERR_SSL_TIMEOUT;
-		goto IsaoCheck_Free;
-	}
-
-
-
-
-	ZeroMemory(szReadBuffer,sizeof(szReadBuffer));
-	long startTime, endTime ;
-	time( &startTime  );
-
-	int rcnt=0;
-	while(1) {
-		iLen = recv(Fd,szReadBuffer,BUF_LEN-1,0);		//Ω«¡¶ ¿–¥¬¥Ÿ.
-		//iLen = recv(Fd,szReadBuffer,20,0);		//Ω«¡¶ ¿–¥¬¥Ÿ.
-		
-		if(iLen==0) {
-			Sleep(100);
-		}
-		else if(iLen == SOCKET_ERROR)				// error
-		{
-	        int error = WSAGetLastError();
-			if(error==10054)    {
-				iRet = ISAO_ERR_SSL_TIMEOUT;
-				goto IsaoCheck_Free;
-			}
-		}
-		else {					//µ•¿Ã≈∏πﬁæ“¿∏π«∑Œ ≥°≥Ω¥Ÿ.
-			break;
-		}
-
-		time( &endTime);
-		if( (endTime-startTime) > 2) {		//2√ ¡§µµ±‚¥Ÿ∑¡º≠ ¥‰¿Ãæ»ø¿∏È ∏Æƒ¡≥ÿ«œµµ∑œ«‘.
-			iRet = ISAO_ERR_RECONNECT;
-			goto IsaoCheck_Free;
-		}
-	}
-
-
-	if( iLen < 0 ){
-		iRet = ISAO_ERR_SSL_READ;				// ¿–¿ª ºˆ æ¯æ˙¥Ÿ£ÆΩ«∆–¿Ã¥Ÿ£Æ
-
-		
-		goto IsaoCheck_Free;
-	}
-	szReadBuffer[iLen] = 0;
-	
-	//µπˆ±◊øÎ¿∏∑Œ «•Ω√«‘.
-	//fd2( "\nFrom server: ---from--\n%s--end--\n ¿–¿∫ ±Ê¿Ã¥¬ %d ",szReadBuffer, iLen );
-	
-IsaoCheck_Free:
-
-	closesocket( Fd );
-	fd2("\n ¿•db ¡¢±Ÿ ≥°≥≤." );
-
-	return iRet;
-}
-
-
-//ygy
-int ISAOCHECK::connect_WEBdb_1( char *szWriteBuffer, char *szReadBuffer)
-{
-	struct timeval tmv;    //timeval
-	struct sockaddr_in server;
-	char Value = '\0';
-	char Msg[1024] = "";
-	SOCKET Fd;
-	
-	int iLen;
-	int iRet= ISAO_ERR_WINSOCK_NOERR;
-	int iSelectRet;
-	
-    fd_set fdset;
-
-	//-----------------------------------------------
-	// ∫∏≈Î ªÁøÎµ«¥¬ TCP º“ƒœ ¿€º∫
-	//-----------------------------------------------
-	WORD         wSocketVersion;
-	WSADATA      wsaData;
-    int          iError;
-
-	wSocketVersion = MAKEWORD(1,1);
-	iError = WSAStartup(wSocketVersion,&wsaData);
-	if(iError != 0)
-	{
-		return ISAO_ERR_WINSOCK_START;
-	}
-	if(HIBYTE(wsaData.wVersion) != 1 || LOBYTE(wsaData.wVersion) != 1)
-	{
-		WSACleanup();
-		return ISAO_ERR_WINSOCK_VERSION;
-	}	
-
-	Fd = socket (AF_INET,SOCK_STREAM,0);
-	memset(&server,0, sizeof(server));
-	server.sin_family = AF_INET;
-	server.sin_port = htons(hostPORT1 );
-	server.sin_addr.s_addr = inet_addr(hostName1);		//hostPORT hostName//≈¨∂ÛΩ∫≥ªø°º≠ º¬∆√ 	
-
-	//ygy : ºˆ¡§ ∫Œ∫–
-	//struct hostent* ClanHostName = gethostbyname(hostName1);
-	//memcpy(&server.sin_addr.s_addr , ClanHostName->h_addr_list[0],ClanHostName->h_length);
-	//ygy
-
-	//connect
-	if (connect( Fd, (struct sockaddr *)&server,sizeof(server)) == -1){
-		return ISAO_ERR_TCP_CONNECT;
-	}
-
-
-   	
-	//ktj : ¿”Ω√
-	//fd2( "send( %s )", szWriteBuffer  );
-	send(Fd,szWriteBuffer,strlen(szWriteBuffer)+1,0);
-
-	tmv.tv_sec = iTimeOut;		// ∫∏≥Ω»ƒ ¥Î±‚Ω√∞£∏∏≈≠∏∏ ¥‰∫Ø¿ª ±‚¥Ÿ∏≤
-	tmv.tv_usec = 0;
-	FD_ZERO( &fdset );			// read select
-    FD_SET( Fd, &fdset );		// fd¿« «√∑°±◊ º¬∆√
-	iSelectRet = select( Fd + 1, &fdset, (fd_set*)NULL,(fd_set*)NULL,&tmv);		// ¥‰∫Ø¿ª πﬁ¥¬µøæ» ∞Ëº” ¥Î±‚«‘.
-
-	if( iSelectRet > 0 && FD_ISSET( Fd, &fdset ) ){		// º∫∞¯«ﬂ¥Ÿ
-
-	}else{												// Ω«∆–«ﬂ¥Ÿ
-		iRet = ISAO_ERR_SSL_TIMEOUT;
-		goto IsaoCheck_Free;
-	}
-
-
-	
-
-
-	long startTime, endTime ;
-	time( &startTime  );
-
-	int rcnt=0;
-	while(1) {
-		iLen = recv(Fd,szReadBuffer,BUF_LEN,0);		//Ω«¡¶ ¿–¥¬¥Ÿ.
-		//iLen = recv(Fd,szReadBuffer,20,0);		//Ω«¡¶ ¿–¥¬¥Ÿ.
-		
-		if(iLen==0) {
-			Sleep(100);
-		}
-		else if(iLen == SOCKET_ERROR)				// error
-		{
-	        int error = WSAGetLastError();
-			if(error==10054)    {
-				iRet = ISAO_ERR_SSL_TIMEOUT;
-				goto IsaoCheck_Free;
-			}
-		}
-		else {					//µ•¿Ã≈∏πﬁæ“¿∏π«∑Œ ≥°≥Ω¥Ÿ.
-			break;
-		}
-
-		time( &endTime);
-		if( (endTime-startTime) > 2) {		//2√ ¡§µµ±‚¥Ÿ∑¡º≠ ¥‰¿Ãæ»ø¿∏È ∏Æƒ¡≥ÿ«œµµ∑œ«‘.
-			iRet = ISAO_ERR_RECONNECT;
-			goto IsaoCheck_Free;
-		}
-	}
-
-
-	if( iLen < 0 ){
-		iRet = ISAO_ERR_SSL_READ;				// ¿–¿ª ºˆ æ¯æ˙¥Ÿ£ÆΩ«∆–¿Ã¥Ÿ£Æ
-
-		
-		goto IsaoCheck_Free;
-	}
-	szReadBuffer[iLen] = 0;
-	
-	//µπˆ±◊øÎ¿∏∑Œ «•Ω√«‘.
-	//fd2( "\nFrom server: ---from--\n%s--end--\n ¿–¿∫ ±Ê¿Ã¥¬ %d ",szReadBuffer, iLen );
-	
-IsaoCheck_Free:
-
-	closesocket( Fd );
-	fd2("\n ¿•db ¡¢±Ÿ ≥°≥≤." );
-
-	return iRet;
-}
-*/
 
 
 //binaryµ•¿Ã≈∏∏¶ ¿–¥¬∞ÊøÏø° ªÁøÎ«‘.(∆ƒ¿œµÓ..)
@@ -520,113 +274,6 @@ int ISAOCHECK::connect_WEBdb_BINARY(char *szWriteBuffer, char *szReadBuffer, int
 
 
 
-/*
-if( (i = send(iSock, (char*)data, l, 0)) == SOCKET_ERROR)
-    //if( (i = send(iSock, (char*)cmd.data, cmd.dataLen, 0)) == SOCKET_ERROR)
-    {
-        error = WSAGetLastError();
-        if(error==10054) {
-			//ktj
-            //fd(" sW Error %d: cmd.dataLen %d ret %d  closeCLIENT", error, cmd.dataLen);
-            closeCLIENT();   //¿œ¥‹ ¥›¿Ω
-        }
-        if(error == 10035) {
-            fdWrite = 0;            //æ≤±‚ ±›¡ˆ«—¥Ÿ.
-        }
-        return 0;
-    }
-
-
-
-//binaryµ•¿Ã≈∏∏¶ ¿–¥¬∞ÊøÏø° ªÁøÎ«‘.(∆ƒ¿œµÓ..)
-int ISAOCHECK::connect_WEBdb_BINARY( char *szWriteBuffer, char *szReadBuffer, int *dataSize)
-{
-	struct timeval tmv;    //timeval
-	struct sockaddr_in server;
-	char Value = '\0';
-	char Msg[1024] = "";
-	SOCKET Fd;
-	
-	int iLen;
-	int iRet= ISAO_ERR_WINSOCK_NOERR;
-	int iSelectRet;
-	
-    fd_set fdset;
-		
-	//-----------------------------------------------
-	// ∫∏≈Î ªÁøÎµ«¥¬ TCP º“ƒœ ¿€º∫
-	//-----------------------------------------------
-	WORD         wSocketVersion;
-	WSADATA      wsaData;
-    int          iError;
-    
-	wSocketVersion = MAKEWORD(1,1);
-	iError = WSAStartup(wSocketVersion,&wsaData);
-	if(iError != 0)
-	{
-		return ISAO_ERR_WINSOCK_START;
-	}
-	if(HIBYTE(wsaData.wVersion) != 1 || LOBYTE(wsaData.wVersion) != 1)
-	{
-		WSACleanup();
-		return ISAO_ERR_WINSOCK_VERSION;
-	}	
-
-	Fd = socket (AF_INET,SOCK_STREAM,0);
-	memset(&server,0, sizeof(server));
-	server.sin_family = AF_INET;
-	server.sin_port = htons(hostPORT );					//≈¨∂ÛΩ∫≥ªø°º≠ º¬∆√ 
-	server.sin_addr.s_addr = inet_addr(hostName);		//hostPORT hostName
-	//connect
-	if (connect( Fd, (struct sockaddr *)&server,sizeof(server)) == -1){
-		return ISAO_ERR_TCP_CONNECT;
-	}
-   	
-	//ktj : ¿”Ω√
-	//fd2( "send( %s )", szWriteBuffer  );
-	send(Fd,szWriteBuffer,strlen(szWriteBuffer)+1,0);
-
-	tmv.tv_sec = iTimeOut;		// ∫∏≥Ω»ƒ ¥Î±‚Ω√∞£∏∏≈≠∏∏ ¥‰∫Ø¿ª ±‚¥Ÿ∏≤
-	tmv.tv_usec = 0;
-	FD_ZERO( &fdset );			// read select
-    FD_SET( Fd, &fdset );		// fd¿« «√∑°±◊ º¬∆√
-	iSelectRet = select( Fd + 1, &fdset, (fd_set*)NULL,(fd_set*)NULL,&tmv);		// ¥‰∫Ø¿ª πﬁ¥¬µøæ» ∞Ëº” ¥Î±‚«‘.
-
-	if( iSelectRet > 0 && FD_ISSET( Fd, &fdset ) ){		// º∫∞¯«ﬂ¥Ÿ
-
-	}else{												// Ω«∆–«ﬂ¥Ÿ
-		iRet = ISAO_ERR_SSL_TIMEOUT;
-		goto IsaoCheck_Free;
-	}
-
-	//ktj : ∞Ìƒß
-	
-	int rcnt=0;
-	while(1) {
-		iLen = recv(Fd,&szReadBuffer[rcnt],BUF_LEN,0);		//Ω«¡¶ ¿–¥¬¥Ÿ.
-		rcnt += iLen;
-		if(iLen==0) break;
-	}
-	*dataSize = rcnt ;
-
-	if( iLen < 0 ){
-		iRet = ISAO_ERR_SSL_READ;				// ¿–¿ª ºˆ æ¯æ˙¥Ÿ£ÆΩ«∆–¿Ã¥Ÿ£Æ
-		
-		goto IsaoCheck_Free;
-	}
-	//szReadBuffer[iLen] = 0;
-	
-	//µπˆ±◊øÎ¿∏∑Œ «•Ω√«‘.
-	//fd2( "\nFrom server: ---from--\n%s--end--\n ¿–¿∫ ±Ê¿Ã¥¬ %d ",szReadBuffer, iLen );
-	
-IsaoCheck_Free:
-
-	closesocket( Fd );
-	fd2("\n ¿•db ¡¢±Ÿ ≥°≥≤." );
-
-	return iRet;
-}
-*/
 
 
 
@@ -965,14 +612,6 @@ int ISAOCHECK::isCheckClanJang(char *ClanZang_id, char* gserver)
 		case 5:
 			break;
 		
-		/*
-		case 100:	//≈¨∑£ø¯
-		case 101:	//≈¨∑£ØÖ(∞·º∫Ω…ªÁøœ∑·»ƒ)
-		case 102:	//≈¨∑£ø¯¿∏∑Œ ∞°¿‘µ«¿÷¡ˆ æ ¿Ω
-		case 103:	//∞·º∫Ω…ªÁ¿¸¿Ã∏Á 10¿œ¿Ã ¡ˆ≥≠∞ÊøÏ
-		case 104:	//∞·º∫Ω…ªÁ¿¸¿Ã∏Á 10¿œ¿Ã æ»¡ˆ≥≠∞ÊøÏ
-		case 105:	//¡¢º”ø°∑Ø
-		*/			
 			break;
 			
 
@@ -1065,14 +704,6 @@ int ISAOCHECK::isCheckClanName(char *ClanName,char *gserver)
 		case 1: //≈¨∑£ø¯ µÓ∑œ
 			break;
 		
-		/*
-		case 100:	//≈¨∑£ø¯
-		case 101:	//≈¨∑£ØÖ(∞·º∫Ω…ªÁøœ∑·»ƒ)
-		case 102:	//≈¨∑£ø¯¿∏∑Œ ∞°¿‘µ«¿÷¡ˆ æ ¿Ω
-		case 103:	//∞·º∫Ω…ªÁ¿¸¿Ã∏Á 10¿œ¿Ã ¡ˆ≥≠∞ÊøÏ
-		case 104:	//∞·º∫Ω…ªÁ¿¸¿Ã∏Á 10¿œ¿Ã æ»¡ˆ≥≠∞ÊøÏ
-		case 105:	//¡¢º”ø°∑Ø
-		*/				
 
 		case ISAO_ERR_NONE_REEJCT:					//¿¿¥‰π¯»£∞° æ¯¿Ω.
 			fd2("ISAO_ERR_NONE_REEJCT  : ¿¿¥‰π¯»£∞° æ¯¿Ω" );
@@ -1340,14 +971,6 @@ int ISAOCHECK::isClanMember(char *ClanZang_id, char* gserver,char* ClanZang_ChaN
 		case 2: //≈¨∑£¿Â µÓ∑œ
 			strcpy( ret_Buf, szReadBuffer);
 			break;
-		/*
-		case 100:	//≈¨∑£ø¯
-		case 101:	//≈¨∑£ØÖ(∞·º∫Ω…ªÁøœ∑·»ƒ)
-		case 102:	//≈¨∑£ø¯¿∏∑Œ ∞°¿‘µ«¿÷¡ˆ æ ¿Ω
-		case 103:	//∞·º∫Ω…ªÁ¿¸¿Ã∏Á 10¿œ¿Ã ¡ˆ≥≠∞ÊøÏ
-		case 104:	//∞·º∫Ω…ªÁ¿¸¿Ã∏Á 10¿œ¿Ã æ»¡ˆ≥≠∞ÊøÏ
-		case 105:	//¡¢º”ø°∑Ø
-		*/
 
 			strcpy( ret_Buf, szReadBuffer);
 			break;
@@ -1582,13 +1205,6 @@ int ISAOCHECK::makeClan(char *ClanZang_ID, char* gserver,char* ClanZang_ChaName,
 		break;
 	case 100:
 		break;
-		/*
-	case 0: 
-		goto IsaoCheck_Free;
-	case 1: //∆–Ω∫øˆµÂ ∫“∑Æ		
-		goto IsaoCheck_Free;
-	case 2: //æ∆¿Ãµ∞° µÓ∑œµ«¡ˆ æ æ“¿Ω
-		goto IsaoCheck_Free;*/
 
 	case ISAO_ERR_NONE_REEJCT:					//¿¿¥‰π¯»£∞° æ¯¿Ω.
 		fd2("ISAO_ERR_NONE_REEJCT  : ¿¿¥‰π¯»£∞° æ¯¿Ω" );
@@ -1867,13 +1483,6 @@ int ISAOCHECK::BreakUPClan(char *ClanZang_ID,char *gserver,char *ClanZang_ChaNam
 		break;
 	case 2: //«ˆ¿Á ƒ≥∏Ø∏Ì¿Ã «ˆ¿Á ≈¨∑£¿« ¿Â¿Ã æ∆¥œ∞≈≥™ «ÿ¥Á≈¨∑£¿Ã æ¯¿Ω
 		break;
-	/*case 100:					//º∫∞¯
-	case 101:					//clanName ≈◊¿Ã∫Ìø° ≈¨∑£ø¯¿Ã ¿÷¥¬µ• clanWon≈◊¿Ã∫Ìø° æ¯¿Ω.
-	case 102:					//clanWon≈◊¿Ã∫Ìø°º≠ ≈¨∑£ø¯ªË¡¶ Ω«∆–
-	case 103:					//clanNameæ»ø° ≈¨∑£¿Ã∏ß ¡∏¿Áæ»«‘.
-	case 104:					//clanName≈◊¿Ã∫Ìø°º≠ ≈¨∑£ªË¡¶ Ω«∆–
-		goto IsaoCheck_Free;
-		*/
 		
 	case ISAO_ERR_NONE_REEJCT:					//¿¿¥‰π¯»£∞° æ¯¿Ω.
 		fd2("ISAO_ERR_NONE_REEJCT  : ¿¿¥‰π¯»£∞° æ¯¿Ω" );
@@ -1924,154 +1533,6 @@ int ISAOCHECK::connect_WEBdb_NOTICE(char *szWriteBuffer, char *szReadBuffer)
         return ISAO_ERR_RECONNECT;
     return ISAO_ERR_TCP_CONNECT;
 }
-/*
-int ISAOCHECK::connect_WEBdb_NOTICE(char *szServerDomain, int port, char *szWriteBuffer, char *szReadBuffer)
-{
-	struct timeval tmv;    //timeval
-	struct sockaddr_in server;
-	char Value = '\0';
-	char Msg[1024] = "";
-	SOCKET Fd;
-	
-	int iLen;
-	int iRet= ISAO_ERR_WINSOCK_NOERR;
-	int iSelectRet;
-	
-    fd_set fdset;
-
-	//-----------------------------------------------
-	// ∫∏≈Î ªÁøÎµ«¥¬ TCP º“ƒœ ¿€º∫
-	//-----------------------------------------------
-	WORD         wSocketVersion;
-	WSADATA      wsaData;
-    int          iError;
-
-	wSocketVersion = MAKEWORD(1,1);
-	iError = WSAStartup(wSocketVersion,&wsaData);
-	if(iError != 0)
-	{
-		return ISAO_ERR_WINSOCK_START;
-	}
-	if(HIBYTE(wsaData.wVersion) != 1 || LOBYTE(wsaData.wVersion) != 1)
-	{
-		WSACleanup();
-		return ISAO_ERR_WINSOCK_VERSION;
-	}	
-
-
-
-	
-	PHOSTENT phe;
-	char szIP[16];
-	in_addr  ia;
-	int cnt,len;
-	// µµ∏ﬁ¿Œ¿Ã IP¡÷º“¿Œ¡ˆ »Æ¿Œ
-	len = lstrlen(szServerDomain);
-	for(cnt=0;cnt<len;cnt++) {
-		if ( szServerDomain[cnt]!='.' && (szServerDomain[cnt]<'0' || szServerDomain[cnt]>'9') ) break;
-	}
-	if ( cnt<len ) {
-		//DNS ±∏«œ±‚
-		phe = gethostbyname( szServerDomain );
-		if ( phe ) {
-			ia.S_un.S_addr = ((unsigned long *)phe->h_addr)[0];
-			lstrcpy( szIP , inet_ntoa (ia) );
-		}
-		else
-			return FALSE;
-	}
-	else {
-		//µµ∏ﬁ¿Œ¿Ã IP∑Œ »Æ¿Œ
-		lstrcpy( szIP , szServerDomain );
-	}
-
-
-
-	Fd = socket (AF_INET,SOCK_STREAM,0);
-	memset(&server,0, sizeof(server));
-	server.sin_family = AF_INET;
-	server.sin_port = htons( port);					//≈¨∂ÛΩ∫≥ªø°º≠ º¬∆√ 
-	//server.sin_addr.s_addr = inet_addr(severIP);		//hostPORT hostName
-	server.sin_addr.S_un.S_addr = inet_addr ( szIP );
-
-	//connect
-	if (connect( Fd, (struct sockaddr *)&server,sizeof(server)) == -1){
-		return ISAO_ERR_TCP_CONNECT;
-	}
-
-
-   	
-	//ktj : ¿”Ω√
-	//fd2( "send( %s )", szWriteBuffer  );
-	send(Fd,szWriteBuffer,strlen(szWriteBuffer)+1,0);
-
-	tmv.tv_sec = iTimeOut;		// ∫∏≥Ω»ƒ ¥Î±‚Ω√∞£∏∏≈≠∏∏ ¥‰∫Ø¿ª ±‚¥Ÿ∏≤
-	tmv.tv_usec = 0;
-	FD_ZERO( &fdset );			// read select
-    FD_SET( Fd, &fdset );		// fd¿« «√∑°±◊ º¬∆√
-	iSelectRet = select( Fd + 1, &fdset, (fd_set*)NULL,(fd_set*)NULL,&tmv);		// ¥‰∫Ø¿ª πﬁ¥¬µøæ» ∞Ëº” ¥Î±‚«‘.
-
-	if( iSelectRet > 0 && FD_ISSET( Fd, &fdset ) ){		// º∫∞¯«ﬂ¥Ÿ
-
-	}else{												// Ω«∆–«ﬂ¥Ÿ
-		iRet = ISAO_ERR_SSL_TIMEOUT;
-		goto IsaoCheck_Free;
-	}
-
-
-
-
-	ZeroMemory(szReadBuffer,sizeof(szReadBuffer));
-	long startTime, endTime ;
-	time( &startTime  );
-
-	int rcnt=0;
-	while(1) {
-		iLen = recv(Fd,szReadBuffer,BUF_LEN-1,0);		//Ω«¡¶ ¿–¥¬¥Ÿ.
-		//iLen = recv(Fd,szReadBuffer,20,0);		//Ω«¡¶ ¿–¥¬¥Ÿ.
-		
-		if(iLen==0) {
-			Sleep(100);
-		}
-		else if(iLen == SOCKET_ERROR)				// error
-		{
-	        int error = WSAGetLastError();
-			if(error==10054)    {
-				iRet = ISAO_ERR_SSL_TIMEOUT;
-				goto IsaoCheck_Free;
-			}
-		}
-		else {					//µ•¿Ã≈∏πﬁæ“¿∏π«∑Œ ≥°≥Ω¥Ÿ.
-			break;
-		}
-
-		time( &endTime);
-		if( (endTime-startTime) > 2) {		//2√ ¡§µµ±‚¥Ÿ∑¡º≠ ¥‰¿Ãæ»ø¿∏È ∏Æƒ¡≥ÿ«œµµ∑œ«‘.
-			iRet = ISAO_ERR_RECONNECT;
-			goto IsaoCheck_Free;
-		}
-	}
-
-
-	if( iLen < 0 ){
-		iRet = ISAO_ERR_SSL_READ;				// ¿–¿ª ºˆ æ¯æ˙¥Ÿ£ÆΩ«∆–¿Ã¥Ÿ£Æ
-
-		
-		goto IsaoCheck_Free;
-	}
-	szReadBuffer[iLen] = 0;
-	
-	//µπˆ±◊øÎ¿∏∑Œ «•Ω√«‘.
-	//fd2( "\nFrom server: ---from--\n%s--end--\n ¿–¿∫ ±Ê¿Ã¥¬ %d ",szReadBuffer, iLen );
-	
-IsaoCheck_Free:
-
-	closesocket( Fd );
-	fd2("\n ¿•db ¡¢±Ÿ ≥°≥≤." );
-
-	return iRet;
-}
-*/
 
 int ConvertURL( char *szURL , char *szServer , char *szPath )
 {
@@ -3230,15 +2691,6 @@ int ISAOCHECK::read_ClanImage(char *clanname,char *filename)
 		ret_chk = 2;
 	}
 
-	/*char *Convert_HS2bin(char *hs_buf, int len);
-	char *banaryData = Convert_HS2bin(szReadBuffer, dataSize/2);
-
-
-	char saveFname[64];
-	sprintf( saveFname, "CLAN_%s", filename);		//πﬁ¿∫∆ƒ¿œ¿∫ CLAN_¿Ã∂Û¥¬ ¿Ã∏ß¿Ã ∏«æ’ø° ∫Ÿ¿Ω.
-	clanDATA_save(saveFname, banaryData , dataSize/2);
-	delete banaryData ;
-	*/
 
 
 
@@ -3345,15 +2797,6 @@ int ISAOCHECK::read_ClanImage2(char *clanname,char *filename,CLANINFO *ci)
 		ret_chk = 2;
 	}
 
-	/*char *Convert_HS2bin(char *hs_buf, int len);
-	char *banaryData = Convert_HS2bin(szReadBuffer, dataSize/2);
-
-
-	char saveFname[64];
-	sprintf( saveFname, "CLAN_%s", filename);		//πﬁ¿∫∆ƒ¿œ¿∫ CLAN_¿Ã∂Û¥¬ ¿Ã∏ß¿Ã ∏«æ’ø° ∫Ÿ¿Ω.
-	clanDATA_save(saveFname, banaryData , dataSize/2);
-	delete banaryData ;
-	*/
 
 
 
@@ -3547,24 +2990,6 @@ int ISAOCHECK::write_ClanImageFile(char *fname)
 	//¿Ã∞« ≥™¡ﬂø° ∆ƒ¿œ¿ª ¿–æÓø¿¥¬ «‘ºˆø° ≥÷¿ª∞Õ.
 	//Convert_HS2bin(hs_fileBuf , len);
 
-	/*
-	//file_DATA∫Œ∫–¿Ã ±Ê∏È º≠πˆø°º≠ too large ø°∑Ø∏¶ ∫∏≥ø......
-	sprintf( szWriteBuffer,
-		"POST http://%s/tjboyh/clan_insertClanImage.php?file_name=%s&file_DATA=%s\r\n\r\n\r\n", hostName,OrigFName, fileDATA_HS[0]);
-	//"GET http://%s/tjboyh/a.bmp\n\r\n\r\n", hostName);
-	//"GET /tjboyh/ktj_login.php http/1.0\n\r\n\r\n");	//ktj.:OK
-	//"GET http://%s/tjboyh/abc.txt\n\r\n\r\n", hostName);	//ktj.:OK -> ¿Ã∑∏∞‘ «œ∏È ∆ƒ¿œ∏∏ ø¬¥Ÿ.
-	//"GET /tjboyh/abc.txt http/1.0\n\r\n\r\n");	//ktj.:OK -> ¿Ã∑∏∞‘ «œ∏È º≠πˆ∆ƒ¿œ¿« ¡§∫∏øÕ«‘≤≤ ∆ƒ¿œ¿Ãø¬¥Ÿ.
-	
-	while(1) {
-	ret_chk = connect_WEBdb( szWriteBuffer, szReadBuffer);
-	if(szReadBuffer[0]!=0) 
-		break;
-	}
-
-	//ktj : ¿”Ω√
-	fd2(" ¿• dbø°º≠ ¿–¿∫∞Õ %s ", szReadBuffer);
-	*/
 
 
 

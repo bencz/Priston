@@ -56,24 +56,12 @@ int smBACKGROUND::Init( int BgNum )
 	case FIELD_BACKIMAGE_NIGHT:
 		//¹ãÇÏ´Ã
 		BGMatNum = lpMaterialGroup->CreateTextureMaterial( "sky\\nsky00.bmp" , 0 , FALSE , FALSE , FALSE , SMMAT_BLEND_ALPHA );
-		/*
-		lpMaterialGroup->AddTexture( BGMatNum , "sky\\nsky00.tga" );
-		lpMaterialGroup->smMaterial[ BGMatNum ].TextureFormState[1]=smTEXSTATE_FS_SCROLL;
-		lpMaterialGroup->smMaterial[ BGMatNum ].MapOpacity = 0;
-		TexCount = 1;
-		*/
 		TexCount = 0;
 		break;
 
 	case FIELD_BACKIMAGE_DAY:
 		//¸¹ÀºÇÏ´Ã
 		BGMatNum = lpMaterialGroup->CreateTextureMaterial( "sky\\fsky00.bmp" , 0 , FALSE , FALSE , FALSE , SMMAT_BLEND_ALPHA );
-		/*
-		lpMaterialGroup->AddTexture( BGMatNum , "sky\\fsky00.tga" );
-		lpMaterialGroup->smMaterial[ BGMatNum ].TextureFormState[1]=smTEXSTATE_FS_SCROLL;
-		lpMaterialGroup->smMaterial[ BGMatNum ].MapOpacity = 0;
-		TexCount = 1;
-		*/
 		TexCount = 0;
 		break;
 
@@ -106,11 +94,6 @@ int smBACKGROUND::Init( int BgNum )
 	case FIELD_BACKIMAGE_NIGHTDESERT:
 		//»ç¸· ( ¹ã )
 		BGMatNum = lpMaterialGroup->CreateTextureMaterial( "sky\\dnsky00.bmp" , 0 , FALSE , FALSE , FALSE , SMMAT_BLEND_ALPHA );
-		/*
-		lpMaterialGroup->AddTexture( BGMatNum , "sky\\dnsky00.tga" );
-		lpMaterialGroup->smMaterial[ BGMatNum ].TextureFormState[1]=smTEXSTATE_FS_SCROLL;
-		lpMaterialGroup->smMaterial[ BGMatNum ].MapOpacity = 0;
-		*/
 		TexCount = 0;
 		break;
 

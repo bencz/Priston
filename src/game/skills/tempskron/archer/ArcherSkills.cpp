@@ -10,12 +10,6 @@ int F_Scout_Hawk()
 	
 	CheckMana = SkillLevels<SKILL_SCOUT_HAWK, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
-	/*
-    if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
-	{
-		CheckMana = CheckMana - (CheckMana * chaPremiumitem.m_ManaReducePotionValue / 100);
-	}
-	*/
 
 	// 장별 - 테리 속성
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_TerryTime > 0  && sinChar->GravityScroolCheck[1] == 1)	// pluto 마나 리듀스 포션
@@ -74,12 +68,6 @@ int F_Wind_Arrow()
 
 	CheckMana = SkillLevels<SKILL_WIND_ARROW, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
-	/*
-	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
-	{
-		CheckMana = CheckMana - (CheckMana * chaPremiumitem.m_ManaReducePotionValue / 100);
-	}
-	*/
 
 	// 장별 - 테리 속성
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_TerryTime > 0  && sinChar->GravityScroolCheck[1] == 1)	// pluto 마나 리듀스 포션
@@ -127,12 +115,6 @@ int F_Perfect_Aim()
 
 	CheckMana = SkillLevels<SKILL_PERFECT_AIM, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
-	/*
-	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
-	{
-		CheckMana = CheckMana - (CheckMana * chaPremiumitem.m_ManaReducePotionValue / 100);
-	}
-	*/
 
 	// 장별 - 테리 속성
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_TerryTime > 0  && sinChar->GravityScroolCheck[1] == 1)	// pluto 마나 리듀스 포션
@@ -187,12 +169,6 @@ int F_Falcon()
 
 	CheckMana = SkillLevels<SKILL_FALCON, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
-	/*
-	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
-	{
-		CheckMana = CheckMana - (CheckMana * chaPremiumitem.m_ManaReducePotionValue / 100);
-	}
-	*/
 
 	// 장별 - 테리 속성
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_TerryTime > 0  && sinChar->GravityScroolCheck[1] == 1)	// pluto 마나 리듀스 포션
@@ -241,12 +217,6 @@ int F_Arrow_of_Rage()
 {//에로우 오브 레이지 
 	CheckMana = SkillLevels<SKILL_ARROW_OF_RAGE, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
-	/*
-	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
-	{
-		CheckMana = CheckMana - (CheckMana * chaPremiumitem.m_ManaReducePotionValue / 100);
-	}
-	*/
 
 	// 장별 - 테리 속성
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_TerryTime > 0  && sinChar->GravityScroolCheck[1] == 1)	// pluto 마나 리듀스 포션
@@ -293,12 +263,6 @@ int F_Avalanche()
 {//에벨 런츠 
 	CheckMana = SkillLevels<SKILL_AVALANCHE, SkillColumn::UseMana>()[pUseSkill->Point-1];
 
-	/*
-	if( chaPremiumitem.m_ManaReducePotiontime > 0 )	// pluto 마나 리듀스 포션
-	{
-		CheckMana = CheckMana - (CheckMana * chaPremiumitem.m_ManaReducePotionValue / 100);
-	}
-	*/
 
 	// 장별 - 테리 속성
 	if( chaPremiumitem.m_ManaReducePotiontime > 0 && chaPremiumitem.m_TerryTime > 0  && sinChar->GravityScroolCheck[1] == 1)	// pluto 마나 리듀스 포션

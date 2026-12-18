@@ -46,20 +46,6 @@ void cPCBANGPET::Release()
 *-----------------------------------------------------------------------------*/	
 void cPCBANGPET::Draw() //2D
 {
-	/*
-	if(PetKind && PetShow){     
-		if(HelpMsgFlag){   
-			g_Help.DrawBox(3,3,32,4);//nBoxHeight_Count);     
-			dsDrawTexImage( MatPetImage[PetKind-1] , 10, 20, 64, 64 , 255 );  //인터페이스 메인   
-			DrawSprite(522,94, lpbltr_Button_OK_G,0,0,47,12);    
-			if(PetMessageOkButtonFlag){
-				DrawSprite(522,94 , lpbltr_Button_OK,0,0,47,12);    
-			}
-			//dsDrawTexImage( MatPetImage[2] , 10, 20, 64, 64 , 255 );  //인터페이스 메인   
-		}
-		DrawPetMessage();
-	}
-	*/
 }
 void cPCBANGPET::Draw(POINT3D *pPosi , POINT3D *pAngle) //3D
 {
@@ -70,21 +56,6 @@ void cPCBANGPET::Draw(POINT3D *pPosi , POINT3D *pAngle) //3D
 *-----------------------------------------------------------------------------*/	
 void cPCBANGPET::DrawText()
 {
-	/*
-	if(!HelpMsgFlag)return;
-	HDC	hdc;
-	renderDevice.GetUiTextDC( &hdc );
-	SelectObject( hdc, sinFont); 
-    SetBkMode( hdc, TRANSPARENT );
-	SetTextColor( hdc, RGB(255,255,255) ); 
-
-	for(int  i = 0 ; i < (int)PetMsg_Map[HelpMsgId].size(); i++){  
-		dsTextLineOut(hdc,75,22+(i*15), PetMsg_Map[HelpMsgId][i]->c_str(), PetMsg_Map[HelpMsgId][i]->length());
-
-	}
-
-	renderDevice.ReleaseUiTextDC( hdc );
-	*/
 	
 }
 /*----------------------------------------------------------------------------*
@@ -110,69 +81,12 @@ void cPCBANGPET::Main()
 
 		}
 	}
-/*
-	if(PetKind && PetShow){
-		PetRandomNormalMessage();//노멀 랜덤 메세지
-		PetRandomBattleMessage();//배틀 랜덤 메세지
-	}
-
-	if(PetKind && PetShow){
-		if(MsgFlag){
-			MsgTime++;
-			if(MsgTime > (70*4)){ //4초간 메세지를 보여준다
-				MsgFlag = 0;
-				MsgTime = 0;
-				szTempId[0] = 0;
-				MessageIndex = -1;
-			}
-		}
-	}
-
-	string TempString;
-	if(PetMessageOkButtonFlag !=2)
-		PetMessageOkButtonFlag = 0;
-	if(HelpMsgFlag){ 
-		HelpMsgTime++;
-		if (  522< pCursorPos.x  && 522+50 > pCursorPos.x  && 
-			94 < pCursorPos.y  && 94+25 > pCursorPos.y  ){
-				if(PetMessageOkButtonFlag != 2){
-					PetMessageOkButtonFlag = 1;
-				}
-		}
-		if(HelpMsgTime > (70*15) || PetMessageOkButtonFlag == 2){ //(확인) 하지않은 상태에서 10초간 메세지를 보여준다
-			PetMessageOkButtonFlag = 0;
-			HelpMsgTime = 0;
-			HelpMsgFlag = 0;
-			//여기서 Pet을 없애준다 (마지막 메세지가 끝난후)
-			if( lstrcmp(HelpMsgId,"*Level_Message10-2") ==0 ){
-				if(sinChar->Level >= 10){
-					ClosePet();
-
-				}
-			}
-
-			//다음 메세지를 보여준다
-			if(!Message_Keep.empty()){
-				HelpMsgFlag = 1;
-				TempString = Message_Keep.front();
-				lstrcpy(HelpMsgId , TempString.c_str());
-				Message_Keep.pop_front(); //첫번째 원소 제거 
-			}
-		}
-	}
-	*/
 }
 /*----------------------------------------------------------------------------*
 *								LButtonDown 			
 *-----------------------------------------------------------------------------*/	
 void cPCBANGPET::LButtonDown(int x , int y)
 {
-	/*
-	if(PetMessageOkButtonFlag){
-		PetMessageOkButtonFlag = 2;
-
-	}
-	*/
 }
 /*----------------------------------------------------------------------------*
 *								LButtonUp 			
@@ -277,63 +191,12 @@ char *szPetMessageCommand[] = {
 //int sinTestMessageIndex = 0;
 void cPCBANGPET::KeyDown()
 {
-	/*
-	//메세지 테스트 키 
-	int len = 0; 
-	if(smConfig.DebugMode){                                                                
-		if(sinGetKeyClick('B')){		
-			len = lstrlen(szPetMessageCommand[38+sinTestMessageIndex]);
-			if(len){
-				PetMessageHelp(szPetMessageCommand[38+sinTestMessageIndex]);
-				sinTestMessageIndex++;
-			}
-			else{
-				sinTestMessageIndex = 0;
-
-			}
-		}
-	}
-	*/
 }
 /*----------------------------------------------------------------------------*
 *							도움말 파일을 읽어온다	
 *-----------------------------------------------------------------------------*/	
 int cPCBANGPET::GetFileData()
 {
-	/*
-
-	char *szFilePath = "Image\\SinImage\\PetData\\PetMessage.txt";
-
-	char decode[512];
-	char decode2[512];
-	char line[512];
-
-	FILE	*fp;
-	char *p;
-	int CmdNum;
-
-	fp = fopen( szFilePath , "rb" );
-	if ( fp==NULL ) return FALSE;
-
-	CmdNum = 0;
-	while( !feof( fp ) )//  feof: file end까지 읽어라 
-	{
-		if( fgets( line, 255, fp ) == NULL)	break; 
-		p = GetWord( decode , line);
-
-		if ( lstrcmp( decode, szPetMessageCommand[CmdNum] ) == 0 ) {
-			while(1){
-				if( fgets( line, 255, fp ) == NULL)	break; 
- 				GetString( decode , line);
-				GetWord(decode2 , line); //end 를 구분하기위해서 사용
-				if(lstrcmp(decode2, "end" ) ==0 )break;
-				PetMsg_Map[szPetMessageCommand[CmdNum]].push_back(new string(decode));
-				
-			}
-			CmdNum++;
-		}
-	}
-	*/
 	return TRUE;
 }
 /*----------------------------------------------------------------------------*
@@ -341,47 +204,16 @@ int cPCBANGPET::GetFileData()
 *-----------------------------------------------------------------------------*/	
 int cPCBANGPET::PetMessage(char *Id , int Index) //채팅창 메세지
 {
-	/*
-	if(!PetKind || !PetShow)return FALSE; 
- 
-	if(0 == Index && lstrcmp( Id, szTempId )==0 ){ 
-		MsgTime = 1;  //타임을 땡겨서 깜빡임을 없앤다
-		return FALSE; //같은 이벤트는 리턴시킨다
-	}
-	MessageIndex = Index;
-	lstrcpy(szTempId,Id);
-	if( Index <= (int)PetMsg_Map[Id].size()-1){
-		wsprintf(szPetBuff,"%s : %s",PetMsg_Map["*PetName"][PetKind-1]->c_str(),PetMsg_Map[Id][Index]->c_str()); //임시 테스트   
-	}
-	MsgFlag = 1;
-	MsgTime = 0;
-	*/
 	return TRUE;
 }
 
 int cPCBANGPET::DrawPetMessage()
 {
-	/*
-	if(MsgFlag){  
-		PetRendPoint = HoPetRenderPoint;
-		DrawCharacterMessage(PetRendPoint.x,PetRendPoint.y,szPetBuff,30);
-		
-	}
-	*/
 	return TRUE;
 }
 
 int cPCBANGPET::PetMessageHelp(char *Id) //상단 도움말 메세지
 {
-	/*
-	//메세지를 담아둔다
-	if(HelpMsgFlag)
-		Message_Keep.push_back(Id);
-	else{
-		HelpMsgFlag = 1;
-		lstrcpy(HelpMsgId,Id);
-	}
-	*/
 	return TRUE;
 }
 
@@ -401,41 +233,6 @@ int cPCBANGPET::CheckPetData()
 
 	//if(!smConfig.DebugMode)return FALSE; //요기는 난중에 빼줘야한다
 	//if(sinChar->Level >=10 )return FALSE;
-	/*
-	char szTempBuff[128];
-	                                                                
-	//Pet정보를 읽어와 로딩한다
-	if(!GetFileData())return FALSE; //파일을 읽는다 
-	if(PetKind == 0){
-		PetKind = GetRandomPos(1,4);
-		//이름을 살짝 낑군다 
-		wsprintf(szTempBuff,PetMsg_Map["*Welcom_ALL"][0]->c_str(),PetMsg_Map["*PetKind"][PetKind-1]->c_str());
-		PetMsg_Map["*Welcom_ALL"][0]->assign(szTempBuff);
-		
-		wsprintf(szTempBuff,PetMsg_Map["*Welcom_ALL"][1]->c_str(),PetMsg_Map["*PetName"][PetKind-1]->c_str());
-		PetMsg_Map["*Welcom_ALL"][1]->assign(szTempBuff);
-		PetMessageHelp("*Welcom_ALL");
-
-		//종족별 메세지를 보여준다
-		if(!IsMorionJob(sinChar->JOB_CODE) ){ //템스크론 
-			PetMessageHelp("*Welcom_Tems");
-
-		}
-		else{ //모라이온
-			PetMessageHelp("*Welcom_Mora");
-
-		}
-	}
-
-	//요기서 랜덤 메시지 리스트를 맹근다
-	int i = 0; 
-	for(i = 0; i < (int)PetMsg_Map["*Normal_Message"].size();  i++){
-		NormalMsg_Index.push_back(i);
-	}
-	for(i = 0; i < (int)PetMsg_Map["*Battle_Message"].size();  i++){
-		BattleMsg_Index.push_back(i);
-	}
-	*/
 	ShowPet();//Pet을 보여준다
 	PetShow = 1; //일단은 보여지는걸루 한다
 
@@ -449,28 +246,6 @@ int cPCBANGPET::PetRandomNormalMessage()
 
 	if(!PetKind || !PetShow)return FALSE;	
 
-	/*
-	//일단 일반메세지만 체크한다
-	int RandomNum = 0;
-	int i = 0; 
-	dwRandomMsgTime++;
-	if(lpCurPlayer->OnStageField>=0 && StageField[ lpCurPlayer->OnStageField ]->State == FIELD_STATE_VILLAGE){
-		if(dwRandomMsgTime >= 70*30){
-		//if(dwRandomMsgTime >= 70){ //테스트를 위해 1초만
-			if(NormalMsg_Index.size() != 0 ){
-				RandomNum = GetRandomPos((int)NormalMsg_Index.front(),(int)NormalMsg_Index.back());
-				NormalMsg_Index.remove(RandomNum); 
-				PetMessage("*Normal_Message",RandomNum);
-				dwRandomMsgTime = 0;
-			}
-			else{ //메세지가 다사용되면 다시 갱신해준다
-				for(i = 0; i < (int)PetMsg_Map["*Normal_Message"].size();  i++){
-					NormalMsg_Index.push_back(i);
-				}
-			}
-		}
-	}
-	*/
 	return TRUE;
 }
 //int PetExpMessage[] = {5,10,20,30,35,40,50,60,70,80,90,100};
@@ -480,77 +255,6 @@ int cPCBANGPET::PetRandomBattleMessage()
 {
 	int RandomNum = 0;
 	int i = 0;
-	/*
-	//레벨 1~7 사이에 경험치획득에 따라 전투메세지를 보낸다
-	if(LevelFlag){
-		PetExpIndex = 0; //인덱스 초기화
-		LevelFlag = 0;
-
-	}
-	if(lpCurPlayer->MotionInfo->State == CHRMOTION_STATE_ATTACK){
-		if(sinChar->Level < 8){
-			if(cPCBANGPET.PetExp > PetExpMessage[PetExpIndex]){//요긴 8이하 전투메세지
-				if(BattleMsg_Index.size() != 0 ){
-					RandomNum = GetRandomPos((int)BattleMsg_Index.front(),(int)BattleMsg_Index.back());
-					BattleMsg_Index.remove(RandomNum); 
-					PetMessage("*Battle_Message",RandomNum);
-					PetExpIndex++;
-				}
-				else{
-					for(i = 0; i < (int)PetMsg_Map["*Battle_Message"].size();  i++){
-						BattleMsg_Index.push_back(i);
-					}
-				}
-			}
-		}
-		else{
-			if(sinChar->Level == 8 && cPCBANGPET.PetExp >= 90 && !ExpMessageFlag){
-				ExpMessageFlag = 1;
-				switch(sinChar->JOB_CODE){
-					case 1:		//파이터
-						PetMessageHelp("*Special_Message8_Fighter");
-					break;
-					case 2:		//메카니션
-						PetMessageHelp("*Special_Message8_Mecha");					
-					break;
-					case 3:		//아쳐
-						PetMessageHelp("*Special_Message8_Archer");					
-					break;
-					case 4:		//파이크맨
-						PetMessageHelp("*Special_Message8_Pikeman");					
-					break;
-					case 5:		//아탈란타
-						PetMessageHelp("*Special_Message8_Atalanta");
-					break;
-					case 6:		//나이트
-						PetMessageHelp("*Special_Message8_Knight");
-					break;
-					case 7:		//매지션
-						PetMessageHelp("*Special_Message8_Magician");
-					break;
-					case 8:		//프리스티스
-						PetMessageHelp("*Special_Message8_Priestess");
-					break;
-					case JOBCODE_ASSASSIN:
-						PetMessageHelp("*Special_Message8_Assassin");
-					break;
-					case JOBCODE_SHAMAN:
-						PetMessageHelp("*Special_Message8_Shaman");
-					break;
-					case JOBCODE_MARTIALARTIST:
-						PetMessageHelp("*Special_Message8_MartialArtist");
-					break;
-				}
-
-			}
-			if(sinChar->Level == 9 && cPCBANGPET.PetExp >= 90 && ExpMessageFlag != 2){
-				ExpMessageFlag =2;
-				PetMessageHelp("*Special_Message9");
-
-			}
-		}
-	}
-	*/
 	return TRUE;
 }
 
@@ -586,20 +290,5 @@ int cPCBANGPET::ClosePet()
 }
 int cPCBANGPET::PetOnOff(char *szBuff)
 {
-	/*
-	//if(sinChar->Level >= 10)return FALSE;
-	if(lstrcmp ( szBuff , "/피시방") == 0){
-		PetShow ^= 1;
-		switch(PetShow){
-			case 0:
-				ClosePet();
-
-			break;
-			case 1:
-				ShowPet();
-			break;
-		}
-	}
-	*/
 	return TRUE;
 }

@@ -275,18 +275,6 @@ int ActionGameMain()
 
 
 
-/*
-	if ( lpCurPlayer->MoveFlag ) {
-
-		if ( MsTraceMode ) {
-			lpCurPlayer->Angle.y = GetMouseSelAngle();
-			//if ( ay>=0) lpCurPlayer->Angle.y = ay;
-		}
-		else {
-			lpCurPlayer->Angle.y = GetPlayMouseAngle();
-		}
-	}
-*/
 
 
 

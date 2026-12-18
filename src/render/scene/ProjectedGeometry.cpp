@@ -25,12 +25,6 @@ using Priston::Render::ProjectedGeometry;
 
 #define SM_DIST_TEXCLIP				64*8
 #define SMFLOAT_DIST_TEXCLIP		(SM_DIST_TEXCLIP<<FLOATNS)
-/*
-#define SMSHIFT_PERSPECTIVE_WIDTH	1
-//#define SMMULT_PERSPECTIVE_HEIGHT	(int)( ((float)2.7) * fONE )
-
-#define SMMULT_PERSPECTIVE_HEIGHT	(int)( ((float)3.36) * fONE )
-*/
 
 #define smCLIP_DETAIL			(fONE*8)
 #define smCLIP_DETAIL_SHIFT		(FLOATNS+3)
@@ -1048,52 +1042,9 @@ smRENDVERTEX *ProjectedGeometry::AddStageVertex ( smSTAGE_VERTEX *sv , Priston::
 		y = sv->y;
 		z = sv->z;
 	}
-/*
-			x = sv->x;
-			z = sv->z;
-			y = sv->y;
-
-			rx = (((x<<3)+RendStatTime)>>1);
-			rz = (((z<<3)+RendStatTime)>>1);
-
-			rx = GetSin[ rx&ANGCLIP ];
-			rz = GetSin[ rz&ANGCLIP ];
-
-			x += rx>>4;
-			z += rz>>4;
-*/
 		x -= CameraPosiX;
 		y -= CameraPosiY;
 		z -= CameraPosiZ;
-/*
-		double dx,dy,dz;
-		double drx,dry,drz;
-
-		dx = (double)x/(float)fONE;
-		dy = (double)y/(float)fONE;
-		dz = (double)z/(float)fONE;
-		//추가하면서 카메라 변환 메트릭스를 곱하여 카메라 좌표를 변환하여 저장
-		drx = dx * mDCamera._11 +
-			 dy * mDCamera._21 +
-			 dz * mDCamera._31 ;
-
-		dry = dx * mDCamera._12 +
-			 dy * mDCamera._22 +
-			 dz * mDCamera._32 ;
-
-		drz = dx * mDCamera._13 +
-			 dy * mDCamera._23 +
-			 dz * mDCamera._33 ;
-
-		vertex.dx = drx;
-		vertex.dy = dry;
-		vertex.dz = drz;
-
-		x = drx*fONE;
-		y = dry*fONE;
-		z = drz*fONE;
-
-*/
 
 		//추가하면서 카메라 변환 메트릭스를 곱하여 카메라 좌표를 변환하여 저장
 
@@ -1207,32 +1158,6 @@ smRENDFACE *ProjectedGeometry::AddStageFace ( smSTAGE_FACE *face )
 
 
 
-/*
-	POINT3D p1,p2,p3,p;
-
-	p.x = 25*64*fONE;
-	p.z = 25*64*fONE;
-	p.y = 500*fONE;
-	
-		sv = &Vertex[ face->Vertex[0] ];
-		p1.x = sv->x;
-		p1.y = sv->y;
-		p1.z = sv->z;
-
-		sv = &Vertex[ face->Vertex[1] ];
-		p2.x = sv->x;
-		p2.y = sv->y;
-		p2.z = sv->z;
-
-		sv = &Vertex[ face->Vertex[2] ];
-		p3.x = sv->x;
-		p3.y = sv->y;
-		p3.z = sv->z;
-
-		if ( GetPlaneProduct( &p1 ,&p2 , &p3 , &p )>0 )
-			outputFace.ClipStatus = SMCLIP_DISPLAYOUT;
-
-*/
 
 		
 		return &outputFace;
@@ -1367,12 +1292,6 @@ smRENDVERTEX *ProjectedGeometry::AddObjectVertex ( smVERTEX *sv, DWORD dwObjHead
 
 
 //		POINT3D	pLight;
-/*
-		// 라이트 벡터
-		pLight.x = -fONE;
-		pLight.y = -fONE;
-		pLight.z = fONE/2;
-*/
 
 		//######################################################################################
 		//작 성 자 : 오 영 석
@@ -1971,10 +1890,6 @@ int ProjectedGeometry::AddRendFaceClip( smRENDFACE *rendface , DWORD dwClipMode 
 
 			texLink = texLink->NextTex;
 		}
-		/*
-		GetCrossLeft( tv[0] , face , cnt, nexcnt );
-		GetCrossLeft( tv[1] , face , lascnt , nexcnt );
-		*/
 
 	}
 	else {
@@ -2026,11 +1941,6 @@ int ProjectedGeometry::AddRendFaceClip( smRENDFACE *rendface , DWORD dwClipMode 
 			texLink = texLink->NextTex;
 		}
 
-		/*
-
-		GetCrossLeft( tv[0] , face , cnt, nexcnt );
-		GetCrossLeft( tv[1] , face , cnt, lascnt );
-		*/
 
 	}
 
@@ -2487,24 +2397,6 @@ int ProjectedGeometry::ClipRendFace()
 
 						//######################################################################################
 						//작 성 자 : 오 영 석
-						/*if ( faces_.At(cnt).ClipStatus&SMCLIP_TEXTURE && smRendMaterial[ MatNum ].TextureClip ) {
-
-							//해당 메트리얼의 페이스카운터 증가
-							rmat->TexClip_MatrialCounter ++;
-							if ( !rmat->TexClip_LastLinkFace ) {
-								//연결된 메트리얼이 없음
-								rmat->TexClip_StartFace = &faces_.At(cnt);
-								rmat->TexClip_LastLinkFace = &faces_.At(cnt);
-								AddRendMaterialList( MatNum );
-							}
-							else {
-								//기존 메트리얼 페이스와 연결
-								rmat->TexClip_LastLinkFace->NexRendFace = &faces_.At(cnt);
-								rmat->TexClip_LastLinkFace = &faces_.At(cnt);
-							}
-
-						}
-						else*/
 						//######################################################################################
 						{
 
@@ -2599,78 +2491,6 @@ int ProjectedGeometry::GeomVertex2D( int ColorEffect )
 	//######################################################################################
 
 
-	/*	
-	//////////////////////////////////////////////////////////////////////////////////////////////	
-	int				cnt;
-	int				x,y,z;
-	float			fz;
-	smRENDVERTEX	*rv;
-
-	if ( ColorEffect==TRUE ) {
-		//색상 값 표현 여부
-		for( cnt=0;cnt<nRendVertex;cnt++ ) {
-			rv = &vertices_.At( cnt );
-			//클리핑에 해당하지 않는 버텍스는 2D좌표로 투시변환한다
-			if ( rv->ClipStatus & SMCLIP_DISPLAYIN ) {
-				x = rv->tx ;
-				y = rv->ty ;
-				z = rv->tz ;
-				fz = (float)z/fONE;
-
-				rv->xy[0] = MidX + ( (float)( x * viewdistZ ))/ (float)z ;			// 2D X
-				rv->xy[1] = MidY - ( (float)( y * viewdistZ ))/ (float)z ;			// 2D Y
-
-				z >>= FLOATNS;
-				rv->zb = smConvZ3D( fz );						// Z Buffer Depth
-				rv->rhw = 1/fz;									// RHW
-
-				//######################################################################################
-				//작 성 자 : 오 영 석
-				if( bApplyRendObjLight && nRendObjLight )
-					SetDynamicObjLight( rv, z );
-				//######################################################################################
-
-				if ( nRendLight ) SetDynamicLight( rv , z );		// 다이나믹 라이트 설정
-				AddLight( rv, Color_R , Color_G , Color_B, Color_A );
-				SetRendColor( rv );
-
-				SetColorZclip( rv , z);							// 원거리 색상값 변경
-
-			}
-		}
-	}
-	else {
-		for( cnt=0;cnt<nRendVertex;cnt++ ) {
-			rv = &vertices_.At( cnt );
-			//클리핑에 해당하지 않는 버텍스는 2D좌표로 투시변환한다
-			if ( rv->ClipStatus & SMCLIP_DISPLAYIN ) {
-				x = rv->tx ;
-				y = rv->ty ;
-				z = rv->tz ;
-				fz = (float)z/fONE;
-
-				rv->xy[0] = MidX + ( (float)( x * viewdistZ ))/ (float)z ;			// 2D X
-				rv->xy[1] = MidY - ( (float)( y * viewdistZ ))/ (float)z ;			// 2D Y
-
-				z >>= FLOATNS;
-				rv->zb = smConvZ3D( fz );								// Z Buffer Depth
-				rv->rhw = 1/fz;											// RHW
-
-				//######################################################################################
-				//작 성 자 : 오 영 석
-				if( bApplyRendObjLight && nRendObjLight )
-					SetDynamicObjLight( rv, z );
-				//######################################################################################
-
-				if ( nRendLight ) SetDynamicLight( rv , z );		// 다이나믹 라이트 설정
-				AddLight( rv, Color_R , Color_G , Color_B, Color_A );
-				SetRendColor( rv );
-
-			}
-		}
-	}
-	//////////////////////////////////////////////////////////////////////////////////////////////
-	*/
 	
 
 	return TRUE;
@@ -2719,11 +2539,6 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipLeft( smRENDFACE *rendface ,
 		sCol[cnt] = (short)((int)t1->sLight[cnt] + (( ( (int)t2->sLight[cnt] - (int)t1->sLight[cnt] ) * Mult )>>smCLIP_DETAIL_SHIFT ) );
 	}
 
-/*
-	x = t1->tx + (int)( ( (double)( t2->tx - t1->tx ) * fMult ));
-	y = t1->ty + (int)( ( (double)( t2->ty - t1->ty ) * fMult ));
-	z = -PerspectiveWidthBoundary(x);
-*/
 
 	*fMultPoint = fMult;
 
@@ -2782,11 +2597,6 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipRight( smRENDFACE *rendface 
 		sCol[cnt] = (short)((int)t1->sLight[cnt] + (( ( (int)t2->sLight[cnt] - (int)t1->sLight[cnt] ) * Mult )>>smCLIP_DETAIL_SHIFT) );
 	}
 
-/*
-	x = t1->tx + ( ( (double)( t2->tx - t1->tx ) * fMult ) );
-	y = t1->ty + ( ( (double)( t2->ty - t1->ty ) * fMult ) );
-	z = PerspectiveWidthBoundary(x);
-*/
 
 	*fMultPoint = fMult;
 
@@ -2846,11 +2656,6 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipBottom( smRENDFACE *rendface
 		sCol[cnt] = (short)((int)t1->sLight[cnt] + (( ( (int)t2->sLight[cnt] - (int)t1->sLight[cnt] ) * Mult )>>smCLIP_DETAIL_SHIFT ) );
 	}
 
-/*
-	x = t1->tx + (int)( ( (double)( t2->tx - t1->tx ) * fMult )  );
-	y = t1->ty + (int)( ( (double)( t2->ty - t1->ty ) * fMult )  );
-	z = ((-y) * SMMULT_PERSPECTIVE_HEIGHT ) >> FLOATNS;
-*/
 
 
 	*fMultPoint = fMult;
@@ -2906,12 +2711,6 @@ smRENDVERTEX * ProjectedGeometry::AddRendVertex_ClipTop( smRENDFACE *rendface , 
 	y = t1->ty + static_cast<int>( ( static_cast<std::int64_t>( t2->ty - t1->ty ) * Mult ) >> smCLIP_DETAIL_SHIFT );
 	z = PerspectiveHeightBoundary( y, SMMULT_PERSPECTIVE_HEIGHT );
 
-/*
-	x = t1->tx + (int)( ( (double)( t2->tx - t1->tx ) * fMult ) );
-	y = t1->ty + (int)( ( (double)( t2->ty - t1->ty ) * fMult ) );
-	z = y<<SMSHIFT_PERSPECTIVE_WIDTH;
-	z = ( y * SMMULT_PERSPECTIVE_HEIGHT ) >> FLOATNS;
-*/
 
 	// 교점의 색상값 
 	for( cnt=0;cnt<4;cnt++ ) {
@@ -3585,15 +3384,6 @@ int ProjectedGeometry::ConfigureProjectedOpacity( Priston::Render::EffectMateria
 		renderDevice.SetCullMode(Priston::Render::CullMode::None);
 	else 
 		renderDevice.SetCullMode(Priston::Render::CullMode::Back);
-/*
-	if ( MapOpacity ) {
-		renderDevice.SetAlphaTestEnabled(TRUE);
-		renderDevice.SetAlphaReference(AlphaTestDepth);
-	}
-	else {
-		renderDevice.SetAlphaTestEnabled(FALSE);
-	}
-*/
 	renderDevice.SetAlphaTestEnabled(FALSE);
 
 	return TRUE;

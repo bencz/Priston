@@ -291,11 +291,6 @@ int smCHAR::MakePlayBuffFromRecvData( smPLAYBUFF *StartBuff , smPLAYBUFF *EndBuf
 		PlayBuff[ PlayBuffPosi ].x = px+(x>>8);
 		PlayBuff[ PlayBuffPosi ].y = py+(y>>8);
 		PlayBuff[ PlayBuffPosi ].z = pz+(z>>8);
-/*
-		PlayBuff[ PlayBuffPosi ].angle[0] = (aX+(taX>>8)) & ANGCLIP;
-		PlayBuff[ PlayBuffPosi ].angle[1] = (aY+(taY>>8)) & ANGCLIP;
-		PlayBuff[ PlayBuffPosi ].angle[2] = (aZ+(taZ>>8)) & ANGCLIP;
-*/
 		PlayBuff[ PlayBuffPosi ].angle[0] = aX & ANGCLIP;
 		PlayBuff[ PlayBuffPosi ].angle[1] = aY & ANGCLIP;
 		PlayBuff[ PlayBuffPosi ].angle[2] = aZ & ANGCLIP;

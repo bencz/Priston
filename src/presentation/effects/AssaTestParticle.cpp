@@ -43,15 +43,6 @@ int sinAssaParticleTestKeyDown() //파티클 테스트
 
 	POINT3D Posi = {lpCurPlayer->pX,lpCurPlayer->pY,lpCurPlayer->pZ};    
  
-	/*
-	if(sinGetKeyClick('9')){          
-		AssaParticle_TEST2(&Posi,"star05B_04.bmp");
-		//AssaParticle_TEST2(&Posi,"star05B_04.bmp");
-		//AssaParticle_TEST(lpCurPlayer,"energyshield.ASE" , 5000); 
-		//AssaParticle_TEST(lpCurPlayer,"belt-02.ASE" , 5000);
-		 
-	}
-	*/
 	return TRUE;
 }
 

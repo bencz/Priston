@@ -182,21 +182,6 @@ static int					s_FzmcpIndex[ DMAX_fzmcp_DRAW_TYPE ][ DMAX_fzm_CHAR_POS ] =
 	{0,1,2,3,4,5},
 	{3,4,5,0,1,2},
 };
-/*
-struct SFullZoomMapInfo
-{
-	EFzmNameType			eNameType;		
-	int						iNamePosX;
-	int						iNamePosY;	
-
-	EFzmcpDrawType			eFzmcpDrawType;
-	int						iFzmCharPosX;
-	int						iFzmCharPosY;
-
-	int						iZoomMapIsCharPos;
-	float					fRatio;
-};
-*/
 //
 
 //여기가 영문이셈
