@@ -117,6 +117,7 @@ Validação só no Windows enquanto o WSL estiver fora de uso.
 | W3 | `3179673` | C4267 com lstrlen/casts (74), C4244/C4838/C4018 com casts, 20 locais sem uso removidos, stricmp→_stricmp (46); sobram só os avisos de Winsock (W4); FD_SETSIZE já não existia |
 | W4 | `99b9e25` | ParseIPv4/FormatIPv4/ResolveIPv4 (inet_pton/inet_ntop/getaddrinfo) em platform/Network.h para Windows e POSIX, buffers por thread, WSAAsyncSelect num único ponto; build sem avisos; teste platform-ipv4 |
 | W5 | `815203a` | /WX em todos os alvos MSVC e C4473-C4478, C4311/C4312/C4302, C4566/C4819/C4828 como erro; rebuild limpo passa; teste build-options; os equivalentes do GCC ficam para quando o Linux voltar |
+| W6 | `d5426de` | Priston::Text::Copy/Append e std::snprintf com Capacity (só arrays); 2.833 → 158 chamadas sem limite (110 no DllServer.cpp a remover, 48 com destino ponteiro); montadores de caminho do record.cpp com tamanho; bugs de formato achados e corrigidos; testes bounded-text e bounded-text-calls; login ao vivo |
 
 ## 1. Decisões do dono
 
@@ -274,7 +275,7 @@ header).
 | W3 | **Feito** (`3179673`). Zerar o `/W3`: `AssaUtil.h:65` sozinho dá 384 das 538 linhas de C4267; sobrecarga de `dsTextLineOut`; helper de narrowing; `stricmp`→`_stricmp`; C4101, C4838, C4018; bloco `FD_SETSIZE` | P/M |
 | W4 | **Feito** (`99b9e25`). Winsock: `inet_pton`/`inet_ntop`/`getaddrinfo` (buffers estáticos com threads), um wrapper de `WSAAsyncSelect` | M |
 | W5 | **Feito** (`815203a`). `/WX` nas bibliotecas que já estão em zero, depois nos executáveis com C4473-C4478, C4311/C4312/C4302, C4566/C4819/C4828 como erro; equivalentes no GCC | P/M |
-| W6 | 2.833 cópias e formatações sem limite (`wsprintf`, `lstrcpy`, `lstrcat`, `strcpy`, `sprintf`): helpers limitados por template, começando pela recepção do servidor (`OnSever.cpp`, `record.cpp`) | G |
+| W6 | **Feito** (`d5426de`). 2.833 cópias e formatações sem limite (`wsprintf`, `lstrcpy`, `lstrcat`, `strcpy`, `sprintf`): helpers limitados por template, começando pela recepção do servidor (`OnSever.cpp`, `record.cpp`) | G |
 | W7 | Código morto: cerca de 15 mil linhas (`USE_PROSTONTALE`, blocos comentados), `DllServer.cpp`, voice chat, DirectSound, `src/WinInt` (thread de download com IP fixo), macOS, macros nunca definidas, migrações de esquema v1→v2 | M |
 | W8 | **Feito** (`778854d`). 53 testes de gameplay desligados por padrão: ligar `PRISTON_BUILD_GAMEPLAY_TESTS` nos presets; testes que somem sem fixture passam a falhar; `drops.py` não enxerga 11 linhas do catálogo com comentário antes do nome | P |
 | W9 | **Feito** (`e815321`). Preset `windows-vulkan` ainda declara "Visual Studio 17 2022" | P |
