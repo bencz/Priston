@@ -9,14 +9,12 @@
 
 #include "game/social/clan/tjclanDEF.h"
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 
 	#include "app/sinLinkHeader.h"
 	#include "app/HoLinkHeader.h"
 	#include "Language/language.h"
 	#include "core/text/NameCharacters.h"
 	#include "presentation/ui/text/HoTextFile.h"
-#endif
 
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/cE_Cmake.h"
@@ -526,24 +524,20 @@ keydownenter:
 				//menuInit(C_menuN);
 				if(cldata.name[0] ==0)
 				{
-					#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 					SendMessage( hFocusWnd , EM_SETLIMITTEXT, oldLIMITchattingWnd, 0 );	//원래78자임
 					hFocusWnd = 0;				//입력받는부분삭제.
 					usehFocus = 0;
 					SetIME_Mode(0);
 
-					#endif
 					C_menuN = CLAN_NONAME;		//나가기 : 끝내는걸로간다.
 					menuInit(C_menuN );
 					break;
 				}
 				C_menuN2 =1;
-				#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 				SendMessage( hFocusWnd , EM_SETLIMITTEXT, oldLIMITchattingWnd, 0 );	//원래78자임
 				hFocusWnd = 0;				//입력받는부분삭제.
 				usehFocus = 0;
 				SetIME_Mode(0);
-				#endif
 	
 				break;
 			/*case 1:
@@ -645,15 +639,9 @@ keydownenter:
 		case 1:
 			ANSdata.setReturnValue(-1);
 			WebDB.Resume() ;		//웹db를 재개한다.
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 			WebDB.make_Clan(cldata.szID,cldata.gserver,cldata.ChaName,
 							cldata.name,	//입력 받아온 클랜 이름.
 							"설명없음.",sinChar->JOB_CODE,sinChar->Level);
-#else
-			WebDB.make_Clan(cldata.szID,cldata.gserver,cldata.ChaName,
-							cldata.name,	//입력 받아온 클랜 이름.
-							"설명없음.",1,50);//캐릭터 타임,레벨
-#endif
 			C_menuN2=2;
 			break;
 		case 2:
@@ -696,7 +684,6 @@ keydownenter:
 #endif
 
 */
-				#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 
 				//ktj : 돈 감소시키기. ( 만들어진후)
 				//int sinMinusMoney(int Money);
@@ -710,7 +697,6 @@ keydownenter:
 
 
 
-				#endif
 
 
 
@@ -867,15 +853,6 @@ keydownenter:
 				//C_menuN=UPDATE_CLANWON;
 				//C_menuN=CLAN_AllEnd;
 
-#ifdef VOICE_CHAT
-				if(bCheckClan)
-			    {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   cldata.name,(DWORD)atoi(cldata.ClanMark), cldata.myPosition);
-				   //bCheckClan = FALSE;
-
-			    }
-#endif
 
 				break;
 
@@ -891,15 +868,6 @@ keydownenter:
 				//C_menuN=UPDATE_CLANWON;
 				//C_menuN=CLAN_AllEnd;
 				cldata.myPosition = CLANCHIP;				//클랜장 포지션 코드는 101번임
-#ifdef VOICE_CHAT
-				if(bCheckClan)
-			    {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   cldata.name,(DWORD)cldata.intClanMark, cldata.myPosition);
-				   //bCheckClan = FALSE;
-
-			    }
-#endif
 
 				break;
 			case 3: //클랜이 해체됨
@@ -910,15 +878,6 @@ keydownenter:
 				C_menuN=CLAN_AllEnd;
 				cldata.myPosition = CLANNO_REGESTER;
 			
-#ifdef VOICE_CHAT
-				if(bCheckClan)
-			    {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   NULL,0, cldata.myPosition);
-				   //bCheckClan = FALSE;
-
-			    }
-#endif
 				
 				break;
 			case 100:
@@ -969,7 +928,6 @@ keydownenter:
 				Priston::Text::Copy(UniqueClanMark,&cldata.ClanMark[3]);
 				std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
 				std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
-				#ifdef  USE_PROSTONTALE
 				if(cldata.hClanMark16) {
 					cldata.hClanMark16->Release();
 					cldata.hClanMark16 = NULL;
@@ -983,16 +941,6 @@ keydownenter:
 				cldata.hClanMark16= LoadUiImage(szFile2);
 				cldata.hClanMark= LoadUiImage(szFile);
 				
-				#else
-				cldata.hClanMark16  = (HBITMAP)LoadImage(NULL,szFile2,
-							IMAGE_BITMAP,
-							0,0,
-							LR_LOADFROMFILE);
-				cldata.hClanMark = (HBITMAP)LoadImage(NULL,szFile,
-							IMAGE_BITMAP,
-							0,0,
-							LR_LOADFROMFILE);
-				#endif
 				C_menuN = CLAN_MAKE_FINISH;
 				menuInit(C_menuN);
 				C_menuN2 = -1;
@@ -1124,13 +1072,8 @@ void CLANEntity_make::menuInit(int num)
 	switch(num){
 		case CLAN_ABILITYDOWN:
 			menuSu = 3;
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else			
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x + BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -1140,13 +1083,8 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[1].left = BackStartPos.x + clanAbilityErrorMsg.pos.x;
 			menuPos[1].top = BackStartPos.y + clanAbilityErrorMsg.pos.y;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
@@ -1155,13 +1093,8 @@ void CLANEntity_make::menuInit(int num)
 			break;	
 		case CLANMAKE_REAMMAKR_ERROR:
 			menuSu = 3;
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else			
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x + BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -1171,13 +1104,8 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[1].left = BackStartPos.x + 30;
 			menuPos[1].top = BackStartPos.y + 40;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
@@ -1186,13 +1114,8 @@ void CLANEntity_make::menuInit(int num)
 			break;	
 		case CLANMAKE_NOMONEY:
 			menuSu = 3;
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else			
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x + BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -1202,13 +1125,8 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[1].left = BackStartPos.x + clanMoneyErrorMsg.pos.x;
 			menuPos[1].top = BackStartPos.y + clanMoneyErrorMsg.pos.y;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
@@ -1217,13 +1135,8 @@ void CLANEntity_make::menuInit(int num)
 			break;			
 		case CLAN_isCheckClanJang_Result:
 			menuSu = 3;
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else			
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x + BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -1233,13 +1146,8 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[1].left = BackStartPos.x + 18;
 			menuPos[1].top = BackStartPos.y + 40;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
@@ -1269,13 +1177,8 @@ void CLANEntity_make::menuInit(int num)
 		case CLAN_MAKE_is:
 			menuSu = 2;			
 
-			#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else			
-			bx = 32;
-			by = 16;
-			#endif
 			
 			menuPos[0].left = BackStartPos.x + BUTTON2_X;//174;		//yes
 			menuPos[0].top = BackStartPos.y + + BUTTON2_Y;//353;
@@ -1284,13 +1187,8 @@ void CLANEntity_make::menuInit(int num)
 
 
 
-			#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else			
-			bx = 32;
-			by = 16;
-			#endif
 
 			menuPos[1].left = BackStartPos.x + BUTTON3_X;//254		//no
 			menuPos[1].top = BackStartPos.y + BUTTON3_Y; //353
@@ -1304,26 +1202,16 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[2].bottom = menuPos[2].top+250;
 
 			//yes, no 테두리 박스
-			#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else			
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[3].left = BackStartPos.x + BUTTON2_BOX_X;//166;		//yes 테두리 박스
 			menuPos[3].top = BackStartPos.y + BUTTON2_BOX_Y;//348
 			menuPos[3].right = menuPos[3].left + bx;
 			menuPos[3].bottom = menuPos[3].top + by;
 
-			#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else			
-			bx = 68;
-			by = 27;
-			#endif
 			menuPos[4].left = BackStartPos.x + BUTTON3_BOX_X;	//246	//no 테두리 박스
 			menuPos[4].top = BackStartPos.y + BUTTON3_BOX_Y;//348
 			menuPos[4].right = menuPos[4].left + bx;
@@ -1332,14 +1220,8 @@ void CLANEntity_make::menuInit(int num)
 			break;
 		case CLAN_MONEY_is:
 			menuSu = 2;			
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-			
-			bx = 32;
-			by = 16;
-			#endif
 			
 			menuPos[0].left = BackStartPos.x + BUTTON2_X;		//yes
 			menuPos[0].top = BackStartPos.y + BUTTON2_Y;
@@ -1348,14 +1230,8 @@ void CLANEntity_make::menuInit(int num)
 
 
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-			
-			bx = 32;
-			by = 16;
-			#endif
 
 			menuPos[1].left = BackStartPos.x + BUTTON3_X;		//no
 			menuPos[1].top = BackStartPos.y + BUTTON3_Y;
@@ -1369,26 +1245,16 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[2].bottom = menuPos[2].top+250;
 
 			//yes, no 테두리 박스
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[3].left = BackStartPos.x + BUTTON2_BOX_X;		//yes 테두리 박스
 			menuPos[3].top = BackStartPos.y + BUTTON2_BOX_Y;
 			menuPos[3].right = menuPos[3].left + bx;
 			menuPos[3].bottom = menuPos[3].top + by;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[4].left = BackStartPos.x + BUTTON3_BOX_X;		//no 테두리 박스
 			menuPos[4].top = BackStartPos.y + BUTTON3_BOX_Y;
@@ -1398,7 +1264,6 @@ void CLANEntity_make::menuInit(int num)
 			break;
 		case CLAN_NAME_is: //클랜 명칭
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			//ktj : 이름을 입력하기 위한 입력윈도, 입력버퍼 셋팅.
 			if(hFocusWnd==0) {
 				ZeroMemory(cldata.name, sizeof(cldata.name));
@@ -1409,17 +1274,11 @@ void CLANEntity_make::menuInit(int num)
 				SendMessage( hFocusWnd , EM_SETLIMITTEXT, 12, 0 );
 				usehFocus = 1;
 			}
-			#endif
 
 			menuSu = 2;
 			
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-			bx = 32;
-			by = 16;
-			#endif
 
 			menuPos[0].left = BackStartPos.x +BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y +BUTTON1_Y;
@@ -1449,27 +1308,16 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[2].bottom	=menuPos[2].top +	180;
 
 			//확인, 취소 테두리 박스
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[3].left = BackStartPos.x + BUTTON1_BOX_X;		//확인 테두리 박스
 			menuPos[3].top = BackStartPos.y + BUTTON1_BOX_Y;
 			menuPos[3].right = menuPos[3].left + bx;
 			menuPos[3].bottom = menuPos[3].top + by;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[4].left = BackStartPos.x + CLANINPUTNAME_X;		//클랜 이름 입력
 			menuPos[4].top = BackStartPos.y + CLANINPUTNAME_Y;
@@ -1481,14 +1329,8 @@ void CLANEntity_make::menuInit(int num)
 		case CLAN_NONAME:
 			//menuSu = 3;			
 			menuSu = 1;
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-
-			bx = 32;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x + BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -1498,13 +1340,8 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[1].left = BackStartPos.x + clanNoName.pos.x;
 			menuPos[1].top = BackStartPos.y + clanNoName.pos.y;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
@@ -1512,14 +1349,8 @@ void CLANEntity_make::menuInit(int num)
 			break;
 		case CLAN_NAME_BEING:
 			menuSu = 3;			
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-
-			bx = 32;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x + BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -1529,13 +1360,8 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[1].left = BackStartPos.x + clanClanNameError.pos.x;
 			menuPos[1].top = BackStartPos.y + clanClanNameError.pos.y;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
@@ -1544,13 +1370,8 @@ void CLANEntity_make::menuInit(int num)
 		case CLAN_MARK_expl: //클랜 마크 확인
 			menuSu = 1;
 			
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-			bx = 32;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x +BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y +BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -1563,13 +1384,8 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[1].bottom	=menuPos[1].top +180;
 
 			//확인 테두리
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인 테두리 박스
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
@@ -1579,14 +1395,8 @@ void CLANEntity_make::menuInit(int num)
 		case CLAN_INSPECTION_expl:		//클랜심사
 			menuSu = 5;
 			
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-
-			bx = 32;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x +BUTTON2_X;		//확인
 			menuPos[0].top = BackStartPos.y +BUTTON2_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -1599,40 +1409,24 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[1].bottom	=menuPos[1].top + 180;
 
 			//확인 테두리
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[2].left = BackStartPos.x + BUTTON2_BOX_X;		//확인 테두리 박스
 			menuPos[2].top = BackStartPos.y + BUTTON2_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
 			menuPos[2].bottom = menuPos[2].top + by;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-
-			bx = 32;
-			by = 16;
-			#endif
 			menuPos[3].left = BackStartPos.x +BUTTON3_X;		//취소
 			menuPos[3].top = BackStartPos.y +BUTTON3_Y;
 			menuPos[3].right = menuPos[3].left + bx;
 			menuPos[3].bottom = menuPos[3].top + by;
 
 			//취소 테두리
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[4].left = BackStartPos.x + BUTTON3_BOX_X;		//취소 테두리 박스
 			menuPos[4].top = BackStartPos.y + BUTTON3_BOX_Y;
@@ -1642,13 +1436,8 @@ void CLANEntity_make::menuInit(int num)
 		case CLAN_NotMake:				//클랜을 만들지 못한다는 메뉴
 			menuSu = 3;
 			
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 64;
-			#else
-			bx = 64;
-			by = 64;
-			#endif
 			menuPos[0].left = BackStartPos.x +BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y +BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -1661,13 +1450,8 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[1].bottom	=menuPos[1].top + 180;
 
 			//확인 테두리
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인 테두리 박스
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
@@ -1677,14 +1461,8 @@ void CLANEntity_make::menuInit(int num)
 		case CLAN_MAKE_FINISH:
 			menuSu = 3;
 			
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-
-			bx = 32;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x + BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -1694,13 +1472,8 @@ void CLANEntity_make::menuInit(int num)
 			menuPos[1].left = BackStartPos.x + clanMake6.pos.x;
 			menuPos[1].top = BackStartPos.y + clanMake6.pos.y;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
@@ -1721,25 +1494,8 @@ int i =0,nIconCount=0;
 	char szDrawMenuMsg[2024];
 	ZeroMemory(szDrawMenuMsg,sizeof(char)*2024);
 
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-#else
-	HDC hdc;
-	HDC sorDC;
-	BITMAP bit;
-	int bx,by;
-	
-	RECT rect;	
-	int j =0;
-	
-//	HFONT font, oldfont;
-
-	char string[500];
-
-
-#endif
 
 	
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	switch(C_menuN)
 	{	
 	case CLAN_ABILITYDOWN:
@@ -1883,694 +1639,6 @@ int i =0,nIconCount=0;
 		break;
 	
 	}
-#else
-	
-
-	HDC destdc;
-	
-	switch(C_menuN) {
-		case CLAN_ABILITYDOWN:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);		
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off스크린설정.
-			SelectObject(sorDC, hButton_Box);		
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-			if(menuMouseOver[0] > 0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}		
-			
-			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanAbilityErrorMsg.szMsg);
-
-			
-			
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-		case CLANMAKE_NOMONEY:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);		
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off스크린설정.
-			SelectObject(sorDC, hButton_Box);		
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-			if(menuMouseOver[0] > 0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}		
-			
-			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanMoneyErrorMsg.szMsg);
-
-			
-			
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-
-			break;
-		case CLAN_isCheckClanJang_Result:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);		
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off스크린설정.
-			SelectObject(sorDC, hButton_Box);		
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-			if(menuMouseOver[0] > 0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}		
-			
-			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanisCheckClanJangErrorMsg.szMsg);
-
-			
-			
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-
-			break;
-		case CLANMAKE_DOWN_INFO:
-		case CLANMAKE_READ_CLANMARK:
-			hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);
-
-		destdc  = CreateCompatibleDC(hdc);
-		SelectObject(destdc, Dback.hb );		//off스크린설정.				
-		Text_Out(destdc,menuPos[0].left,menuPos[0].top,clanClanMakedowninfo.szMsg);
-			DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-			break;
-	case CLAN_isCheckClanJang:
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);
-
-		destdc  = CreateCompatibleDC(hdc);
-		SelectObject(destdc, Dback.hb );		//off스크린설정.				
-		
-		
-		//dsTextLineOut(hdc,menuPos[1].left,menuPos[1].left,szMsg6,lstrlen(szMsg6));
-		//Draw_Text(menuPos[1].left,menuPos[1].top,szMsg6);
-		Text_Out(destdc,menuPos[0].left,menuPos[0].top,clanLoading.szMsg);
-
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-		break;
-	case 0:		//클랜결성의사 확인을 위한 루틴돌아감.
-
-		break;
-	case CLAN_MAKE_is:		//클랜결성의사 확인 Y/N : 그림		
-	
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);
-		destdc=CreateCompatibleDC(hdc);
-
-		SelectObject(destdc, Dback.hb );		//off스크린설정.
-
-		SelectObject(sorDC,hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;		
-		BitBlt(destdc,menuPos[3].left,menuPos[3].top,menuPos[3].right,menuPos[3].bottom,sorDC,0,0,SRCCOPY);
-
-		SelectObject(sorDC,hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;		
-		BitBlt(destdc,menuPos[4].left,menuPos[4].top,menuPos[4].right,menuPos[4].bottom,sorDC,0,0,SRCCOPY);
-		if(menuMouseOver[0]>0)
-		{
-			SelectObject(sorDC, hYes_Yellow);
-
-			GetObject(hYes_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);			
-		}
-		else
-		{
-			SelectObject(sorDC, hYes_Gray);
-
-			GetObject(hYes_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		if(menuMouseOver[1]>0)
-		{
-			SelectObject(sorDC, hNo_Yellow);
-
-			GetObject(hNo_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hNo_Gray);
-
-			GetObject(hNo_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-		}
-
-		std::snprintf(string, Priston::Text::Capacity(string),"%s",szMsg1 );
-		rect.left = menuPos[2].left;
-		rect.top  = menuPos[2].top;
-		rect.right = menuPos[2].right;
-		rect.bottom =menuPos[2].bottom;
-		//DrawText(GetDC(g_hwnd),string,-1,&rect,DT_LEFT | DT_WORDBREAK);
-		//Draw_Text(menuPos[2].left,menuPos[2].top,string);
-		Text_Out(destdc,menuPos[2].left,menuPos[2].top,clanMake1.szMsg);
-
-		
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-		
-
-		break;
-
-	case CLAN_MONEY_is:		// 대금지불의사묻기		
-		if(m_hClanName)
-		{
-			ShowWindow(m_hClanName,SW_HIDE);
-		}
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);
-		destdc=CreateCompatibleDC(hdc);
-		SelectObject(destdc, Dback.hb );		//off스크린설정.
-
-
-		SelectObject(sorDC,hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;		
-		BitBlt(destdc,menuPos[3].left,menuPos[3].top,menuPos[3].right,menuPos[3].bottom,sorDC,0,0,SRCCOPY);
-
-		SelectObject(sorDC,hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;		
-		BitBlt(destdc,menuPos[4].left,menuPos[4].top,menuPos[4].right,menuPos[4].bottom,sorDC,0,0,SRCCOPY);
-
-		if(menuMouseOver[0]>0)
-		{
-			SelectObject(sorDC, hOk_Yellow);
-
-			GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);			
-		}
-		else
-		{
-			SelectObject(sorDC, hOk_Gray);
-
-			GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		if(menuMouseOver[1]>0)
-		{
-			SelectObject(sorDC, hCancel_Yellow);
-
-			GetObject(hCancel_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hCancel_Gray);
-
-			GetObject(hCancel_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-		}
-		
-		std::snprintf(string, Priston::Text::Capacity(string),"%s",szMsg2 );
-		rect.left = menuPos[2].left;
-		rect.top  = menuPos[2].top;
-		rect.right = menuPos[2].right;
-		rect.bottom =menuPos[2].bottom;		
-		//DrawText(GetDC(g_hwnd),string,-1,&rect,DT_LEFT | DT_WORDBREAK);
-		//Draw_Text(menuPos[2].left,menuPos[2].top,string);
-		Text_Out(destdc,menuPos[2].left,menuPos[2].top,clanMake2.szMsg);
-		
-		
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-
-		break;
-	case CLAN_NAME_is:		//클랜이름 설정.
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);
-		sorDC  = CreateCompatibleDC(hdc);
-		destdc=CreateCompatibleDC(hdc);		
-		SelectObject(destdc, Dback.hb );		//off스크린설정.
-		SelectObject(sorDC,hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;		
-		BitBlt(destdc,menuPos[3].left,menuPos[3].top,menuPos[3].right,menuPos[3].bottom,sorDC,0,0,SRCCOPY);
-
-		if(menuMouseOver[0] >0)
-		{
-			SelectObject(sorDC, hOk_Yellow);
-
-			GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-		
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hOk_Gray);
-
-			GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-		
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-	/*	if(menuMouseOver[1] >0)
-		{
-			SelectObject(sorDC, hCancel_Yellow);
-			GetObject(hCancel_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-
-			BitBlt(hdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hCancel_Gray);
-			GetObject(hCancel_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-
-			BitBlt(hdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-		}	
-		*/
-
-		SelectObject(sorDC, hClanNameInput);
-
-		GetObject(hClanNameInput,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;
-	
-		
-		BitBlt(destdc,menuPos[4].left,menuPos[4].top,menuPos[4].right,menuPos[4].bottom,sorDC,0,0,SRCCOPY);
-
-		std::snprintf(string, Priston::Text::Capacity(string),"%s",szMsg3 );
-		
-		//Draw_Text(menuPos[2].left,menuPos[2].top,string);
-		Text_Out(destdc,menuPos[2].left,menuPos[2].top,string);
-		ShowWindow(m_hClanName,SW_SHOW);
-
-		
-		GetWindowText( m_hClanName, cldata.name, 64 );
-
-		//SelectObject(sorDC,hButton_Box);
-		//GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		//bx = bit.bmWidth;
-		//by = bit.bmHeight;		
-		//BitBlt(hdc,menuPos[4].left,menuPos[4].top,menuPos[4].right,menuPos[4].bottom,sorDC,0,0,SRCCOPY);
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-
-		ReleaseDC(g_hwnd, hdc );
-		
-		break;
-	case CLAN_NONAME:
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);				
-		destdc=CreateCompatibleDC(hdc);
-		SelectObject(destdc, Dback.hb );		//off스크린설정.
-		
-		SelectObject(sorDC,hButton_Box);		
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;	
-		BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-		if(menuMouseOver[0] > 0)
-		{
-			SelectObject(sorDC, hOk_Yellow);
-			GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hOk_Gray);
-			GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		
-		
-		//Draw_Text(menuPos[1].left,menuPos[1].top,szNoName );
-		Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanNoName.szMsg);
-
-		
-		
-
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-		break;
-		
-	case CLAN_NAME_BEING:
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);	
-		destdc=CreateCompatibleDC(hdc);
-		SelectObject(destdc, Dback.hb );		//off스크린설정.
-
-		SelectObject(sorDC, hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;	
-		BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-		
-		if(menuMouseOver[0] > 0)
-		{
-			SelectObject(sorDC, hOk_Yellow);
-			GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hOk_Gray);
-			GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		
-		
-		
-		//Draw_Text(menuPos[1].left,menuPos[1].top,szClanNameError);
-		Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanClanNameError.szMsg);		
-
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-		break;
-		
-	case CLAN_MARK_expl:		//클랜마크설명
-		if(m_hClanName)
-		{
-			ShowWindow(m_hClanName,SW_HIDE);
-		}
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);
-		destdc=CreateCompatibleDC(hdc);
-		SelectObject(destdc, Dback.hb );		//off스크린설정.
-
-		SelectObject(sorDC,hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;		
-		BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-		if(menuMouseOver[0] > 0)
-		{
-			SelectObject(sorDC, hOk_Yellow);
-
-			GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-		
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hOk_Gray);
-
-			GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-		
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		
-		
-		
-		//Draw_Text(menuPos[1].left,menuPos[1].top,string);
-		Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanMake4.szMsg);
-
-		
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-		break;
-	case CLAN_INSPECTION_expl:		//심사기간설명
-		if(m_hClanName)
-		{
-			ShowWindow(m_hClanName,SW_HIDE);
-		}
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);
-		destdc=CreateCompatibleDC(hdc);
-		SelectObject(destdc, Dback.hb );		//off스크린설정.
-
-		SelectObject(sorDC,hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;		
-		BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-		SelectObject(sorDC,hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;		
-		BitBlt(hdc,menuPos[4].left,menuPos[4].top,menuPos[4].right,menuPos[4].bottom,sorDC,0,0,SRCCOPY);
-			
-		if(menuMouseOver[0] > 0)
-		{
-			SelectObject(sorDC, hOk_Yellow);
-
-			GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-		
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hOk_Gray);
-
-			GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-		
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-
-		if(menuMouseOver[3] > 0)
-		{
-			SelectObject(sorDC, hCancel_Yellow);
-
-			GetObject(hCancel_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-		
-			
-			BitBlt(destdc,menuPos[3].left,menuPos[3].top,menuPos[3].right,menuPos[3].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hCancel_Gray);
-
-			GetObject(hCancel_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-		
-			
-			BitBlt(destdc,menuPos[3].left,menuPos[3].top,menuPos[3].right,menuPos[3].bottom,sorDC,0,0,SRCCOPY);
-		}
-			
-		
-		std::snprintf(szDrawMenuMsg, Priston::Text::Capacity(szDrawMenuMsg),clanMake5.szMsg,cldata.name);		
-		//Draw_Text(menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
-		Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDrawMenuMsg);
-
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-		
-		break;
-	case CLAN_MAKE_FINISH:
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);		
-		destdc=CreateCompatibleDC(hdc);
-		SelectObject(destdc, Dback.hb );		//off스크린설정.
-
-		SelectObject(sorDC, hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;	
-		BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-		
-		if(menuMouseOver[0] > 0)
-		{
-			SelectObject(sorDC, hOk_Yellow);
-			GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hOk_Gray);
-			GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		
-		
-		//Draw_Text(menuPos[1].left,menuPos[1].top,szClanMakeFinishMsg);
-		Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanMake6.szMsg);
-
-		
-		
-
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-		break;
-	case CLAN_NotMake:	//클랜결성못하니 돌아가라
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);
-		destdc=CreateCompatibleDC(hdc);
-		SelectObject(destdc, Dback.hb );		//off스크린설정.
-
-		SelectObject(sorDC,hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;		
-		BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-		if(menuMouseOver[0] > 0)
-		{
-			SelectObject(sorDC, hOk_Yellow);
-
-			GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-		
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hOk_Gray);
-
-			GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-		
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-			
-		
-		std::snprintf(string, Priston::Text::Capacity(string),"%s",szMsg254 );
-		
-		//Draw_Text(menuPos[1].left,menuPos[1].top,string);
-		Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanMsg254.szMsg);
-
-
-		DeleteDC(sorDC);
-		ReleaseDC(g_hwnd, hdc );
-		
-		break;
-	case CLAN_AllEnd:	//클랜 끝나고 클리어하는셋팅부분.
-		break;
-		}
-#endif
 }
 
 
@@ -2578,7 +1646,6 @@ int i =0,nIconCount=0;
 
 void KeyFilter(char *szBuffer)
 {
-	#ifdef  USE_PROSTONTALE
 	int start;
 	int result=0;
 	
@@ -2659,5 +1726,4 @@ void KeyFilter(char *szBuffer)
 		SendMessage(hFocusWnd, EM_GETSEL, (WPARAM)&start, NULL);
 	}
 
-#endif
 }

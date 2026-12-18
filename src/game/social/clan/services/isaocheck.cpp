@@ -15,12 +15,10 @@
 #include "game/social/clan/tjclanDEF.h"
 #include "Language/language.h"
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 	#include "app/sinLinkHeader.h"
 	#include "app/HoLinkHeader.h"
 	#include "presentation/ui/text/HoTextFile.h"
 	#include "game/social/clan/cE_CViewClanInfo.h"
-#endif
 
 
 #include "game/social/clan/BMPsmooth.h"

@@ -1,7 +1,3 @@
-#ifdef USE_PROSTONTALE		//=========== «¡∏ÆΩ∫≈œº“Ω∫¿Œ∞ÊøÏ
-#else
-#include <windows.h>
-#endif
 //¿Ø¿˙¿« ≈¨∑£ø°º≠¿« «ˆ¿Á¿ßƒ°
 #define CLANUSER					100		//¿œπ›¿Ø¿˙
 #define CLANCHIP					101		//ØÖ
@@ -520,14 +516,9 @@ typedef struct {
 	smCHAR *TargetChar;        //Target Character
 
 
-#ifdef USE_PROSTONTALE		//=========== ∆˜∏ÆΩ∫≈œº“Ω∫¿Œ∞ÊøÏ
 	UiImageHandle	hClanMark;
 	UiImageHandle	hClanMark16;
 
-#else
-	HBITMAP				hClanMark;
-	HBITMAP				hClanMark16;
-#endif
 
 
 	//(status,StartMessageFlag) : 
@@ -583,7 +574,6 @@ public:
 
 
 	//PartyInterface ∏Æº“Ω∫..
-	#ifdef USE_PROSTONTALE		//=========== ∆˜∏ÆΩ∫≈œº“Ω∫¿Œ∞ÊøÏ
 	int	MatPartyBackGround;	//πË∞Ê
 	//int	hBoxCorner,hBoxLine;	//π⁄Ω∫±◊∏Æ±‚
 	int	hBox1,hBox2,hBox3,hBox4,hBox5,hBox6,hBox7,hBox8,hBox9; //π⁄Ω∫±◊∏Æ±‚
@@ -637,48 +627,6 @@ public:
 	char		szHelpMsg1[HELPMSG_MAX];
 	char		szErrorMsg[256];
 
-	#else
-	HBITMAP	hBox1,hBox2,hBox3,hBox4,hBox6,hBox7,hBox8,hBox9;
-
-	HBITMAP	MatPartyBackGround;
-	//HBITMAP	hBoxCorner,hBoxLine,hBoxLine1,OldBmp;
-	HBITMAP	hOk_Gray,hOk_Yellow; //»Æ¿Œ
-	HBITMAP	hCancel_Gray,hCancel_Yellow; //√Îº“
-	HBITMAP	hYes_Gray,hYes_Yellow; // øπ
-	HBITMAP	hNo_Gray,hNo_Yellow; //æ∆¥œø¿
-
-	HBITMAP	hMark,hClanName;
-	HBITMAP	hSecession[2];
-	HBITMAP	hClose[2];
-	HBITMAP	hIcon;
-	HBITMAP   hIcon_Click;
-	HBITMAP	hHelp1;
-	HBITMAP	hClinetMark;
-	HBITMAP	hServerMark;
-	HBITMAP	hWareHouse[2]; //∏∂øÏΩ∫∞° ¿ß∑Œ ø√∂Ûø‘¿ª∂ß
-	HBITMAP	hWHRight[2];
-	HBITMAP	hClanMark[2];
-	HBITMAP	hRemove[2];
-	HBITMAP	hClanRelease[2];
-	HBITMAP	hHelp[2];
-	HBITMAP	hOut[2];
-	HBITMAP	hButton_Box;
-	HBITMAP	hClanTitle;
-	HBITMAP	hRemoveToMenu[2];
-	HBITMAP	hScl_Bar;
-	HBITMAP	hScl_icon;
-	HBITMAP   hClanHelpIcon[CLANHELPICON_NUM][4]; //¿Ã¬˜ø¯ πËø≠∑Œ √≥∏Æ
-
-	HBITMAP   hTxt_Remove[2]; //√ﬂπÊ
-	HBITMAP   hTxt_Release[2]; //«ÿ√º
-	HBITMAP   hTxt_Mark[2]; //∏∂≈©
-	HBITMAP   hTxt_Help[2]; //µµøÚ∏ª
-	HBITMAP   hTxt_Secession[2]; //≈ª≈
-
-	//HWND		m_hClanName;	
-	char		szErrorMsg[256];
-
-	#endif
 
 	
 	int  nReleaseClanWon;		//ªË¡¶ ≈¨∑£ø¯
@@ -1305,90 +1253,6 @@ int GetNoticeUrl(char *url);
 #ifdef TJCLAN_CPP
 
 
-#ifndef USE_PROSTONTALE		//=============¿©µµø°º≠∏∏ ªÁøÎ«‘
-
-
-extern HWND    g_hwnd;
-/*///////////////////////////////////////////////////////////////////////////
-: «‘ºˆ  ∏Ì :  HBITMAP MakeDIBSection(char *Path)
-: «œ¥¬  ¿œ :  
-: ¿Œ    ¿⁄ : bmp∆ƒ¿œ¿ª¿–æÓº≠  DIB ºΩº«¿ª ∏∏µÈæÓ «⁄µÈ¿ª ∏Æ≈œ«—¥Ÿ.
-: π›»Ø  ∞™ :  
-///////////////////////////////////////////////////////////////////////////*/
-HBITMAP MakeDIBSection(DIBSectionBUF *Dibbuf)
-{
-	HANDLE hFile;
-	DWORD FileSize, dwRead;
-	BITMAPFILEHEADER fh;
-	HBITMAP hBit;
-	BITMAPINFO *ih;
-	PVOID pRaster;
-
-	// ∆ƒ¿œ¿ª ø¨¥Ÿ
-	hFile=CreateFile(Dibbuf->fname,GENERIC_READ,0,NULL,
-		OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
-	if (hFile==INVALID_HANDLE_VALUE) {
-		return NULL;
-	}
-
-	// ∆ƒ¿œ «Ï¥ıøÕ ¡§∫∏ ±∏¡∂√º(ªˆªÛ ≈◊¿Ã∫Ì ∆˜«‘)∏¶ ¿–æÓµÈ¿Œ¥Ÿ.
-	ReadFile(hFile,&fh,sizeof(BITMAPFILEHEADER),&dwRead,NULL);
-	FileSize=fh.bfOffBits-sizeof(BITMAPFILEHEADER);
-	ih=(BITMAPINFO *)malloc(FileSize);
-	ReadFile(hFile,ih,FileSize,&dwRead,NULL);
-
-	//ih->bmiHeader.biHeight =  -ih->bmiHeader.biHeight;
-	// DIB ºΩº«¿ª ∏∏µÈ∞Ì πˆ∆€ ∏ﬁ∏∏Æ∏¶ «“¥Á«—¥Ÿ.
-	hBit = CreateDIBSection(NULL,ih,DIB_RGB_COLORS,&pRaster,NULL,0);
-
-	if(Dibbuf != NULL) {				//¡§∫∏∏¶ ≥—∞‹¡ÿ¥Ÿ.
-		Dibbuf->hb = hBit;
-		Dibbuf->pixBuf = (void *)pRaster;
-	}
-
-
-	// ∑°Ω∫≈Õ µ•¿Ã≈Õ∏¶ ¿–æÓµÈ¿Œ¥Ÿ.
-	ReadFile(hFile,pRaster,fh.bfSize-fh.bfOffBits,&dwRead,NULL);
-	free(ih);
-	CloseHandle(hFile);
-	
-	return hBit;
-}
-
-void window_renderINIT()				//«—π¯
-{
-	static int cnt=0;
-	if(cnt != 0) return;
-	cnt = 1;
-
-	Dback.hb = 0;
-	Dback.pixBuf = 0;
-	wsprintf(Dback.fname, "stg0.bmp" );		//¿”Ω√
-	MakeDIBSection(&Dback);			//dib Section
-}
-
-void window_renderFLIP()					//«—π¯
-{
-	HDC hdc, sorDC;
-	hdc = GetDC(g_hwnd);
-	sorDC =CreateCompatibleDC(hdc );
-	SelectObject(sorDC , Dback.hb );
-
-	//«√∏Æ«Œ.
-	BitBlt(hdc, 0,0,
-			800, 600,
-			sorDC,0,0,SRCCOPY);
-
-	DeleteDC(sorDC);
-
-	ReleaseDC( g_hwnd, hdc);
-
-
-	//if(Dback.hb) {
-	//	DeleteObject( Dback.hb );
-	//}
-}
-#endif
 
 
 #endif

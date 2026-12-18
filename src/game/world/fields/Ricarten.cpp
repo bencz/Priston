@@ -31,15 +31,6 @@ void ConfigureRicarten(int& cnt)
 	sField[cnt].AddStageObject( "ricarten\\v-ani13.ASE" );
 	sField[cnt].AddStageObject( "ricarten\\v-ani14.ASE" );
 
-#ifdef	WORLDCUP_FIELD
-	////////////////////////////////////////////////////////////
-	sField[cnt].AddStageObject( "ricarten\\world_ani01.ASE" );
-	sField[cnt].AddStageObject( "ricarten\\world_ani02.ASE" );
-	sField[cnt].AddStageObject( "ricarten\\world_ani03.ASE" );
-	sField[cnt].AddStageObject( "ricarten\\world_ani04.ASE" );
-	sField[cnt].AddStageObject( "ricarten\\world_ani05.ASE" );
-	////////////////////////////////////////////////////////////
-#endif
 
 	sField[cnt].SetCenterPos( 2596 , -18738 );
 	sField[cnt].AddStartPoint( 2592 , -18566 );

@@ -2,14 +2,7 @@
 
 #include "Language/language.h"	//ÇØ¿Ü
 
-#ifndef USE_PROSTONTALE
-#define USE_PROSTONTALE
 
-#endif
-
-#ifdef PRISTON_ENABLE_LEGACY_VOICE_CHAT
-#define PARKMENU
-#endif
 
 #ifndef __CLANSUBCHIP__
 #define  __CLANSUBCHIP__

@@ -3856,48 +3856,6 @@ int HoEffectMgr::StartSkillDest(int x, int y, int z, int destX, int destY, int d
 
 
 		
-		#ifdef Making_SKILL_TORNADO3
-		//ktj : 새로 넣은부분 ==================================================start
-		//ktj : 미완 번개용
-		case SKILL_TORNADO3:
-		{
-			int timeObjectIndex = EmptyTimeObjectBufferIndex();
-			if(timeObjectIndex == -1)
-				return FALSE;
-
-			SetDynLight( x, y, z, 255, 100, 100, 255, 200 , 3);
-			HoEffectHitLine *effectLine;
-			//ktj : hologic.cpp에서 토네이도돌고난후 터지는 부분에 사용됨.
-			effectLine = new HoEffectHitLine();
-			effectLine->Start(x, y, z, destX, destY, destZ, 2);	//ktj : 1은 "SkillTornado3.ini";
-			//ktj : 새로넣음.
-			effectLine->Skill_n = SKILL_TORNADO3;
-
-			if(!AddTimeObject(EffectTimeObjectBuffer[timeObjectIndex], effectLine, 0)) return FALSE;
-			
-			
-			
-			
-			//ktj : 일단 삭제함.
-			//effectLine = new HoEffectHitLine();
-			//effectLine->Start(x, y+500, z, destX, destY+500, destZ, 2);	//ktj : 1은 "SkillTornado3.ini";
-			//ktj : 새로넣음.
-			//effectLine->Skill_n = SKILL_TORNADO3;
-
-			//if(!EffectTimeObjectBuffer[timeObjectIndex].AddObject(effectLine, 2))
-			//{
-			//	delete effectLine;
-			//	effectLine = NULL;
-			//	return FALSE;
-			//}
-			
-		
-
-			EffectTimeObjectBuffer[timeObjectIndex].Start();
-			break;
-		}
-		//==================================================end
-		#endif
 		
 
 
@@ -12069,9 +12027,6 @@ int InitEffect()
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\FireParticle1_blh.ini");
 	AnimDataMgr.ImageLoad("Effect\\ImageData\\ParticleMeteo1_blue.ini");	//블랙홀에쓰는 파티클
 
-	#ifdef Making_SKILL_TORNADO3
-	AnimDataMgr.ImageLoad("Effect\\ImageData\\SkillTornado3.ini");	//임시번개용
-	#endif
 	
 
 
@@ -12191,9 +12146,6 @@ int InitEffect()
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\FireParticle1_blh.ini");	//블랙홀의꼬리에다는 검은파티클
 	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\ParticleMeteo1_blue.ini");	//블랙홀터질때튀어나오는파티클(파란색임)
 
-	#ifdef Making_SKILL_TORNADO3
-	AnimDataMgr.SequenceLoad("Effect\\AnimationData\\SkillTornado3.ini");	//임시번개용 SKILL_TORNADO3
-	#endif
 	
 	if(smConfig.TextureQuality == 0 ||
 	   smConfig.TextureQuality == 1)

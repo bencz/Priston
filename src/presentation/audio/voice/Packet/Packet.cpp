@@ -27,17 +27,6 @@ VOID CPacket::Clear()
 =========================================================================================*/
 VOID CPacket::SetSelectCha(char *id,char *chaname, char *clanname,DWORD clannum)
 {
-#if 0
-	ZeroMemory(&m_sSelectCha,sizeof(SELECTCHA));
-	m_sSelectCha.index.dwIndex = INSIDE_SELECTCHA;
-	if(id != NULL)
-		strncpy(m_sSelectCha.szID,id,strlen(id));
-	if(chaname != NULL)
-		strncpy(m_sSelectCha.szChaName,chaname,strlen(chaname));
-	if(clanname !=NULL)
-		strncpy(m_sSelectCha.szClanName,clanname,strlen(clanname));
-	m_sSelectCha.dwClanNum = clannum;
-#endif
 	
 	
 	ZeroMemory(&m_userInfo,sizeof(m_userInfo));
@@ -171,22 +160,6 @@ VOID CPacket::Parsing()
 		break;
 
 
-#if 0
-	/*
-	case P_IDANDNAME:
-		m_SendIDandChaName = (P_IDandCHANANE*)memMapReadData;
-		break;
-		*/
-	case P_OUT:
-		m_SendOut = (P_Out*)memMapReadData;
-		break;
-		/*
-	case P_CLANINFO:
-		m_SendClanInfo = (Packet_CLANINFO*)memMapReadData;
-		break;
-		*/
-
-#endif
 
 	
 	}	

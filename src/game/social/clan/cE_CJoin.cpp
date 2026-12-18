@@ -9,13 +9,11 @@
 
 #include "game/social/clan/tjclanDEF.h"
 
-#ifdef USE_PROSTONTALE		//=========== ÇÁ¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 #include "Language/language.h"
 #include "presentation/ui/text/HoTextFile.h"
-#endif
 
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/cE_report.h"
@@ -241,10 +239,8 @@ void CLANEntity_JOIN::Main()
 				CLAN_ERROR_ret=CLAN_JOIN_After;		//¿¡·¯¸Þ´ºº¸¿©ÁØÈÄ ´Ù½Ã µ¹¾Æ°¥°÷.
 				nJoinAnswer = 1;
 
-#ifdef USE_PROSTONTALE		//=========== ÇÁ¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 
 				SendJoinClan();						//Å¬·£ °¡ÀÔ ½ÂÀÎ ¸Þ¼¼Áö º¸³»±â ( Àå¼ø¸ñ )
-#endif
 
 				break;
 			case 1:
@@ -345,7 +341,6 @@ void CLANEntity_JOIN::Main()
 			ANSdata.setReturnValue(-1);
 			
 			WebDB.Resume() ;		//À¥db¸¦ Àç°³ÇÑ´Ù.//Å¬·£¿øÀ¸·Î °¡ÀÔ½ÃÅ´
-#ifdef USE_PROSTONTALE		//=========== ÇÁ¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 					WebDB.joinClanMember(cldata.szID,cldata.gserver,cldata.ChaName,
 				//Å¬·£ÀÌ¸§	//Å¬·£¿øÀ¸·Î µî·ÏÇÒ»ç¶÷ÀÇ Ä¶¸¯ÅÍÀÌ¸§, Å¬·£¿øÀ¸·Î µî·ÏÇÒ»ç¶÷id
 				cldata.name, cldata.clanJoinCharID,  cldata.clanJoinID, sinChar->Level, cldata.clanJoinJob ,cldata.clanJoinLevel,cldata.isSubChip);//Å¸ÀÓ
@@ -353,11 +348,6 @@ void CLANEntity_JOIN::Main()
 			DebugMessage("CLAN_JOIN_chip¿¡¼­ WebDB.joinClanMember(¾ÆÀÌµð : %s,°ÔÀÓ¼­¹ö : %s,Å¬·£Àå : %s,Å¬·£ÀÌ¸§ : %s, °¡ÀÔÇÒ Ä³¸¯ÅÍ : %s,  °¡ÀÔÇÒ ¾ÆÀÌµð : %s, ·¹º§ : %d, Àâ : %d" ,cldata.szID,cldata.gserver,cldata.ChaName,cldata.name, cldata.clanJoinCharID,  cldata.clanJoinID, sinChar->Level, sinChar->JOB_CODE );
 #endif
 
-#else
-					WebDB.joinClanMember(cldata.szID,cldata.gserver,cldata.ChaName,
-				//Å¬·£ÀÌ¸§	//Å¬·£¿øÀ¸·Î µî·ÏÇÒ»ç¶÷ÀÇ Ä¶¸¯ÅÍÀÌ¸§, Å¬·£¿øÀ¸·Î µî·ÏÇÒ»ç¶÷id
-				cldata.name, cldata.clanJoinCharID,  cldata.clanJoinID,70  ,1,50,cldata.isSubChip);
-#endif
 
 	
 
@@ -550,13 +540,8 @@ void CLANEntity_JOIN::menuInit(int num)
 	switch(num){		
 		case CLAN_CLANWONOVER:
 			menuSu = 3;
-			#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 			bx = 32;
 			by = 16;
-			#else
-			bx = 32;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x + BUTTON1_X;		//È®ÀÎ
 			menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -566,13 +551,8 @@ void CLANEntity_JOIN::menuInit(int num)
 			menuPos[1].left = BackStartPos.x + clanClanWonOver.pos.x;
 			menuPos[1].top = BackStartPos.y + clanClanWonOver.pos.y;
 
-					#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 			bx = 64;
 			by = 16;
-			#else
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//È®ÀÎ
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
@@ -580,13 +560,8 @@ void CLANEntity_JOIN::menuInit(int num)
 			break;
 		case CLANUSER_JOIN:
 			menuSu = 3;
-			#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 			bx = 32;
 			by = 16;
-			#else
-			bx = 32;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x + BUTTON1_X;		//È®ÀÎ
 			menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -596,13 +571,8 @@ void CLANEntity_JOIN::menuInit(int num)
 			menuPos[1].left = BackStartPos.x + clanClanJoinMsg.pos.x;
 			menuPos[1].top = BackStartPos.y + clanClanJoinMsg.pos.y;
 
-					#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 			bx = 64;
 			by = 16;
-			#else
-			bx = 64;
-			by = 16;
-			#endif
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//È®ÀÎ
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
@@ -613,13 +583,8 @@ void CLANEntity_JOIN::menuInit(int num)
 			//Å¬·£¯…ÀÌ °¡ÀÔÇÏ¶ó°í ±ÇÀ¯ÇÒ¶§ »ó´ëÆí¿¡°Ô ¶ß´Â ¸Þ´º  =================================START
 	
 			menuSu = 5;
-			#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 			bx = 32;
 			by = 16;
-			#else
-			bx = 32;
-			by = 16;
-			#endif
 
 			menuPos[0].left = BackStartPos.x +  BUTTON2_X;		//yes
 			menuPos[0].top =  BackStartPos.y +   BUTTON2_Y;
@@ -627,13 +592,8 @@ void CLANEntity_JOIN::menuInit(int num)
 			menuPos[0].bottom = menuPos[0].top + by;
 
 
-			#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 			bx = 32;
 			by = 16;
-			#else
-			bx = 32;
-			by = 16;
-			#endif
 
 			menuPos[1].left = BackStartPos.x +  BUTTON3_X;		//no
 			menuPos[1].top =  BackStartPos.y +   BUTTON3_Y;
@@ -651,26 +611,16 @@ void CLANEntity_JOIN::menuInit(int num)
 			menuPos[3].right = menuPos[3].left + 280;
 			menuPos[3].bottom = menuPos[3].top + 250;
 
-			#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 			bx = 64;
 			by = 16;
-			#else
-			bx = 64;
-			by = 16;
-			#endif
 
 			menuPos[4].left = BackStartPos.x + BUTTON2_BOX_X;		//yes Å×µå¸® ¹Ú½º
 			menuPos[4].top = BackStartPos.y +BUTTON2_BOX_Y;
 			menuPos[4].right = menuPos[4].left + bx;
 			menuPos[4].bottom = menuPos[4].top + by;
 
-			#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 			bx = 64;
 			by = 16;
-			#else
-			bx = 64;
-			by = 16;
-			#endif
 
 			menuPos[5].left = BackStartPos.x + BUTTON3_BOX_X;		//no Å×µå¸® ¹Ú½º
 			menuPos[5].top = BackStartPos.y +BUTTON3_BOX_Y;
@@ -685,7 +635,6 @@ void CLANEntity_JOIN::menuInit(int num)
 void CLANEntity_JOIN::Draw()
 {
 	char string[256];
-#ifdef USE_PROSTONTALE		//=========== Æ÷¸®½ºÅÏ¼Ò½ºÀÎ°æ¿ì
 	switch(C_menuN){
 		case CLAN_CLANWONOVER:
 			DrawSprite(menuPos[2].left,menuPos[2].top, hButton_Box,  0, 0, 48, 23, 1);		
@@ -715,162 +664,6 @@ void CLANEntity_JOIN::Draw()
 			Draw_C_Text(string, menuPos[3].left, menuPos[3].top);		
 			break;
 	}
-#else
-	HDC destdc;
-	HDC hdc;
-	HDC sorDC;
-	BITMAP bit;
-	int bx,by;
-	switch(C_menuN){
-		case CLAN_CLANWONOVER:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);		
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off½ºÅ©¸°¼³Á¤.
-			SelectObject(sorDC, hButton_Box);		
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-			if(menuMouseOver[0] > 0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}		
-			
-			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanClanWonOver.szMsg);
-
-			
-			
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-		case CLANUSER_JOIN:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);		
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off½ºÅ©¸°¼³Á¤.
-			SelectObject(sorDC, hButton_Box);		
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-			if(menuMouseOver[0] > 0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}		
-			
-			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			Text_Out(destdc,menuPos[1].left,menuPos[1].top,szUserJoin);
-
-			
-			
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-
-		case CLAN_JOIN:
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);
-		destdc = CreateCompatibleDC(hdc);
-		SelectObject(destdc, Dback.hb );		//off½ºÅ©¸°¼³Á¤.
-
-		SelectObject(sorDC,hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;		
-		BitBlt(destdc,menuPos[4].left,menuPos[4].top,menuPos[4].right,menuPos[4].bottom,sorDC,0,0,SRCCOPY);
-
-		SelectObject(sorDC,hButton_Box);
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;		
-		BitBlt(destdc,menuPos[5].left,menuPos[5].top,menuPos[5].right,menuPos[5].bottom,sorDC,0,0,SRCCOPY);
-
-		if(menuMouseOver[0]>0)
-		{
-			SelectObject(sorDC, hYes_Yellow);
-
-			GetObject(hYes_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);			
-		}
-		else
-		{
-			SelectObject(sorDC, hYes_Gray);
-
-			GetObject(hYes_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		if(menuMouseOver[1]>0)
-		{
-			SelectObject(sorDC, hCancel_Yellow);
-
-			GetObject(hCancel_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hCancel_Gray);
-
-			GetObject(hCancel_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			
-			BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-		}
-		
-		
-		//wsprintf(string,szJoin,cldata.szJoinClanName,cldata.szJoinClanChipName);
-		std::snprintf(string, Priston::Text::Capacity(string),clanJoin.szMsg,cldata.szJoinClanName,cldata.szJoinClanChipName);
-		//DrawText(GetDC(g_hwnd),string,-1,&rect,DT_LEFT | DT_WORDBREAK);
-		Text_Out(destdc,menuPos[3].left,menuPos[3].top,string);
-	
-
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-		break;
-	}
-#endif
 
 }
 

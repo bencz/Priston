@@ -1,8 +1,4 @@
-#ifdef PRISTONSQLDLL_EXPORTS
-#define PRISTONSQLDLL_API __declspec(dllexport)
-#else
 #define PRISTONSQLDLL_API __declspec(dllimport)
-#endif
 
 
 //1) 로그인시 

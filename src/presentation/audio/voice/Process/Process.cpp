@@ -15,50 +15,6 @@ extern HWND hwnd; //프리스턴 핸들
 
 
 
-#if 0//ktj
-
-//라이브러리를 사용하면 dll함수사용시 일반함수처럼 사용가능해서 편리하게 쓸수있다.
-//lib의 경로는 항상 프로젝트의 루트에서부터 써줘야 찾을수 있으므로 주의
-#pragma comment(lib, "tjboy/HookDll.lib") 
-#include "../../khook.h"
-UINT  g_uMsg = 0;
-
-//훅킹dll에서 보내줄 메시지번호
-#define WM_KEYBOARDHOOK_ACTIVITY (WM_USER + 11)
-//////////////////////////////////////////////////////
-//
-// dll의 스타트 함수
-//
-//////////////////////////////////////////////////////
-void dll_open()
-{
-	g_uMsg = WM_KEYBOARDHOOK_ACTIVITY;
-	
-	if (InstallKeyboardHook (hwnd, g_uMsg))
-		fd2("Hook installed OK\n");
-	else
-		fd2("Hook install FAILED\n");
-} 
-
-//////////////////////////////////////////////////////
-//
-// dll의 end 함수(*.lib안쓸때 써야되는건데 일단남겨둠)
-//
-//////////////////////////////////////////////////////
-void dll_close()
-{
-#if 0
-	if(Hook != NULL) {
-		UnhookWindowsHookEx(Hook);
-		//DLL을 메모리에서 제거.
-		FreeLibrary(hLib);
-		Hook = NULL;
-	}
-#endif
-
-}
-
-#endif
 
 extern char UserAccount[256];		//id가 들어있는 버퍼
 extern char	szConnServerName[16];	//접속한 서버이름이 들어있는 버퍼
@@ -293,11 +249,6 @@ VOID CProcess::Main()
 	{
 	case INSIDE_GAMELOGIN:
 
-#if 0
-		m_Packet.SetLogin(UserAccount);
-		m_cMemMap->WriteMemoryMap((char*)&m_Packet.GetGameLogin());
-		SendMessage(m_hRemoteWnd,WM_CALLMEMMAP,(WPARAM)0,0);
-#endif
 
 		//ktj : ip, port보낸다.
 		IPPORT ipport;
@@ -483,27 +434,6 @@ VOID CProcess::SetStep(int step)
 
 
 //===========================================================================//
-#if 0
-VOID CProcess::SetSelectCha(char *id,char *chaname, char *clanname,DWORD clannum)
-{
-	if(!m_IsStart) return;
-	
-	//ktj : 여기서 데이타만 저장한후 보내야 될경우에만 보내는 처리를 해야할듯.
-	ZeroMemory(&m_userInfo,sizeof(m_userInfo));
-	m_userInfo.sIndex.dwIndex = INSIDE_USERINFO;
-	if(id != NULL)
-		strncpy(m_userInfo.szID,id,strlen(id));
-	if(chaname != NULL)
-		strncpy(m_userInfo.szCharName, chaname,strlen(chaname));
-	if(clanname !=NULL)
-		strncpy(m_userInfo.szClanName,clanname,strlen(clanname));
-	m_userInfo.dwClanNum = clannum;
-
-
-	//보낼경우에는 이렇게
-	m_nStep = INSIDE_USERINFO;
-}
-#endif
 
 int firstFlag = 0;
 VOID CProcess::SetSelectCha(char *id,char *chaname, char *clanname,DWORD clannum, int utype)

@@ -217,9 +217,6 @@ void cCHARSTATUS::Release()
 /*----------------------------------------------------------------------------*
 *							     그리기  
 *-----------------------------------------------------------------------------*/	
-#ifdef PRISTON_ENABLE_LEGACY_VOICE_CHAT
-extern BOOL bMic;
-#endif //마이크
 void cCHARSTATUS::Draw()
 {
 
@@ -261,18 +258,10 @@ void cCHARSTATUS::Draw()
 			if(NoticeChatIndex == 1){
 				DrawSprite(10,460 , lpChatLine,0,0,287,3);
 				//마이크 
-#ifdef PRISTON_ENABLE_LEGACY_VOICE_CHAT
-				if(bMic)
-					dsDrawTexImage( sinMatMike , 283, 464, 32, 32 , 255 );
-#endif   //기본 팅창    
 			}
 			else
 			{
 				//마이크
-#ifdef PRISTON_ENABLE_LEGACY_VOICE_CHAT
-				if(bMic)
-					dsDrawTexImage( sinMatMike , 283, 409, 32, 32 , 255 );
-#endif   //기본 팅창    
 			}
 			
 		}

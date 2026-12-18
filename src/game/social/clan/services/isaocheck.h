@@ -1,8 +1,6 @@
 #ifndef __ISAOCHECK_H__
 #define __ISAOCHECK_H__
-#ifndef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 #include "game/social/clan/cE_CViewClanInfo.h"
-#endif
 
 #define SAVE_DIR	"savedata\\clanDATA"
 #define SAVE_EXE	"cl"

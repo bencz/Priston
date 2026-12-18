@@ -8,14 +8,12 @@
 
 #include "game/social/clan/tjclanDEF.h"
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 
 	#include "app/sinLinkHeader.h"
 	#include "app/HoLinkHeader.h"
 	#include "Language/language.h"
 	#include "presentation/ui/text/HoTextFile.h"
 
-#endif
 
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/cE_report.h"
@@ -51,7 +49,6 @@ CViewClanInfo::~CViewClanInfo()
 	int i;
 	for(i=0; i<CLAN_MAX; i++)
 	{
-#ifdef USE_PROSTONTALE
 		if(ClanInfo[i].hClanMark){
 			ClanInfo[i].hClanMark->Release();
 			ClanInfo[i].hClanMark = NULL;
@@ -61,9 +58,6 @@ CViewClanInfo::~CViewClanInfo()
 			ClanInfo[i].hClanMark32->Release();
 			ClanInfo[i].hClanMark32 = NULL;
 		}
-#else
-		DeleteObject(ClanInfo[i].hClanMark);
-#endif
 	}
 
 	//DeleteCriticalSection(&cs);
@@ -129,7 +123,6 @@ int CViewClanInfo::readFILE_ClanInfo(DWORD clanNum)
 	//strcpy(ClanUnique,&szClanNum[3]);
 
 	
-	#ifdef  USE_PROSTONTALE	
 	ClanInfo[nCount].dwTime = GetCurrentTime();
 	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,GServer,ClanUnique);
 	/*
@@ -172,26 +165,6 @@ int CViewClanInfo::readFILE_ClanInfo(DWORD clanNum)
 		return nCount;
 	}
 	else return 0;
-	#else
-	ClanInfo[nCount].dwTime = GetCurrentTime();
-	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s.rep",CLANINFO_DIR,szConnServerName,GServer,ClanUnique);
-	FILE *fp;
-	fp = fopen(szTemp,"rb");
-	fread(&ClanInfo[nCount].ClanInfoHeader,sizeof(CLANINFOHEADER),1,fp);
-	fclose(fp);
-	std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,ClanUnique,SAVE_EXE);
-	ClanInfo[nCount].hClanMark  = (HBITMAP)LoadImage(NULL,szTemp,
-						IMAGE_BITMAP,
-						0,0,LR_LOADFROMFILE);	
-	if(ClanInfo[nCount].hClanMark != NULL){
-		ClanInfo[nCount].nStatus =2;
-		return nCount;
-	}
-	else return 0;
-
-	
-
-	#endif
 
 #ifdef CLAN_DEBUG
 	DebugMessage("CViewClanInfo::readFILE_ClanInfo(클랜번호 : %d)",clanNum);
@@ -383,7 +356,6 @@ int CViewClanInfo::Search_Files(char *clanNum)
 			return 0;
 		}
 		else{	
-			#ifdef  USE_PROSTONTALE
 			std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,szClanNum,SAVE_EXE);
 			UiImageHandle ld = NULL;
 			ld = LoadUiImage(szTemp);
@@ -395,25 +367,6 @@ int CViewClanInfo::Search_Files(char *clanNum)
 				return 1;
 			}
 			else return 0;
-			#else
-			std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,GServer,szClanNum,SAVE_EXE);
-			HBITMAP ld = NULL;
-			ld = (HBITMAP)LoadImage(NULL,szTemp,
-						IMAGE_BITMAP,
-						0,0,LR_LOADFROMFILE);	
-			
-			if(ld != NULL){
-
-				
-
-				DeleteObject(ld);
-				
-				ld = NULL;
-
-				return 1;
-			}
-			else return 0;
-			#endif
 	
 		}
 	}
@@ -642,14 +595,11 @@ int clanINFO_result2(int ret_code, char *marknum,CLANINFO *ci)
 	 std::snprintf(szTemp, Priston::Text::Capacity(szTemp),"%s\\%s\\%s_%s_16.%s",CLANINFO_DIR,szConnServerName,ci->ClanInfoHeader.Gserver,
 				ci->ClanInfoHeader.UniqueClaClanInfo_nNum,SAVE_EXE);
 
-#ifdef  USE_PROSTONTALE
 	 if(ci->hClanMark != NULL){
 		ci->hClanMark->Release();
 		ci->hClanMark = NULL;
 	}
 	 ci->hClanMark = LoadUiImage(szTemp);
-#else
-#endif
 
 	//downClanSu--;
 	//is_allDown();
@@ -1047,19 +997,11 @@ void CViewClanInfo::SortDelete()
 			nLowTime = i;
 		}
 	}
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 	if(ClanInfo[nLowTime].hClanMark !=NULL){
 
 		ClanInfo[nLowTime].hClanMark->Release();
 		ClanInfo[nLowTime].hClanMark = NULL;
 	}
-#else
-	if(ClanInfo[nLowTime].hClanMark !=NULL){
-
-		DeleteObject(ClanInfo[nLowTime].hClanMark);
-		
-	}
-#endif
 	ZeroMemory(&ClanInfo[nLowTime],sizeof(CLANINFO));
 }
 
@@ -1188,14 +1130,7 @@ void CViewClanInfo::ReadToFile(char *file,int count)
 void CViewClanInfo::ReadToImage(char *file,int count)
 {	
 					
-	#ifdef  USE_PROSTONTALE
 	ClanInfo[count].hClanMark = LoadUiImage(file);
-	#else			
-	ClanInfo[count].hClanMark = (HBITMAP)LoadImage(NULL,file,
-				IMAGE_BITMAP,
-				0,0,LR_LOADFROMFILE);
-	
-	#endif					
 }
 
 

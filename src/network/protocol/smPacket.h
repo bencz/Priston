@@ -329,10 +329,6 @@
 //물약 갯수 오류 확인 - 물약 겹친수를 1로 초기화 
 #define smTRANSCODE_CLEARPOTION			0x50320320
 
-#ifdef _CHECK_MESH
-//아이템메쉬 조작검사 첵크섬값
-#define smTRANSCODE_CHECK_ITEMMESH		0x50320330
-#endif
 
 
 

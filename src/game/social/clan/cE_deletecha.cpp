@@ -5,13 +5,11 @@
 
 #include "game/social/clan/tjclanDEF.h"
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 
 	#include "app/sinLinkHeader.h"
 	#include "app/HoLinkHeader.h"
 	#include "Language/language.h"
 	#include "presentation/ui/text/HoTextFile.h"
-#endif
 
 
 #include "game/social/clan/tjclan.h"
@@ -85,15 +83,6 @@ void CLANEntity_deletecha::Main()
 				nHowDeleteChaFlag = 0;
 
 
-#ifdef VOICE_CHAT
-			   if(bCheckClan)
-			   {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   NULL,0, cldata.myPosition);
-				   //bCheckClan = FALSE;
-
-			   }
-#endif
 
 				
 				break;
@@ -121,15 +110,6 @@ void CLANEntity_deletecha::Main()
 					
 				}
 				
-#ifdef VOICE_CHAT
-				if(bCheckClan)
-			    {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   cldata.name,(DWORD)atoi(cldata.ClanMark), cldata.myPosition);
-				   //bCheckClan = FALSE;
-
-			    }
-#endif
 	
 				
 				break;
@@ -529,7 +509,6 @@ void CLANEntity_deletecha::Main()
 
 void CLANEntity_deletecha::Draw()
 {
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	switch(C_menuN){
 		case CLAN_DELETECHA_RELEASECLAN_BEFORE:
 			DrawSprite(menuPos[3].left,menuPos[3].top, hButton_Box,  0, 0, 48, 23, 1);
@@ -570,216 +549,6 @@ void CLANEntity_deletecha::Draw()
 			Draw_C_Text(szDeleteChaSecessionFinish, menuPos[1].left, menuPos[1].top);
 			break;
 	}
-#else
-	HDC hdc,sorDC,destdc;
-	BITMAP bit;
-	int bx,by;
-
-	switch(C_menuN){
-		case CLAN_DELETECHA_RELEASECLAN_BEFORE:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off스크린설정.
-
-			SelectObject(sorDC,hButton_Box);
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;		
-			BitBlt(destdc,menuPos[3].left,menuPos[3].top,menuPos[3].right,menuPos[3].bottom,sorDC,0,0,SRCCOPY);
-			
-
-			SelectObject(sorDC,hButton_Box);
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;		
-			BitBlt(destdc,menuPos[4].left,menuPos[4].top,menuPos[4].right,menuPos[4].bottom,sorDC,0,0,SRCCOPY);
-			if(menuMouseOver[0] >0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;
-			
-				
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;
-			
-				
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			if(menuMouseOver[1] >0)
-			{
-				SelectObject(sorDC, hCancel_Yellow);
-				GetObject(hCancel_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;
-
-				BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hCancel_Gray);
-				GetObject(hCancel_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;
-
-				BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-			}			
-			Text_Out(destdc,menuPos[2].left,menuPos[2].top,szDeleteChaReleaseBefore);
-			
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-		case CLAN_DELETECHA_RELEASECLAN:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);	
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off스크린설정.
-
-             	SelectObject(sorDC, hButton_Box);
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-
-			if(menuMouseOver[0] > 0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			
-			Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDeleteChaReleaseFinish);
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-		case CLAN_DELETECHA_SECESSION_BEFORE:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off스크린설정.
-
-			SelectObject(sorDC,hButton_Box);
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;		
-			BitBlt(destdc,menuPos[3].left,menuPos[3].top,menuPos[3].right,menuPos[3].bottom,sorDC,0,0,SRCCOPY);
-			
-
-			SelectObject(sorDC,hButton_Box);
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;		
-			BitBlt(destdc,menuPos[4].left,menuPos[4].top,menuPos[4].right,menuPos[4].bottom,sorDC,0,0,SRCCOPY);
-			if(menuMouseOver[0] >0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;
-			
-				
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;
-			
-				
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			if(menuMouseOver[1] >0)
-			{
-				SelectObject(sorDC, hCancel_Yellow);
-				GetObject(hCancel_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;
-
-				BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hCancel_Gray);
-				GetObject(hCancel_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;
-
-				BitBlt(destdc,menuPos[1].left,menuPos[1].top,menuPos[1].right,menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-			}			
-			Text_Out(destdc,menuPos[2].left,menuPos[2].top,szDeleteChaSecessionBefore);
-			
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-		case CLAN_DELETECHA_SECESSION:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);	
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off스크린설정.
-
-             	SelectObject(sorDC, hButton_Box);
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-
-			if(menuMouseOver[0] > 0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			
-			Text_Out(destdc,menuPos[1].left,menuPos[1].top,szDeleteChaSecessionFinish);
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-	}
-#endif
 }
 
 void CLANEntity_deletecha::menuInit(int num)
@@ -789,13 +558,8 @@ void CLANEntity_deletecha::menuInit(int num)
 		case CLAN_DELETECHA_RELEASECLAN_BEFORE:
 			menuSu = 5;
 			
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-			bx = 32;
-			by = 16;
-			#endif
 
 			menuPos[0].left = BackStartPos.x +BUTTON2_X;		//확인
 			menuPos[0].top = BackStartPos.y +BUTTON2_Y;
@@ -803,14 +567,8 @@ void CLANEntity_deletecha::menuInit(int num)
 			menuPos[0].bottom = menuPos[0].top + by;
 
 
-		#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-			
-			bx = 32;
-			by = 16;
-			#endif
 
 			menuPos[1].left = BackStartPos.x +BUTTON3_X;		//취소
 			menuPos[1].top = BackStartPos.y +BUTTON3_Y;
@@ -825,26 +583,16 @@ void CLANEntity_deletecha::menuInit(int num)
 			menuPos[2].bottom	=menuPos[2].top +	180;
 
 			//확인, 취소 테두리 박스
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[3].left = BackStartPos.x + BUTTON2_BOX_X;		//확인 테두리 박스
 			menuPos[3].top = BackStartPos.y + BUTTON2_BOX_Y;
 			menuPos[3].right = menuPos[3].left + bx;
 			menuPos[3].bottom = menuPos[3].top + by;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[4].left = BackStartPos.x + BUTTON3_BOX_X;		//취소 테두리 박스
 			menuPos[4].top = BackStartPos.y + BUTTON3_BOX_Y;
@@ -855,13 +603,8 @@ void CLANEntity_deletecha::menuInit(int num)
 		case CLAN_DELETECHA_RELEASECLAN:
 			menuSu = 3;			
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 64;
-			#else
-			bx = 64;
-			by = 64;
-			#endif
 			menuPos[0].left = BackStartPos.x +BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y +BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -874,13 +617,8 @@ void CLANEntity_deletecha::menuInit(int num)
 			menuPos[1].bottom	=menuPos[1].top +180;
 
 			//확인 테두리
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인 테두리 박스
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
@@ -890,13 +628,8 @@ void CLANEntity_deletecha::menuInit(int num)
 		case CLAN_DELETECHA_SECESSION_BEFORE:
 			menuSu = 5;
 			
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-			bx = 32;
-			by = 16;
-			#endif
 
 			menuPos[0].left = BackStartPos.x +BUTTON2_X;		//확인
 			menuPos[0].top = BackStartPos.y +BUTTON2_Y;
@@ -904,14 +637,8 @@ void CLANEntity_deletecha::menuInit(int num)
 			menuPos[0].bottom = menuPos[0].top + by;
 
 
-		#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
-			#else
-			
-			bx = 32;
-			by = 16;
-			#endif
 
 			menuPos[1].left = BackStartPos.x +BUTTON3_X;		//취소
 			menuPos[1].top = BackStartPos.y +BUTTON3_Y;
@@ -926,26 +653,16 @@ void CLANEntity_deletecha::menuInit(int num)
 			menuPos[2].bottom	=menuPos[2].top +	180;
 
 			//확인, 취소 테두리 박스
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[3].left = BackStartPos.x + BUTTON2_BOX_X;		//확인 테두리 박스
 			menuPos[3].top = BackStartPos.y + BUTTON2_BOX_Y;
 			menuPos[3].right = menuPos[3].left + bx;
 			menuPos[3].bottom = menuPos[3].top + by;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[4].left = BackStartPos.x + BUTTON3_BOX_X;		//취소 테두리 박스
 			menuPos[4].top = BackStartPos.y + BUTTON3_BOX_Y;
@@ -956,13 +673,8 @@ void CLANEntity_deletecha::menuInit(int num)
 		case CLAN_DELETECHA_SECESSION:
 			menuSu = 3;			
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 64;
-			#else
-			bx = 64;
-			by = 64;
-			#endif
 			menuPos[0].left = BackStartPos.x +BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y +BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -975,13 +687,8 @@ void CLANEntity_deletecha::menuInit(int num)
 			menuPos[1].bottom	=menuPos[1].top +180;
 
 			//확인 테두리
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 68;
 			by = 27;
-			#else
-			bx = 68;
-			by = 27;
-			#endif
 
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인 테두리 박스
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;

@@ -7,13 +7,11 @@
 
 #include "game/social/clan/tjclanDEF.h"
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 
 	#include "app/sinLinkHeader.h"
 	#include "app/HoLinkHeader.h"
 	#include "Language/language.h"
 	#include "presentation/ui/text/HoTextFile.h"
-#endif
 
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/cE_isclanmember.h"
@@ -89,15 +87,6 @@ void CLANEntity_IsClanMember::Main()
 #ifdef CLAN_DEBUG
 			DebugMessage("CLAN_isClanWon에서 무등록");
 #endif     
-#ifdef VOICE_CHAT
-			   if(bCheckClan)
-			   {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   NULL,0, cldata.myPosition);
-				   //bCheckClan = FALSE;
-
-			   }
-#endif
 
 				
 				break;
@@ -134,15 +123,6 @@ void CLANEntity_IsClanMember::Main()
 						C_menuN2=0;
 						C_menuN=MYCLAN_UPDATE;
 				}
-#ifdef VOICE_CHAT
-				if(bCheckClan)
-			    {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   cldata.name,(DWORD)atoi(cldata.ClanMark), cldata.myPosition);
-				   //bCheckClan = FALSE;
-
-			    }
-#endif
 				
 #ifdef CLAN_DEBUG
 			DebugMessage("CLAN_isClanWon에서 클랜원등록");
@@ -186,15 +166,6 @@ void CLANEntity_IsClanMember::Main()
 #ifdef CLAN_DEBUG
 			DebugMessage("CLAN_isClanWon에서 클랜장");
 #endif				
-#ifdef VOICE_CHAT
-			if(bCheckClan)
-			 {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   cldata.name,(DWORD)atoi(cldata.ClanMark), cldata.myPosition);
-				   //bCheckClan = FALSE;
-
-			 }
-#endif
 				
 				
 				break;
@@ -212,15 +183,6 @@ void CLANEntity_IsClanMember::Main()
 #ifdef CLAN_DEBUG
 			DebugMessage("CLAN_isClanWon에서 클랜이해체된 클랜원");
 #endif
-#ifdef VOICE_CHAT
-			if(bCheckClan)
-			 {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   NULL,0, cldata.myPosition);
-				   //bCheckClan = FALSE;
-
-			 }
-#endif
 				break;
 			
 			case 3: //클랜이 해체됨  클랜 장
@@ -237,15 +199,6 @@ void CLANEntity_IsClanMember::Main()
 				}
 #ifdef CLAN_DEBUG
 			DebugMessage("CLAN_isClanWon에서 클랜이 해체됨  클랜 장");
-#endif
-#ifdef VOICE_CHAT
-			if(bCheckClan)
-			 {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   NULL,0, cldata.myPosition);
-				   //bCheckClan = FALSE;
-
-			 }
 #endif
 				break;
 			case 5: //부클랜칩일경우
@@ -285,15 +238,6 @@ void CLANEntity_IsClanMember::Main()
 			DebugMessage("CLAN_isClanWon에서 클랜원등록");
 #endif				
 				
-#ifdef VOICE_CHAT
-			if(bCheckClan)
-			 {
-				   g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-					   cldata.name,(DWORD)atoi(cldata.ClanMark), cldata.myPosition);
-				   //bCheckClan = FALSE;
-
-			 }
-#endif
 				break;
 			case 100:
 				WebDB.Suspend();

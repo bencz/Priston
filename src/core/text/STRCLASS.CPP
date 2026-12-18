@@ -701,13 +701,11 @@ void __cdecl CStrClass::Format(LPCTSTR lpszFormat, ...)
 			nItemLen = lstrlenA(va_arg(argList, LPCSTR));
 			nItemLen = std::max(1, nItemLen);
 			break;
-#ifndef _MAC
 		case 's'|FORCE_UNICODE:
 		case 'S'|FORCE_UNICODE:
 			nItemLen = static_cast<int>(wcslen(va_arg(argList, LPWSTR)));
 			nItemLen = std::max(1, nItemLen);
 			break;
-#endif
 		}
 
 		// adjust nItemLen for strings

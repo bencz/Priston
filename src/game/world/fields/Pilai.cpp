@@ -63,16 +63,6 @@ void ConfigurePilai(int& cnt)
 	sField[cnt].AddStageObject( "forever-fall\\piani-43.ase" );
 
 
-#ifdef	WORLDCUP_FIELD
-	////////////////////////////////////////////////////////////
-	sField[cnt].AddStageObject( "forever-fall\\ani_world01.ASE" );
-	sField[cnt].AddStageObject( "forever-fall\\ani_world02.ASE" );
-	sField[cnt].AddStageObject( "forever-fall\\ani_world03.ASE" );
-	sField[cnt].AddStageObject( "forever-fall\\ani_world04.ASE" );
-	sField[cnt].AddStageObject( "forever-fall\\ani_world05.ASE" );
-	sField[cnt].AddStageObject( "forever-fall\\ani_world06.ASE" );
-	////////////////////////////////////////////////////////////
-#endif
 
 
 	sField[cnt].AddWarpGate( 2000 , 72907 , 474 , 64 , 32 );					// ¿‘±∏

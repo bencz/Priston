@@ -2651,9 +2651,7 @@ int DrawMessage( int x, int y, char *message, int lineSize, int boxAttrib )
 BOOL TextGetDC( )
 {
 	renderDevice.GetUiTextDC(&ChatMessage.TextDC);
-#ifndef dsTextLineOut_ENGLISH	
 	SetBkMode( ChatMessage.TextDC, TRANSPARENT );
-#endif
 
 	return TRUE;
 }
@@ -2661,11 +2659,9 @@ BOOL TextGetDC( )
 BOOL TextReleaseDC( )
 {
 
-#ifndef dsTextLineOut_ENGLISH
 	if ( ChatMessage.OldFont )
 		SelectObject( ChatMessage.TextDC, ChatMessage.OldFont );
 	renderDevice.ReleaseUiTextDC(ChatMessage.TextDC);
-#endif
 	return TRUE;
 }
 
@@ -2677,41 +2673,20 @@ BOOL TextSelectObject( HFONT font )
 		ChatMessage.OldFont = ( HFONT )SelectObject( ChatMessage.TextDC, font );
 	}
 
-#ifdef dsTextLineOut_ENGLISH
-	TEXTMETRIC textMetric; 
-	GetTextMetrics(ChatMessage.TextDC, &textMetric);
-	EngSetFont(textMetric.tmMaxCharWidth);
-
-	if(ChatMessage.OldFont)
-		SelectObject( ChatMessage.TextDC, ChatMessage.OldFont);
-	renderDevice.ReleaseUiTextDC(ChatMessage.TextDC);
-
-	//TextReleaseDC();
-#endif
 
 	return TRUE;
 }
 BOOL TextSetColor( COLORREF color )
 {
-#ifndef dsTextLineOut_ENGLISH	
 	SetTextColor( ChatMessage.TextDC, color );
-#endif
 
-#ifdef  dsTextLineOut_ENGLISH
-	EngSetColor(color);
-#endif
 	return TRUE;
 }
 
 BOOL dsTextLineOut( int x, int y, char *lpszString, int nCount )
 {
-#ifndef dsTextLineOut_ENGLISH
 	dsTextLineOut( ChatMessage.TextDC, x, y, lpszString, nCount );
-#endif
 
-#ifdef	dsTextLineOut_ENGLISH
-	EngdsTextLineOut(x, y, lpszString, nCount);
-#endif
 	return TRUE;
 }
 

@@ -1580,19 +1580,6 @@ int rsRECORD_DBASE::ResotrRecordData( smCHAR_INFO *lpCharInfo , sITEM *lpItems ,
 			}
 		}
 
-#ifdef _DELETE_FUCKIN_ITEM
-		if ( sRecordItem.sItemInfo.CODE==(sinOR1|sin21) ||
-				sRecordItem.sItemInfo.CODE==(sinOA1|sin21)
-
-			/*sRecordItem.sItemInfo.CODE==(sinOR1|sin22) ||
-				sRecordItem.sItemInfo.CODE==(sinOR1|sin23) ||
-				sRecordItem.sItemInfo.CODE==(sinOR1|sin24)*/
-			)
-			{
-				memcpy( &sItem_Buff.sItemInfo , &sRecordItem.sItemInfo , sizeof( sITEMINFO ) );
-				OverDay_Item_Delete( &sItem_Buff );
-			}
-#endif
 
 		if ( DeleteEventItem_TimeOut( &sRecordItem.sItemInfo )==TRUE ) {
 			//이벤트 아이템 날짜맞춰 제거
@@ -2738,7 +2725,6 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 			return -5;
 		}
 
-#ifndef _SERVER_MODE_OLD			//구버전 호환용
 
 		if ( lpPlayInfo->smCharInfo.Level>0 && 
 			TransRecordData.smCharInfo.Level>=6 && 
@@ -2889,7 +2875,6 @@ int rsRECORD_DBASE::RecvRecordDataFromClient( TRANS_RECORD_DATAS *lpTransRecord 
 		}
 
 
-#endif
 
 	//필연적인 선물 아이템
 	TransRecordData.smCharInfo.sPresentItem[0] = lpPlayInfo->sLowLevel_PresentItem[0];

@@ -1,8 +1,6 @@
 #ifndef __AUTH_H__
 #define __AUTH_H__
-#ifndef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 #include "game/social/clan/cE_CViewClanInfo.h"
-#endif
 
 
 //DEFINE_YCY

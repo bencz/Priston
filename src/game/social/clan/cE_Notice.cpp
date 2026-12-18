@@ -6,13 +6,11 @@
 
 #include "game/social/clan/tjclanDEF.h"
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 
 	#include "app/sinLinkHeader.h"
 	#include "app/HoLinkHeader.h"
 	#include "Language/language.h"
 	#include "presentation/ui/text/HoTextFile.h"
-#endif
 
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/tjScroll.h"
@@ -263,7 +261,6 @@ void CLANEntity_Notice::Draw()
 {
  	int i,nCap = 0 ,nIconPos =0;
 
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	switch(C_menuN){
 		case CLAN_DRAWNOTICE:
 			DrawSprite(menuPos[2].left,menuPos[2].top, hButton_Box,  0, 0, 48, 23, 1);		
@@ -328,98 +325,6 @@ void CLANEntity_Notice::Draw()
 			}
 			break;
 	}
-#else
-	HDC hdc;
-	HDC sorDC;
-	BITMAP bit;
-	int bx,by;	
-
-	switch(C_menuN){
-		HDC destdc;	
-		case CLAN_DRAWNOTICE:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);		
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off스크린설정.
-			SelectObject(sorDC, hButton_Box);
-			
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-			if(menuMouseOver[0] > 0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}		
-			
-			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			//Text_Out(destdc,menuPos[1].left,menuPos[1].top,szNotice);
-			//Text_Out(destdc,menuPos[1].left,menuPos[1].top,"경고메세지");
-
-			SelectObject(sorDC, hClanName);
-			GetObject(hClanName,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			BitBlt(destdc,menuPos[3].left,menuPos[3].top,menuPos[3].right,menuPos[3].bottom,sorDC,0,0,SRCCOPY);
-
-			Text_Out(destdc,menuPos[3].left + 50,menuPos[3].top+10,"안    내");
-
-
-			SelectObject(sorDC, hLine);
-			GetObject(hLine,sizeof(BITMAP),&bit);
-			StretchBlt(destdc,menuPos[4].left,menuPos[4].top,403,16,sorDC,0,0,16,16,SRCCOPY);
-
-			
-			for(i = 0; i < nHeight_Count[m_nNoticeCount]; i++)
-			{
-				if(i > HEIGHT_MAX) break;
-				Text_Out(destdc,menuPos[1].left,menuPos[1].top + nCap,szNotice[i - nScl_Bar]);
-				nCap += 20;
-			}
-
-			nIconPos = 5;
-			if(nHeight_Count[m_nNoticeCount] > HEIGHT_MAX)
-			{
-						
-				SelectObject(sorDC,hScl_Bar);
-				GetObject(hScl_Bar,sizeof(BITMAP),&bit);		
-				BitBlt(destdc,menuPos[nIconPos].left,menuPos[nIconPos].top,menuPos[nIconPos].right,menuPos[nIconPos].bottom,sorDC,0,0,SRCCOPY);
-				nIconPos+=1;
-
-				//SelectObject(sorDC,hScl_icon);
-				//GetObject(hScl_icon,sizeof(BITMAP),&bit);
-				//BitBlt(destdc,scrIconPos.left,scrIconPos.top,16,16,sorDC,0,0,SRCCOPY);
-				//nIconPos+=1;
-			
-
-			}
-			
-
-			
-
-			
-			
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-	}
-
-#endif
 }
 
 
@@ -428,21 +333,12 @@ void CLANEntity_Notice::menuInit(int num)
 	int bx =0, by = 0;
 	int nScrollPos=0;
 	nScl_Bar = 0;
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-#else
-	BITMAP	bit;
-#endif
 	switch(num){	
 		case CLAN_DRAWNOTICE:
 			menuSu = 6;
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
 			
-			#else
-			bx = 32;
-			by = 16;
-			#endif
 			menuPos[0].left = NOTICE_X + 185 + 9;		//확인
 			menuPos[0].top = NOTICE_Y + 381 + 4 - 50;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -452,40 +348,22 @@ void CLANEntity_Notice::menuInit(int num)
 			menuPos[1].left = NOTICE_X + 30;
 			menuPos[1].top = NOTICE_Y + 70 - 50;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			#endif
 			menuPos[2].left = NOTICE_X + 185 ;		//확인
 			menuPos[2].top = NOTICE_Y + 381-50;
 			menuPos[2].right = menuPos[2].left + bx;
 			menuPos[2].bottom = menuPos[2].top + by;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			GetObject(hLine,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			#endif
 			menuPos[3].left = NOTICE_X + 115 + 18;//BUTTON1_BOX_X;		//확인
 			menuPos[3].top =  77-50;//BUTTON1_BOX_Y;
 			menuPos[3].right = menuPos[2].left + bx;
 			menuPos[3].bottom = menuPos[2].top + by;
 
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			#endif
 			menuPos[4].left = NOTICE_X + 7;
 			menuPos[4].top = 105-50;
 			menuPos[4].right = menuPos[4].left + bx;
@@ -496,13 +374,8 @@ void CLANEntity_Notice::menuInit(int num)
 
 			if(nHeight_Count[m_nNoticeCount]> HEIGHT_MAX)			
 			{
-				#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 				bx = 16;
 				by = 16;
-				#else
-				bx = 16;
-				by = 16;
-				#endif
 
 				menuPos[nScrollPos].left = BackStartPos.x + NOTICE_SCROLLBAR_LEFT;
 				menuPos[nScrollPos].top =  BackStartPos.y + 20 - 50;//SCROOBAR_TOP ;

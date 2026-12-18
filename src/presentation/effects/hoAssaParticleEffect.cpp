@@ -20,61 +20,6 @@
 #include <algorithm>
 
 //#define _PARK_DEBUG_
-#ifdef _PARK_DEBUG_
-int AssaTest_Shot(POINT3D *pPosi, int n)
-{
-
-	////chrEachMaster  적위치
-	////lpCurPlayer  내위치
-
-	switch(n)
-	{
-	case 0:
- 		if(chrEachMaster)
-			Mokova_SkillAttack(lpCurPlayer);
-		break;
-	case 1:
-		if(lpCurPlayer)
-			
-		break;
-	case 2:
-		if(lpCurPlayer)
-			KingSpider_SkillAttack(lpCurPlayer);
-		break;
-	case 3:
-		if(lpCurPlayer)
-			Seto_SkillAttack(lpCurPlayer);
-		break;
-	case 4:
-		if(chrEachMaster)
-			Mokova_NomalAttack(chrEachMaster);
-		//StartEffect( lpCurPlayer->pX,lpCurPlayer->pY+48*fONE,lpCurPlayer->pZ, EFFECT_RETURN1 );
-		//ParkAssaParticle_MonsterIceValentoBody(chrEachMaster);
-		break;
-	case 5:
-		
-		//ParkAssaParticle_ChaosKara2(chrEachMaster);
-		break;
-	case 6:
-		
-		//ParkAssaParticle_ChaosKaraSkill_Monster(chrEachMaster);
-		break;
-	case 7:
-		
-		
-		//ParkAssaParticle_ChaosKaraSkill_User(lpCurPlayer);
-		//ParkAssaParticle_MonsterIceValentoBody(chrEachMaster);
-		break;
-	case 8:
-		
-		//Valento_Body(chrEachMaster,60000);
-		//ParkAssaParticle_MonsterIceValentoBody(chrEachMaster);
-		break;
-	}
-	
-	return true;
-}
-#endif
 
 /*----------------------------------------------------------------------------*
 * Line파티클이 모이는 함수.

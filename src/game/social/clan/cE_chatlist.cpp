@@ -9,14 +9,12 @@
 
 #include "game/social/clan/tjclanDEF.h"
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 
 	#include "app/sinLinkHeader.h"
 	#include "app/HoLinkHeader.h"
 	#include "Language/language.h"
 	#include "presentation/ui/text/HoTextFile.h"
 
-#endif
 
 #include "game/social/clan/tjclan.h"
 
@@ -42,16 +40,9 @@
 #include "presentation/audio/voice/YgyHeader.h"
 
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
-#else
-extern int MouseDblClick;		//tjclan.cpp
-#endif
 
 extern int TJmb2[3];
 
-#ifdef PRISTON_ENABLE_LEGACY_VOICE_CHAT
-extern int vrunRuning;
-#endif					//vrun.dat의 실행여부
 
 
 // 박철호 (상렬씨 부분)
@@ -142,7 +133,6 @@ CLANEntity_chatting::CLANEntity_chatting()
 
 CLANEntity_chatting::~CLANEntity_chatting()
 {
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	if(hChatListBoxTitle != NULL)
 	{
 		hChatListBoxTitle->Release();
@@ -237,80 +227,6 @@ CLANEntity_chatting::~CLANEntity_chatting()
 		hBtnCloseToolTip=NULL;
 	}
 
-#else
-	if(hChatListBoxLine != NULL)
-	{
-		DeleteObject(hChatListBoxLine);
-	}
-	if(hChatListBoxTitle != NULL)
-	{
-		DeleteObject(hChatListBoxTitle);
-	}
-	
-	for(int i= 0; i< 2; i++)
-	{
-		if(hButtonClose[i] != NULL)
-		{
-			DeleteObject(hButtonClose[i]);
-		}
-		if(hClanWon[i] != NULL)
-		{
-			DeleteObject(hClanWon[i]);
-		}
-		if(hChatIcon[i] != NULL)
-		{
-			DeleteObject(hChatIcon[i]);
-		}
-		//박철호
-#ifdef PARKMENU
-		if(hMicOption[i] != NULL)
-		{
-			DeleteObject(hMicOption[i]);
-		}
-		if(hMicVOLUPDOWN[i] != NULL)
-		{
-			DeleteObject(hMicVOLUPDOWN[i]);
-		}
-#endif
-	}
-	
-#ifdef PARKMENU
-	if(hMicOptTitle!=NULL)
-	{
-		DeleteObject(hMicOptTitle);
-	}
-	if(hMicSortLine!=NULL)
-	{
-		DeleteObject(hMicSortLine);
-	}
-	if(hMicONBack!=NULL)
-	{
-		DeleteObject(hMicONBack);
-	}
-	if(hMicONChk!=NULL)
-	{
-		DeleteObject(hMicONChk);
-	}
-	if(hMicVolBar!=NULL)
-	{
-		DeleteObject(hMicVolBar);
-	}
-	if(hMicOptToolTip!=NULL)
-	{
-		DeleteObject(hMicOptToolTip);
-	}
-#endif
-	//박철호
-	if(hClanChatToolTip!=NULL)
-	{
-		DeleteObject(hClanChatToolTip);
-	}
-	if(hBtnCloseToolTip!=NULL)
-	{
-		DeleteObject(hBtnCloseToolTip);
-	}
-
-#endif
 	
 
 }
@@ -326,7 +242,6 @@ int CLANEntity_chatting::Init(int Life)
 
 void CLANEntity_chatting::Close()
 {
-#ifdef USE_PROSTONTALE
 	if(	hMark  ) {   hMark->Release();  hMark = NULL;}
 
 	//######################################################################################
@@ -424,7 +339,6 @@ void CLANEntity_chatting::Close()
 	}
 	//######################################################################################
 
-#endif
 }
 
 
@@ -461,9 +375,7 @@ void CLANEntity_chatting::chat_WhisperPartyPlayer2(int num)
 	else {
 		cN_PressfDBL = cN_Pressf;
 		cN_Pressf = 0;
-		#ifdef  USE_PROSTONTALE
 		WhisperPartyPlayer( szChatClanWon[  (cN_PressfDBL - 4)  ]   );
-		#endif
 	}
 	//원클릭 =================================================== end
 }
@@ -491,10 +403,8 @@ void CLANEntity_chatting::chat_WhisperPartyPlayer(int num)
 		}
 
 		cN_PressfDBL = cN_Pressf ;
-		#ifdef  USE_PROSTONTALE
 		//WhisperPartyPlayer( cldata.clanWon[  (cN_PressfDBL - 4)  ]   );
 		WhisperPartyPlayer( szChatClanWon[  (cN_PressfDBL - 4)  ]   );
-		#endif
 	}
 	//더블클릭 ================================================= end
 }
@@ -617,7 +527,6 @@ void CLANEntity_chatting::Main()
 				Priston::Text::Copy(uniqueclanmark,&cldata.ClanMark[3]);
 
 				std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,server,uniqueclanmark,SAVE_EXE);
-#ifdef  USE_PROSTONTALE
 
 				if( strcmp(szFile_hMark, szFile) != 0) {
 					Priston::Text::Copy(szFile_hMark, szFile);
@@ -638,12 +547,6 @@ void CLANEntity_chatting::Main()
 					}
 				}
 					
-#else
-				hMark = (HBITMAP)LoadImage(NULL,szFile,
-							IMAGE_BITMAP,
-							0,0,
-							LR_LOADFROMFILE);
-#endif
 
 
 				ChatList_CmenuN = CLAN_DISPLAY_OPEN;	//stats가 0이면 6명이하이므로 더 모집하라는메시지보냄
@@ -757,11 +660,7 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 		//ygy : 꼭 살릴것
 
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		if(MOUSE0_2())			
-		#else
-		if(MOUSE0())
-		#endif
 		{	
 
 			
@@ -798,11 +697,7 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 			case 9:
 			case 10:
 			case 11:
-				#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 				MOUSE0_2()=0;
-				#else
-				MOUSE0() = 0;
-				#endif						
 
 				//클랜원이 있는것만 첵크야하므로.
 				if( cldata.clanWon[  (i - 4) +  nScl_Bar  ][0] != 0 ) 
@@ -838,10 +733,8 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 				//Chatting_button = !Chatting_button;
 
 				//클랜 채팅 모드 설정
-				#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 				int IsClanChatting();
 				IsClanChatting();
-				#endif
 
 
 				//banisF[0] = !banisF[0];
@@ -849,20 +742,11 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 				//bIsClose = TRUE;				
 				//AddSize = 0;
 				//cnt = 0;
-				#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 				MOUSE0_2()=0;
-				#else
-				C_menuN = CLAN_DISPLAY_CLOSE;
-				MOUSE0()=0;
-				bIsClose = TRUE;				
-				AddSize = 0;
-				cnt = 0;
-				#endif		
 				
 				break;	
 			case 1:
 				
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 				ChatList_CmenuN = CHATLIST_END;				
 				//C_menuN2 = -1;		
 				cnt=0;
@@ -878,12 +762,6 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 				bOpenChatList = FALSE;
 				//동료, 친구창에 전해주는 메뉴번호
 				ret_menuN = 3;
-#else
-				ChatList_CmenuN = CLAN_DISPLAY_CLOSE;
-				bIsClose = TRUE;				
-				AddSize = 0;
-				cnt = 0;
-#endif
 
 #ifdef PARKMENU
 				g_nMicBtn = 0;
@@ -964,7 +842,6 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 #ifdef PARKMENU
 			void fd2( char *fmt, ...);
 				case 24:
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 					MOUSE0_2()=0;
 					if(g_nMicBtn==1)
 						g_nMicBtn = 0;
@@ -980,23 +857,19 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 							}
 						}
 					}
-#endif
 				break;
 
 				//마이크 옵션창 종료버튼을 눌렀다.
 				// 박철호
 				case 25:
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 					MOUSE0_2()=0;
 					if(g_nMicBtn==1)
 						g_nMicBtn = 0;
-#endif
 				break;
 
 				//마이크 on버튼을 눌렀다.
 				// 박철호
 				case 26:
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 					MOUSE0_2()=0;
 					if(bMic==FALSE)
 					{
@@ -1004,13 +877,11 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 						void ParkSetMicOnOFF();
 						ParkSetMicOnOFF();
 					}
-#endif
 				break;
 
 				//마이크 off버튼을 눌렀다.
 				// 박철호
 				case 27:
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 					MOUSE0_2()=0;
 					if(bMic==TRUE)
 					{
@@ -1018,13 +889,11 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 						void ParkSetMicOnOFF();
 						ParkSetMicOnOFF();
 					}
-#endif
 				break;
 
 				//마이크 볼륨다운버튼을 눌렀다.
 				// 박철호
 				case 28:
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 					MOUSE0_2()=0;
 					if(micInit!=0)
 					{
@@ -1047,13 +916,11 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 						}
 						//cmix.SetVolume(1);//볼륨다운
 					}
-#endif
 				break;
 
 				//마이크 볼륨업버튼을 눌렀다.
 				// 박철호
 				case 29:
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 					MOUSE0_2()=0;
 					if(micInit!=0)
 					{
@@ -1076,7 +943,6 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 						}
 						//cmix.SetVolume(0);//볼륨업
 					}
-#endif
 				break;
 #endif
 			default:
@@ -1105,9 +971,7 @@ extern BOOL IsDrawGuideHelp; //휠충동을 막기 위해서 사용
 			case 23:			
 
 				//DoubleClick(i);
-				#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 				chat_WhisperPartyPlayer(-1);
-				#endif
 
 				MouseDblClick=0;
 				break;
@@ -1265,18 +1129,7 @@ void CLANEntity_chatting::menuInit(int num)
 	
 	switch(num){		
 	case CLAN_DISPLAY_INFO:
-#ifdef PRISTON_ENABLE_LEGACY_VOICE_CHAT
-		if(vrunRuning==0)			//vrun.dat 가 실행안됬다
-		{
-			ChatList_menuSu = 23;
-		}
-		else if (vrunRuning==1)		//vrun.dat 가 실행되었다
-		{
-			ChatList_menuSu = 30;		
-		}
-#else
 		ChatList_menuSu = 23;
-#endif
 		nScl_Bar =0;
 		SortClanWonList();
 		server = cldata.ClanMark[0];
@@ -1286,7 +1139,6 @@ void CLANEntity_chatting::menuInit(int num)
 
 
 		std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
-#ifdef  USE_PROSTONTALE
 
 		if( strcmp(szFile_hMark, szFile) != 0) {
 			Priston::Text::Copy(szFile_hMark, szFile);
@@ -1319,37 +1171,18 @@ void CLANEntity_chatting::menuInit(int num)
 		}
 		*/
 			
-#else
-		if(hMark == NULL){
-			hMark = (HBITMAP)LoadImage(NULL,szFile,
-							IMAGE_BITMAP,
-							0,0,
-							LR_LOADFROMFILE);
-
-		}
-#endif
 
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 20;
 		by = 20;
-		#else		
-		bx = 20;
-		by = 20;
-		#endif
 		
 		ChatList_menuPos[0].left = CHATICON_X;//174;		//yes
 		ChatList_menuPos[0].top = CHATICON_Y;//353;
 		ChatList_menuPos[0].right = ChatList_menuPos[0].left + bx;
 		ChatList_menuPos[0].bottom = ChatList_menuPos[0].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 20;
 		by = 20;
-		#else		
-		bx = 20;
-		by = 20;
-		#endif
 
 		ChatList_menuPos[1].left =  CHATCLOSE_X;//254		//no
 		ChatList_menuPos[1].top =   CHATICON_Y; //353
@@ -1357,26 +1190,16 @@ void CLANEntity_chatting::menuInit(int num)
 		ChatList_menuPos[1].bottom = ChatList_menuPos[1].top + by;
 
 		//yes, no 테두리 박스
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 68;
 		by = 27;
-		#else		
-		bx = 68;
-		by = 27;
-		#endif
 
 		ChatList_menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;//166;		//yes 테두리 박스
 		ChatList_menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;//348
 		ChatList_menuPos[2].right = ChatList_menuPos[2].left + bx;
 		ChatList_menuPos[2].bottom = ChatList_menuPos[2].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 68;
 		by = 27;
-		#else		
-		bx = 68;
-		by = 27;;
-		#endif
 
 		ChatList_menuPos[3].left = BackStartPos.x + BUTTON2_BOX_X;	//246	//no 테두리 박스
 		ChatList_menuPos[3].top = BackStartPos.y + BUTTON2_BOX_Y;//348
@@ -1387,104 +1210,64 @@ void CLANEntity_chatting::menuInit(int num)
 
 		
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 13;
 		by = 17;
-		#else
-		bx = 13;
-		by = 17;
-		#endif
 
 		ChatList_menuPos[4].left =   CHATING_CLANWON_LIST_X;	//246	//no 테두리 박스
 		ChatList_menuPos[4].top =  CHATING_CLANWON_LIST_Y;//348
 		ChatList_menuPos[4].right = ChatList_menuPos[4].left + bx;
 		ChatList_menuPos[4].bottom = ChatList_menuPos[4].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 13;
 		by = 17;
-		#else
-		bx = 13;
-		by = 17;
-		#endif
 
 		ChatList_menuPos[5].left =   CHATING_CLANWON_LIST_X;	
 		ChatList_menuPos[5].top =  CHATING_CLANWON_LIST_Y+(CHATING_CLANWON_LIST_CAP*1);
 		ChatList_menuPos[5].right = ChatList_menuPos[5].left + bx;
 		ChatList_menuPos[5].bottom = ChatList_menuPos[5].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 13;
 		by = 17;
-		#else
-		bx = 13;
-		by = 17;
-		#endif
 
 		ChatList_menuPos[6].left = CHATING_CLANWON_LIST_X;		
 		ChatList_menuPos[6].top = CHATING_CLANWON_LIST_Y+(CHATING_CLANWON_LIST_CAP*2);
 		ChatList_menuPos[6].right = ChatList_menuPos[6].left + bx;
 		ChatList_menuPos[6].bottom = ChatList_menuPos[6].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 13;
 		by = 17;
-		#else
-		bx = 13;
-		by = 17;
-		#endif
 
 		ChatList_menuPos[7].left = CHATING_CLANWON_LIST_X;	
 		ChatList_menuPos[7].top = CHATING_CLANWON_LIST_Y+(CHATING_CLANWON_LIST_CAP*3);
 		ChatList_menuPos[7].right = ChatList_menuPos[7].left + bx;
 		ChatList_menuPos[7].bottom = ChatList_menuPos[7].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 13;
 		by = 17;
-		#else
-		bx = 13;
-		by = 17;
-		#endif
 
 		ChatList_menuPos[8].left = CHATING_CLANWON_LIST_X;	
 		ChatList_menuPos[8].top = CHATING_CLANWON_LIST_Y+(CHATING_CLANWON_LIST_CAP*4);
 		ChatList_menuPos[8].right = ChatList_menuPos[8].left + bx;
 		ChatList_menuPos[8].bottom = ChatList_menuPos[8].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 13;
 		by = 17;
-		#else
-		bx = 13;
-		by = 17;
-		#endif
 
 		ChatList_menuPos[9].left = CHATING_CLANWON_LIST_X;	
 		ChatList_menuPos[9].top = CHATING_CLANWON_LIST_Y+(CHATING_CLANWON_LIST_CAP*5);
 		ChatList_menuPos[9].right = ChatList_menuPos[9].left + bx;
 		ChatList_menuPos[9].bottom = ChatList_menuPos[9].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 13;
 		by = 17;
-		#else
-		bx = 13;
-		by = 17;
-		#endif
 
 		ChatList_menuPos[10].left = CHATING_CLANWON_LIST_X;	
 		ChatList_menuPos[10].top = CHATING_CLANWON_LIST_Y+(CHATING_CLANWON_LIST_CAP*6);
 		ChatList_menuPos[10].right = ChatList_menuPos[10].left + bx;
 		ChatList_menuPos[10].bottom = ChatList_menuPos[10].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 13;
 		by = 17;
-		#else
-		bx = 13;
-		by = 17;
-		#endif
 
 		ChatList_menuPos[11].left = CHATING_CLANWON_LIST_X;	
 		ChatList_menuPos[11].top = CHATING_CLANWON_LIST_Y+(CHATING_CLANWON_LIST_CAP*7);
@@ -1501,13 +1284,8 @@ void CLANEntity_chatting::menuInit(int num)
 		if(nClanWon_Num > CHATING_DISPLAY_MAX)
 		{
 			
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 16;
 			by = 16;
-			#else
-			bx = 16;
-			by = 16;
-			#endif
 
 
 			ChatList_menuPos[nMenuPos].left =  CHATLIST_SBAR_X;
@@ -1548,13 +1326,8 @@ void CLANEntity_chatting::menuInit(int num)
 
 
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 64;
 		by = 17;
-		#else
-		bx = 64;
-		by = 17;
-		#endif
 
 		ChatList_menuPos[16].left = ChatList_menuPos[4].left + 35;	
 		ChatList_menuPos[16].top = ChatList_menuPos[4].top;	
@@ -1599,13 +1372,8 @@ void CLANEntity_chatting::menuInit(int num)
 		
 //////////////// 박철호 /////////////////////////////
 #ifdef PARKMENU
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 20;
 		by = 20;
-		#else		
-		bx = 20;
-		by = 20;
-		#endif
 		
 		//박철호
 		//마이크 옵션버튼
@@ -1614,13 +1382,8 @@ void CLANEntity_chatting::menuInit(int num)
 		ChatList_menuPos[24].right = ChatList_menuPos[24].left + bx;
 		ChatList_menuPos[24].bottom = ChatList_menuPos[24].top + by;
 		
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 20;
 		by = 20;
-		#else		
-		bx = 20;
-		by = 20;
-		#endif
 		
 		//박철호
 		//옵션창 닫기버튼
@@ -1629,13 +1392,8 @@ void CLANEntity_chatting::menuInit(int num)
 		ChatList_menuPos[25].right = ChatList_menuPos[25].left + bx;
 		ChatList_menuPos[25].bottom = ChatList_menuPos[25].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 20;
 		by = 20;
-		#else		
-		bx = 20;
-		by = 20;
-		#endif
 		
 		//박철호
 		//마이크 on 버튼
@@ -1644,13 +1402,8 @@ void CLANEntity_chatting::menuInit(int num)
 		ChatList_menuPos[26].right = ChatList_menuPos[26].left + bx;
 		ChatList_menuPos[26].bottom = ChatList_menuPos[26].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 20;
 		by = 20;
-		#else		
-		bx = 20;
-		by = 20;
-		#endif
 		
 		//박철호
 		//마이크 off버튼
@@ -1659,13 +1412,8 @@ void CLANEntity_chatting::menuInit(int num)
 		ChatList_menuPos[27].right = ChatList_menuPos[27].left + bx;
 		ChatList_menuPos[27].bottom = ChatList_menuPos[27].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 20;
 		by = 20;
-		#else		
-		bx = 20;
-		by = 20;
-		#endif
 		
 		//박철호
 		//마이크 볼륨 down버튼
@@ -1674,13 +1422,8 @@ void CLANEntity_chatting::menuInit(int num)
 		ChatList_menuPos[28].right = ChatList_menuPos[28].left + bx;
 		ChatList_menuPos[28].bottom = ChatList_menuPos[28].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 20;
 		by = 20;
-		#else		
-		bx = 20;
-		by = 20;
-		#endif
 		
 		//박철호
 		//마이크 볼륨 up버튼
@@ -1696,26 +1439,16 @@ void CLANEntity_chatting::menuInit(int num)
 		ChatList_menuSu = 9;		
 		nScl_Bar =0;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 20;
 		by = 20;
-		#else		
-		bx = 20;
-		by = 20;
-		#endif
 		
 		ChatList_menuPos[0].left = BackStartPos.x + CHATICON_X;//174;		//yes
 		ChatList_menuPos[0].top = BackStartPos.y + CHATICON_Y;//353;
 		ChatList_menuPos[0].right = ChatList_menuPos[0].left + bx;
 		ChatList_menuPos[0].bottom = ChatList_menuPos[0].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 20;
 		by = 20;
-		#else		
-		bx = 20;
-		by = 20;
-		#endif
 
 		ChatList_menuPos[1].left = BackStartPos.x + CHATCLOSE_X;//254		//no
 		ChatList_menuPos[1].top = BackStartPos.y + CHATICON_Y; //353
@@ -1723,26 +1456,16 @@ void CLANEntity_chatting::menuInit(int num)
 		ChatList_menuPos[1].bottom = ChatList_menuPos[1].top + by;
 
 		//yes, no 테두리 박스
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 68;
 		by = 27;
-		#else		
-		bx = 68;
-		by = 27;
-		#endif
 
 		ChatList_menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;//166;		//yes 테두리 박스
 		ChatList_menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;//348
 		ChatList_menuPos[2].right = ChatList_menuPos[2].left + bx;
 		ChatList_menuPos[2].bottom = ChatList_menuPos[2].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 68;
 		by = 27;
-		#else		
-		bx = 68;
-		by = 27;;
-		#endif
 
 		ChatList_menuPos[3].left = BackStartPos.x + BUTTON2_BOX_X;	//246	//no 테두리 박스
 		ChatList_menuPos[3].top = BackStartPos.y + BUTTON2_BOX_Y;//348
@@ -1750,13 +1473,8 @@ void CLANEntity_chatting::menuInit(int num)
 		ChatList_menuPos[3].bottom = ChatList_menuPos[3].top + by;
 
 		//===============리스트 시작 부분=====================
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 139;
 		by = 30;
-		#else
-		bx = 139;
-		by = 30;
-		#endif
 
 		ChatList_menuPos[4].left = BackStartPos.x + 10;	//246	//no 테두리 박스
 		ChatList_menuPos[4].top = BackStartPos.y + 55;//348
@@ -1766,52 +1484,32 @@ void CLANEntity_chatting::menuInit(int num)
 
 		//=================================================
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 139;
 		by = 30;
-		#else
-		bx = 139;
-		by = 30;
-		#endif
 
 		ChatList_menuPos[4].left = BackStartPos.x +  CHATING_CLANWON_LIST_X;	//246	//no 테두리 박스
 		ChatList_menuPos[4].top = BackStartPos.y + CHATING_CLANWON_LIST_Y;//348
 		ChatList_menuPos[4].right = ChatList_menuPos[4].left + bx;
 		ChatList_menuPos[4].bottom = ChatList_menuPos[4].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 139;
 		by = 30;
-		#else
-		bx = 139;
-		by = 30;
-		#endif
 
 		ChatList_menuPos[5].left = BackStartPos.x +  CHATING_CLANWON_LIST_X;	
 		ChatList_menuPos[5].top = BackStartPos.y + CHATING_CLANWON_LIST_Y+(CHATING_CLANWON_LIST_CAP*1);
 		ChatList_menuPos[5].right = ChatList_menuPos[5].left + bx;
 		ChatList_menuPos[5].bottom = ChatList_menuPos[5].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 139;
 		by = 30;
-		#else
-		bx = 139;
-		by = 30;
-		#endif
 
 		ChatList_menuPos[6].left = BackStartPos.x +  CHATING_CLANWON_LIST_X;		
 		ChatList_menuPos[6].top = BackStartPos.y + CHATING_CLANWON_LIST_Y+(CHATING_CLANWON_LIST_CAP*2);
 		ChatList_menuPos[6].right = ChatList_menuPos[6].left + bx;
 		ChatList_menuPos[6].bottom = ChatList_menuPos[6].top + by;
 
-		#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 		bx = 139;
 		by = 30;
-		#else
-		bx = 139;
-		by = 30;
-		#endif
 
 		ChatList_menuPos[7].left = BackStartPos.x +  CHATING_CLANWON_LIST_X;	
 		ChatList_menuPos[7].top = BackStartPos.y + CHATING_CLANWON_LIST_Y+(CHATING_CLANWON_LIST_CAP*3);
@@ -1828,13 +1526,8 @@ void CLANEntity_chatting::menuInit(int num)
 		if(nClanWon_Num > CHATING_DISPLAY_MAX)
 		{
 			
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 16;
 			by = 16;
-			#else
-			bx = 16;
-			by = 16;
-			#endif
 
 
 			ChatList_menuPos[nMenuPos].left = BackStartPos.x + CHATLIST_SBAR_X;
@@ -1873,16 +1566,6 @@ void CLANEntity_chatting::Draw()
 	ZeroMemory(szDrawMenuMsg,sizeof(char)*2024);
 	int nMenuPos  =0;
 
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-#else
-
-
-
-
-	
-	int j =0;
-
-#endif
 
 
 	//ChatListBoxX=0;
@@ -2032,7 +1715,6 @@ void CLANEntity_chatting::SortClanWonList()
 
 void CLANEntity_chatting::Load2()
 {
-	#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	hChatListBoxLine = 
 		CreateTextureMaterial( "image\\party\\party_win.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 
@@ -2045,12 +1727,10 @@ void CLANEntity_chatting::Load2()
 		CreateTextureMaterial( "image\\party\\quest_win.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 #endif
 
-#endif
 }
 
 void CLANEntity_chatting::Load()
 {
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	hChatListBoxLine = 
 		CreateTextureMaterial( "image\\party\\party_win.tga" , 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 
@@ -2097,67 +1777,11 @@ void CLANEntity_chatting::Load()
 	hClanChatToolTip = LoadUiImage("image\\party\\ButtonInfo-chatting.bmp");
 	hBtnCloseToolTip = LoadUiImage("image\\party\\ButtonInfo-5.bmp");
 
-#else
-	hChatListBoxLine = (HBITMAP)LoadImage(NULL,"image\\party\\party_win.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hChatListBoxTitle =  (HBITMAP)LoadImage(NULL,"image\\party\\title-clan.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hChatIcon[0] = (HBITMAP)LoadImage(NULL,"image\\party\\ButtonChatting_.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hChatIcon[1] = (HBITMAP)LoadImage(NULL,"image\\party\\ButtonChatting.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hButtonClose[0] = (HBITMAP)LoadImage(NULL,"image\\party\\close_.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hButtonClose[1] = (HBITMAP)LoadImage(NULL,"image\\party\\ButtonExit.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hClanWon[0] = (HBITMAP)LoadImage(NULL,"image\\party\\party_man_0.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hClanWon[1] = (HBITMAP)LoadImage(NULL,"image\\party\\party_man_1.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hChatListParty = (HBITMAP)LoadImage(NULL, "image\\party\\title-Party.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hChatListFriend = (HBITMAP)LoadImage(NULL, "image\\party\\title-chatting1.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hChatClanWon = (HBITMAP)LoadImage(NULL, "image\\party\\chattng-icon-c.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	
-//박철호
-#ifdef PARKMENU
-	hMicOption[0] = (HBITMAP)LoadImage(NULL,"image\\party\\ButtonMike_.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hMicOption[1] = (HBITMAP)LoadImage(NULL,"image\\party\\ButtonMike.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hMicOptTitle = (HBITMAP)LoadImage(NULL,"image\\party\\mike-title.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hMicSortLine = (HBITMAP)LoadImage(NULL,"image\\party\\mike-line.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hMicONBack = (HBITMAP)LoadImage(NULL,"image\\party\\mike-onoffbox.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hMicONChk = (HBITMAP)LoadImage(NULL,"image\\party\\mike-onoff.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hMicVolBar = (HBITMAP)LoadImage(NULL,"image\\party\\mike-updown.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hMicVOLUPDOWN[0] = (HBITMAP)LoadImage(NULL,"image\\party\\mike-btdown.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-	hMicVOLUPDOWN[1] = (HBITMAP)LoadImage(NULL,"image\\party\\mike-btup.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-#endif
-	hBtnCloseToolTip = (HBITMAP)LoadImage(NULL,"image\\party\\ButtonInfo-5.bmp",IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-
-#endif
 }
 
 void CLANEntity_chatting::DisplayInfo()
 {
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 
-#else
-	BITMAP   bit;
-	HDC hdc=GetDC(g_hwnd);
-	HDC sorDC =CreateCompatibleDC(hdc);
-	HDC destdc=CreateCompatibleDC(hdc);
-
-	SelectObject(destdc, Dback.hb );		//off스크린설정.	
-	
-	
-	
-	SelectObject(sorDC,hChatListBoxLine);
-	GetObject(hChatListBoxLine,sizeof(BITMAP),&bit);	
-		//BitBlt(destdc,x,y+9,bit.bmWidth,bit.bmHeight,sorDC,0,0,SRCCOPY);
-	StretchBlt(destdc,OpenBuf_x[cnt],94+9,AddSize,bit.bmHeight,sorDC,0,0,AddSize,bit.bmHeight,SRCCOPY);
-
-	SelectObject(sorDC,hChatListBoxTitle);
-	GetObject(hChatListBoxTitle,sizeof(BITMAP),&bit);	
-		//BitBlt(destdc,x,y,bit.bmWidth,bit.bmHeight,sorDC,0,0,SRCCOPY);
-	StretchBlt(destdc,OpenBuf_x[cnt],94,AddSize,bit.bmHeight,sorDC,0,0,AddSize,bit.bmHeight,SRCCOPY);	
-
-	DeleteDC(sorDC);
-	DeleteDC(destdc);
-
-	ReleaseDC(g_hwnd, hdc);
-	Draw();
-
-#endif
 }
 
 void CLANEntity_chatting::ChatListUserData(char *id, char *gserver, char *chaid)
@@ -2188,7 +1812,6 @@ void CLANEntity_chatting::ChatListParsingIsClanMember(char* data)
 void CLANEntity_chatting::DrawBox()
 {
 
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우	
 
 	dsDrawTexImage( hChatListBoxTitle2, 
 			ChatListBoxX,CHATLIST_BOX_Y, 256, 32, 255);
@@ -2207,37 +1830,6 @@ void CLANEntity_chatting::DrawBox()
 
 #endif
 
-#else
-	BITMAP   bit;
-	HDC hdc=GetDC(g_hwnd);
-	HDC sorDC =CreateCompatibleDC(hdc);
-	HDC destdc=CreateCompatibleDC(hdc);
-
-	SelectObject(destdc, Dback.hb );		//off스크린설정.	
-	
-	
-	SelectObject(sorDC,hChatListBoxLine);
-	GetObject(hChatListBoxLine,sizeof(BITMAP),&bit);	
-		
-	StretchBlt(destdc,ChatListBoxX,94+9,256,bit.bmHeight,sorDC,0,0,256,bit.bmHeight,SRCCOPY);
-
-	SelectObject(sorDC,hChatListBoxTitle);
-	GetObject(hChatListBoxTitle,sizeof(BITMAP),&bit);	
-		
-	StretchBlt(destdc,ChatListBoxX,94,256,bit.bmHeight,sorDC,0,0,256,bit.bmHeight,SRCCOPY);
-	
-	if(cnt < 6)
-	{
-	 cnt+=1;
-	 AddSize+=50;
-	}	 
-
-	DeleteDC(sorDC);
-	DeleteDC(destdc);
-
-	ReleaseDC(g_hwnd, hdc);
-
-#endif	
 }
 
 
@@ -2254,7 +1846,6 @@ void CLANEntity_chatting::Draw_C_menuN()
 	SortClanWonList();
 	int nMenuPos,i;
 	char szClanWon[40];
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	if(Chatting_button > 0)
 		DrawSprite(ChatList_menuPos[0].left ,ChatList_menuPos[0].top, hChatIcon[1],  0, 0, 20, 20, 1);
 	else DrawSprite(ChatList_menuPos[0].left ,ChatList_menuPos[0].top, hChatIcon[0],  0, 0, 20, 20, 1);
@@ -2712,191 +2303,6 @@ void CLANEntity_chatting::Draw_C_menuN()
 	
 
 
-#else
-	int bx,by;
-	HDC sorDC;
-	HDC hdc;
-	HDC destdc;
-	BOOL bClanZangCheck = FALSE;
-	BITMAP bit;
-	
-	switch(ChatList_CmenuN){
-		
-	case CLAN_DISPLAY_END:
-		break;
-
-
-	case CLAN_DISPLAY_INFO:
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);
-		destdc = CreateCompatibleDC(hdc);
-		SelectObject(destdc, Dback.hb );		//off스크린설정.				
-
-		if(Chatting_button > 0)
-		{
-			SelectObject(sorDC,hChatIcon[1]);
-			GetObject(hChatIcon[1],sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;		
-			BitBlt(destdc,ChatList_menuPos[0].left,ChatList_menuPos[0].top,ChatList_menuPos[0].right,ChatList_menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			
-		}
-		else
-		{
-			SelectObject(sorDC,hChatIcon[0]);
-			GetObject(hChatIcon[0],sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;		
-			BitBlt(destdc,ChatList_menuPos[0].left,ChatList_menuPos[0].top,ChatList_menuPos[0].right,ChatList_menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			
-		}
-
-		if(menuMouseOver[1] > 0)
-		{
-			SelectObject(sorDC,hButtonClose[1]);
-			GetObject(hButtonClose[1],sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;		
-			BitBlt(destdc,ChatList_menuPos[1].left,ChatList_menuPos[1].top,ChatList_menuPos[1].right,ChatList_menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC,hButtonClose[0]);
-			GetObject(hButtonClose[0],sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;		
-			BitBlt(destdc,ChatList_menuPos[1].left,ChatList_menuPos[1].top,ChatList_menuPos[1].right,ChatList_menuPos[1].bottom,sorDC,0,0,SRCCOPY);
-		}
-
-		nMenuPos =4;
-		
-		if(cldata.myPosition == CLANCHIP)
-		{
-			for(i=0; i < CHATING_DISPLAY_MAX; i++)
-			{
-				if(i == nClanWon_Num) break;
-				if(ClanChatList.clanWon[i+nScl_Bar])
-				{					
-					//wsprintf(szClanWon,"scl : %d",nScl_Bar);
-					//dsTextLineOut(destdc,0,0,szClanWon,lstrlen(szClanWon));
-					Priston::Text::Copy(szClanWon,cldata.clanWon[i+nScl_Bar]);	
-
-					if(banisF[nScl_Bar+i] == 1)
-					{
-						SelectObject(sorDC,hClanWon[1]);
-						GetObject(hClanWon[1] ,sizeof(BITMAP),&bit);
-						bx = bit.bmWidth;
-						by = bit.bmHeight;		
-						BitBlt(destdc,ChatList_menuPos[nMenuPos].left,ChatList_menuPos[nMenuPos].top,ChatList_menuPos[nMenuPos].right,ChatList_menuPos[nMenuPos].bottom,sorDC,0,0,SRCCOPY);
-						void Text_Out2(HDC hdc,int x, int y,char *str);
-						Text_Out2(destdc,ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top,szClanWon);
-					}
-					else if(banisF[nScl_Bar+i] == 2){
-						SelectObject(sorDC,hChatClanWon );
-						GetObject(hChatClanWon ,sizeof(BITMAP),&bit);
-						bx = bit.bmWidth;
-						by = bit.bmHeight;		
-						BitBlt(destdc,ChatList_menuPos[nMenuPos].left,ChatList_menuPos[nMenuPos].top,ChatList_menuPos[nMenuPos].right,ChatList_menuPos[nMenuPos].bottom,sorDC,0,0,SRCCOPY);
-						void Text_Out3(HDC hdc,int x, int y,char *str);
-						Text_Out3(destdc,ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top,szClanWon);
-					}
-					else{
-						SelectObject(sorDC,hClanWon[0]);
-						GetObject(hClanWon[0],sizeof(BITMAP),&bit);
-						bx = bit.bmWidth;
-						by = bit.bmHeight;		
-						BitBlt(destdc,ChatList_menuPos[nMenuPos].left,ChatList_menuPos[nMenuPos].top,ChatList_menuPos[nMenuPos].right,ChatList_menuPos[nMenuPos].bottom,sorDC,0,0,SRCCOPY);
-						void Text_Out1(HDC hdc,int x, int y,char *str);
-						Text_Out1(destdc,ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top,szClanWon);
-					}
-
-					
-
-					//dsTextLineOut(hdc,ChatList_menuPos[nIconCount].left+ 30,ChatList_menuPos[nIconCount].top,szClanWon,lstrlen(szClanWon));
-					dsTextLineOut(destdc,ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top,szClanWon,lstrlen(szClanWon));
-					nMenuPos+=1;
-				}
-			}		
-		}
-		
-		if((cldata.myPosition == CLANUSER)||(cldata.myPosition == CLAN_SUBCHIP))
-		{
-			for(i=0; i < CHATING_DISPLAY_MAX; i++)
-			{
-				if(i == nClanWon_Num) break;
-				if(szChatClanWon[i+nScl_Bar])
-				{					
-					//wsprintf(szClanWon,"scl : %d",nScl_Bar);
-					//dsTextLineOut(destdc,0,0,szClanWon,lstrlen(szClanWon));
-					Priston::Text::Copy(szClanWon,szChatClanWon[i+nScl_Bar]);				
-					if(strcmp(szChatClanWon[i+nScl_Bar], cldata.ClanZang_Name) == 0)
-					{
-						SelectObject(sorDC,cldata.hClanMark16 );
-						GetObject(cldata.hClanMark16 ,sizeof(BITMAP),&bit);
-						bx = bit.bmWidth;
-						by = bit.bmHeight;		
-						BitBlt(destdc,ChatList_menuPos[nMenuPos].left,ChatList_menuPos[nMenuPos].top,ChatList_menuPos[nMenuPos].right,ChatList_menuPos[nMenuPos].bottom,sorDC,0,0,SRCCOPY);
-						//StretchBlt(destdc,ChatList_menuPos[nMenuPos].left,ChatList_menuPos[nMenuPos].top,ChatList_menuPos[nMenuPos].right,ChatList_menuPos[nMenuPos].bottom,sorDC,0,0,SRCCOPY);
-					}
-					else if((cldata.SubChip[0]!=0)&&(strcmp(szChatClanWon[i+nScl_Bar], cldata.SubChip) == 0))
-					{
-						SelectObject(sorDC,hSubChip );
-						GetObject(hSubChip ,sizeof(BITMAP),&bit);
-						bx = bit.bmWidth;
-						by = bit.bmHeight;		
-						BitBlt(destdc,ChatList_menuPos[nMenuPos].left,ChatList_menuPos[nMenuPos].top,ChatList_menuPos[nMenuPos].right,ChatList_menuPos[nMenuPos].bottom,sorDC,0,0,SRCCOPY);
-					}
-					else
-					{
-						if(banisF[nScl_Bar+i])
-						{
-							SelectObject(sorDC,hChatClanWon );
-							GetObject(hChatClanWon ,sizeof(BITMAP),&bit);
-							bx = bit.bmWidth;
-							by = bit.bmHeight;		
-							BitBlt(destdc,ChatList_menuPos[nMenuPos].left,ChatList_menuPos[nMenuPos].top,ChatList_menuPos[nMenuPos].right,ChatList_menuPos[nMenuPos].bottom,sorDC,0,0,SRCCOPY);
-						}
-						else{
-							SelectObject(sorDC,hClanWon[0]);
-							GetObject(hClanWon[0],sizeof(BITMAP),&bit);
-							bx = bit.bmWidth;
-							by = bit.bmHeight;		
-							BitBlt(destdc,ChatList_menuPos[nMenuPos].left,ChatList_menuPos[nMenuPos].top,ChatList_menuPos[nMenuPos].right,ChatList_menuPos[nMenuPos].bottom,sorDC,0,0,SRCCOPY);
-						}
-
-					}
-					//dsTextLineOut(hdc,ChatList_menuPos[nIconCount].left+ 30,ChatList_menuPos[nIconCount].top,szClanWon,lstrlen(szClanWon));
-					dsTextLineOut(destdc,ChatList_menuPos[nMenuPos].left + 35,ChatList_menuPos[nMenuPos].top,szClanWon,lstrlen(szClanWon));
-					nMenuPos+=1;
-				}
-			}		
-		}
-		
-
-		nMenuPos = 12;
-
-		if(nClanWon_Num> CHATING_DISPLAY_MAX)			
-		{
-			SelectObject(sorDC,hScl_Bar);
-			GetObject(hScl_Bar,sizeof(BITMAP),&bit);		
-			BitBlt(destdc,ChatList_menuPos[nMenuPos].left,ChatList_menuPos[nMenuPos].top,ChatList_menuPos[nMenuPos].right,ChatList_menuPos[nMenuPos].bottom,sorDC,0,0,SRCCOPY);
-
-			SelectObject(sorDC,hScl_icon);
-			GetObject(hScl_icon,sizeof(BITMAP),&bit);
-			BitBlt(destdc,scrIconPos.left,scrIconPos.top,16,16,sorDC,0,0,SRCCOPY);
-
-		}
-
-		dsTextLineOut(destdc,ChatListBoxX+135,85,cldata.name,lstrlen(cldata.name));
-
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-				
-		break;
-		
-	}
-#endif
 }
 
 void CLANEntity_chatting::InitClanChatList()

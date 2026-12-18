@@ -94,13 +94,8 @@ public:
 	//마크 넘겨주기
 	inline void SetBase(CLANEntity *copyDest){parent = copyDest;}
 
-	#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-	#else
-	inline HBITMAP GetClanMark(){return parent->hMark;}
-	#endif
 
 	//PartyInterface 리소스..
-	#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	
 	int	MatPartyBackGround;		//배경
 	int	hBoxCorner,hBoxLine;	//박스그리기
@@ -159,57 +154,6 @@ public:
 	char		szHelpMsg1[HELPMSG_MAX];
 	char		szErrorMsg[256];
 
-	#else
-
-	HBITMAP	hLine;
-
-	HBITMAP	hBox1,hBox2,hBox3,hBox4,hBox6,hBox7,hBox8,hBox9;
-	HBITMAP	MatPartyBackGround;
-	HBITMAP	hMark_box;
-	HBITMAP	hBt_Help;
-	
-	HBITMAP	hOk_Gray,hOk_Yellow; //확인
-	HBITMAP	hCancel_Gray,hCancel_Yellow; //취소
-	HBITMAP	hYes_Gray,hYes_Yellow; // 예
-	HBITMAP	hNo_Gray,hNo_Yellow; //아니오
-
-	HBITMAP	hMark,hClanName;
-	HBITMAP	hSecession[2];
-	HBITMAP	hClose[2];
-	HBITMAP	hIcon;
-	HBITMAP   hIcon_Click;
-	HBITMAP	hHelp1;
-	HBITMAP	hClinetMark;
-	HBITMAP	hServerMark;
-	HBITMAP	hWareHouse[2]; //마우스가 위로 올라왔을때
-	HBITMAP	hWHRight[2];
-	HBITMAP	hClanMark[2];
-	HBITMAP	hRemove[2];
-	HBITMAP	hClanRelease[2];
-	HBITMAP	hHelp[2];
-	HBITMAP	hOut[2];
-	HBITMAP	hButton_Box;
-	HBITMAP	hClanTitle;
-	HBITMAP	hRemoveToMenu[2];
-	HBITMAP	hScl_Bar;
-	HBITMAP	hScl_icon;
-	HBITMAP   hClanHelpIcon[CLANHELPICON_NUM][4]; //이차원 배열로 처리
-
-	HBITMAP   hTxt_Remove[2]; //추방
-	HBITMAP   hTxt_Release[2]; //해체
-	HBITMAP   hTxt_Mark[2]; //마크
-	HBITMAP   hTxt_Help[2]; //도움말
-	HBITMAP   hTxt_Secession[2]; //탈퇴
-	HBITMAP   hTxt_LeaveClan[2];//이임
-	HBITMAP   hTxt_SubChip[2];//부클랜칩
-	HBITMAP   hSubChip;
-
-	HBITMAP    hClanNameInput;
-
-	HWND		m_hClanName;	
-	char		szErrorMsg[256];
-
-	#endif
 	BOOL bImageDown;
 };
 

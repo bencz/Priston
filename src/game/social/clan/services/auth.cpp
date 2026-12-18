@@ -12,7 +12,6 @@
 
 #include "game/social/clan/tjclanDEF.h"
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 
 	#include "app/sinLinkHeader.h"
 	#include "app/HoLinkHeader.h"
@@ -21,7 +20,6 @@
 	#include "game/social/clan/cE_CViewClanInfo.h"
 
 
-#endif
 #include "game/social/clan/tjclanDEF.h"
 #include "game/social/clan/tjclan.h"
 
@@ -2903,7 +2901,6 @@ int WebDB_Thread::AUTH_proc_Updatcldata_Result( int quenum, int threadindex)
 			Priston::Text::Copy(szNum , &cldata.ClanMark[3]);
 			std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE );
 			std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE);
-#ifdef  USE_PROSTONTALE						
 			if(cldata.hClanMark16) {
 				cldata.hClanMark16->Release();
 				cldata.hClanMark16 = NULL;
@@ -2916,7 +2913,6 @@ int WebDB_Thread::AUTH_proc_Updatcldata_Result( int quenum, int threadindex)
 
 			cldata.hClanMark16= LoadUiImage(szFile2);
 			cldata.hClanMark= LoadUiImage(szFile);
-#endif
 
 			break;
 		case 100:				//일반 멤버,

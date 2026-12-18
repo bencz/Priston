@@ -8,13 +8,11 @@
 #include <math.h>
 #include "game/social/clan/tjclanDEF.h"
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 
 	#include "app/sinLinkHeader.h"
 	#include "app/HoLinkHeader.h"
 	#include "Language/language.h"
 	#include "presentation/ui/text/HoTextFile.h"
-#endif
 
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/cE_report.h"
@@ -110,22 +108,13 @@ void CLANEntity_report::RenderMain()
 void CLANEntity_report::menuInit(int num,LONG x, LONG y)
 {
 	int bx = 0, by = 0;
-	#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-	#else
-	BITMAP	bit;
-	#endif
 	
 	switch(num){
 	case CLAN_ERROR: //클랜 구성원
 		menuSu = 3;
-		#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 		bx = 32;
 		by = 16;
 		
-		#else
-		bx = 32;
-		by = 16;
-		#endif
 		menuPos[0].left = BackStartPos.x + BUTTON1_X;		//확인
 		menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 		menuPos[0].right = menuPos[0].left + bx;
@@ -135,14 +124,8 @@ void CLANEntity_report::menuInit(int num,LONG x, LONG y)
 		menuPos[1].left = BackStartPos.x + (int)x;
 		menuPos[1].top = BackStartPos.y + (int)y;
 
-				#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 		bx = 64;
 		by = 16;
-		#else
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;
-		#endif
 		menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인
 		menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 		menuPos[2].right = menuPos[2].left + bx;
@@ -159,17 +142,7 @@ void CLANEntity_report::InitMsg(char *msg)
 
 void CLANEntity_report::Draw()
 {	
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-#else
-	HDC hdc;
-	HDC sorDC;
-	BITMAP bit;
-	int bx,by;		
-	
 
-#endif
-
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	switch(C_menuN){
 		
 	case CLAN_AllEnd:	//클랜 끝나고 클리어하는셋팅부분.
@@ -183,51 +156,6 @@ void CLANEntity_report::Draw()
 		break;
 	
 	}
-#else
-	switch(C_menuN){
-		HDC destdc;
-		case CLAN_AllEnd:	//클랜 끝나고 클리어하는셋팅부분.
-			break;
-		case CLAN_ERROR:
-		hdc = GetDC(g_hwnd);
-		sorDC  = CreateCompatibleDC(hdc);		
-		destdc=CreateCompatibleDC(hdc);
-
-		SelectObject(destdc, Dback.hb );		//off스크린설정.
-		SelectObject(sorDC, hButton_Box);		
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;	
-		BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-		if(menuMouseOver[0] > 0)
-		{
-			SelectObject(sorDC, hOk_Yellow);
-			GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}
-		else
-		{
-			SelectObject(sorDC, hOk_Gray);
-			GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-		}		
-		
-		//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-		Text_Out(destdc,menuPos[1].left,menuPos[1].top,szReport);
-
-		
-		
-		DeleteDC(sorDC);
-		DeleteDC(destdc);
-		ReleaseDC(g_hwnd, hdc );
-		break;
-	}
-#endif
 }
 
 

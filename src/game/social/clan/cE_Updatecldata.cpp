@@ -9,13 +9,11 @@
 
 #include "game/social/clan/tjclanDEF.h"
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 
 #include "app/sinLinkHeader.h"
 #include "app/HoLinkHeader.h"
 #include "Language/language.h"
 #include "presentation/ui/text/HoTextFile.h"
-#endif
 
 #include <stdio.h>
 #include "game/social/clan/tjclan.h"
@@ -56,22 +54,6 @@ void g_UpdateCldata_Close() //쓰레드 죽임
 
 
 	
-#ifdef VOICE_CHAT
-	if(bCheckClan)
-	{
-		if(cldata.intClanMark) {
-
-			g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-				cldata.name,(DWORD)cldata.intClanMark, cldata.myPosition);
-		}
-		else {
-
-			g_CtrlProcess.SetSelectCha(cldata.szID,cldata.ChaName,
-				NULL,0, cldata.myPosition);
-		}
-	   //bCheckClan = FALSE;
-	}
-#endif
 
 
 }

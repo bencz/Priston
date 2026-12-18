@@ -712,12 +712,6 @@ LRESULT APIENTRY WndProc(HWND hWnd,UINT messg, WPARAM wParam, LPARAM lParam)
 	switch (messg)
 	{
 		//박철호 : voice채팅용 ==================================================
-#ifdef PRISTON_ENABLE_LEGACY_VOICE_CHAT
-		case WM_CALLMEMMAP:    //vrun.dat 메모리맵에 메세지
-		void PacketParsing();	//process.cpp
-		PacketParsing();
-		break;
-#endif
 
 		case WM_CREATE:
 			break;

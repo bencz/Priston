@@ -120,10 +120,6 @@ DWORD rsGetItem_ServerForm( sITEMINFO *lpItemInfo )
 	//서버용 재 인증 아이템
 	dwCode = rsGetRefromItemCode( lpItemInfo , lpItemInfo->ItemHeader.dwChkSum );
 
-#ifdef	_NEW_ITEM_FORMCODE
-	dwCode = dwCode ^ ((lpItemInfo->ItemAgingProtect[0]*7)^(lpItemInfo->ItemAgingProtect[1]*9));	//추가 (믹스/에이징) 프로텍트
-	dwCode+= lpItemInfo->dwCreateTime>>8;
-#endif
 
 	dwCode = dwCode ^ lpItemInfo->ItemHeader.Head;
 #endif

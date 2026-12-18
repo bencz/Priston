@@ -96,40 +96,6 @@ int LoadOftenMeshPattern(char *name)
     }
 }
 
-#ifdef _CHECK_MESH
-//자주쓰는 메시 로드 ( 아이템메쉬 조작검사 기능 추가 )
-static DWORD dwOftPatSum = 0;
-
-int LoadOftenMeshPatternCheckSum(char *name)
-{
-    if (!LoadOftenMeshPattern(name)) return FALSE;
-    const auto model = Priston::Assets::LoadCharacterModel(name);
-    const DWORD pathSum = GetSpeedSum(name);
-    const DWORD sizeSum = DWORD(model->heightFixed) << 4;
-    dwOftPatSum += pathSum + pathSum * sizeSum + sizeSum;
-    return TRUE;
-}
-
-//아이템메쉬 조작검사 결과값 전송
-int Send_OftPatSumToDataServer()
-{
-
-	smTRANS_COMMAND	smTransCommand;
-	smTransCommand.code = smTRANSCODE_CHECK_ITEMMESH;
-	smTransCommand.size = sizeof(smTRANS_COMMAND);
-	smTransCommand.WParam = dwOftPatSum;
-	smTransCommand.SParam = 0;
-	smTransCommand.LParam = 0;
-	smTransCommand.EParam = 0;
-
-	dwOftPatSum = 0;
-
-	if ( smWsockDataServer ) 
-		return smWsockDataServer->Send2( (char *)&smTransCommand , smTransCommand.size , TRUE );
-
-	return FALSE;
-}
-#endif
 
 int	LoadOftenFullPattern()
 {
@@ -361,27 +327,10 @@ int  LoadOftenItem()
 		if( sItem[cnt].DorpItem == NULL ) continue;
 		std::snprintf(szBuff , Priston::Text::Capacity(szBuff),"Image\\sinImage\\Items\\DropItem\\it%s.ASE",sItem[cnt].DorpItem);
 
-#ifdef _CHECK_MESH
-		LoadOftenMeshPatternCheckSum( szBuff  );			//자주쓰는 메시 로드 ( 아이템메쉬 조작검사 기능 추가 )
-/*
-		FILE  *fp = NULL;
-		fp=fopen("c:\\Itemlist.txt","a+t");
-
-		if(fp)
-		{
-			fprintf(fp,"%s\n",szBuff);
-		}
-		fclose(fp);
-*/
-#else
 		LoadOftenMeshPattern( szBuff  );
-#endif
 		if ( sItem[cnt].CODE==(sinGG1|sin01) ) break;		//돈 그림이 마지막
 	}
 
-#ifdef _CHECK_MESH
-	Send_OftPatSumToDataServer();							//아이템메쉬 조작검사 결과값 전송
-#endif
 
 	return TRUE;	
 }

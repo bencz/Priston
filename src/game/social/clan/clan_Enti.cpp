@@ -8,14 +8,12 @@
 
 #include "game/social/clan/tjclanDEF.h"
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 
 	#include "app/sinLinkHeader.h"
 	#include "app/HoLinkHeader.h"
 	#include "Language/language.h"
 	#include "presentation/ui/text/HoTextFile.h"
 	#include "game/social/clan/cE_CViewClanInfo.h"
-#endif
 
 #include "game/social/clan/tjclan.h"
 #include "game/social/clan/clan_Enti.h"
@@ -26,13 +24,8 @@
 
 extern char szConnServerName[16];	
 
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 
 
-#else						//=========== 윈도우 소스인 경우
-
-
-#endif						//endif
 
 void fd2( char *fmt, ...);
 
@@ -59,7 +52,6 @@ CLANEntity::CLANEntity()
 
 	//######################################################################################
 	//작 성 자 : 오 영 석
-	#ifdef USE_PROSTONTALE		//=========== 프테 소스인 경우
 		hBt_Help  = NULL;
 		hMark_box = NULL;
 		hOk_Gray = hOk_Yellow = NULL;
@@ -102,7 +94,6 @@ CLANEntity::CLANEntity()
 
 		::ZeroMemory( szHelpMsg1, sizeof(szHelpMsg1) );
 		::ZeroMemory( szErrorMsg, sizeof(szErrorMsg) );
-	#endif
 	//######################################################################################
 
 }	
@@ -440,7 +431,6 @@ void CLANEntity::Main()
 					ZeroMemory(szFile,sizeof(szFile));
 					std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
 					std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
-					#ifdef  USE_PROSTONTALE
 					if(cldata.hClanMark16) {
 						cldata.hClanMark16->Release();
 						cldata.hClanMark16 = NULL;
@@ -456,12 +446,6 @@ void CLANEntity::Main()
 					
 					cldata.hClanMark= LoadUiImage(szFile);
 					
-					#else
-					hMark = (HBITMAP)LoadImage(NULL,szFile,
-								IMAGE_BITMAP,
-								0,0,
-								LR_LOADFROMFILE);
-					#endif
 
 					
 					if(bGetChaClan)
@@ -471,11 +455,9 @@ void CLANEntity::Main()
 							if(chacldata[i].name[0]==0)
 							{
 								memcpy(&chacldata[i],&cldata,sizeof(CLANDATA));	
-								#ifdef  USE_PROSTONTALE
 
 								chacldata[i].hClanMark16= LoadUiImage(szFile2);
 								chacldata[i].hClanMark= LoadUiImage(szFile);
-								#endif
 
 								if(bGetChaClan) ++nStatusCount;								
 								bGetChaClan = FALSE;
@@ -596,20 +578,9 @@ void CLANEntity::Main()
 						std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
 						std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
 
-						#ifdef  USE_PROSTONTALE
 						cldata.hClanMark = LoadUiImage(szFile);
 						cldata.hClanMark16 = LoadUiImage(szFile2);
 						
-						#else
-						cldata.hClanMark = (HBITMAP)LoadImage(NULL,szFile,
-									IMAGE_BITMAP,
-									0,0,
-									LR_LOADFROMFILE);
-						cldata.hClanMark16 = (HBITMAP)LoadImage(NULL,szFile2,
-									IMAGE_BITMAP,
-									0,0,
-									LR_LOADFROMFILE);
-						#endif
 						if((cldata.hClanMark)&&(cldata.hClanMark16)) break;
 						else{
 							nClanMark = atoi(cldata.ClanMark);
@@ -732,7 +703,6 @@ void CLANEntity::Main()
 
 				std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%s_%s.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE );
 				std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%s_%s_16.%s",SAVE_DIR,szConnServerName,server,UniqueClanMark,SAVE_EXE);
-				#ifdef  USE_PROSTONTALE
 				if(cldata.hClanMark16) {
 					cldata.hClanMark16->Release();
 					cldata.hClanMark16 = NULL;
@@ -746,12 +716,6 @@ void CLANEntity::Main()
 				cldata.hClanMark16= LoadUiImage(szFile2);
 				cldata.hClanMark= LoadUiImage(szFile);
 				
-				#else
-				hMark = (HBITMAP)LoadImage(NULL,szFile,
-							IMAGE_BITMAP,
-							0,0,
-							LR_LOADFROMFILE);
-				#endif
 				if((cldata.myPosition == CLANUSER) ||(cldata.myPosition == CLAN_SUBCHIP))			//클랜원 포지션 코드는 100번임)
 				{
 					C_menuN = CLAN_USER_ReadDATA;		
@@ -883,13 +847,9 @@ void CLANEntity::Main()
 		case 0:
 
 			//메뉴 뜰때마다 셋팅하는 함수.
-			#ifdef  USE_PROSTONTALE
 			cldata.money = sinChar->Money;
 
 			//if(cldata.money ==0) cldata.money = 100000;	//ktj : 지울것
-			#else
-			//cldata.money = 4000;
-			#endif
 
 			ANSdata.setReturnValue(-1);
 
@@ -918,7 +878,6 @@ void CLANEntity::Main()
 				//ktj : 임시
 				//C_menuN = CLAN_MAKE_is;
 				//C_menuN = CLAN_isCheckClanJang;
-#ifdef USE_PROSTONTALE		//=========== 프리스턴소스인경우
 				if(sinChar->Level<CLAN_MAKELEVEL)
 				{
 					C_menuN = CLAN_NOLEVEL;
@@ -928,17 +887,6 @@ void CLANEntity::Main()
 				{
 					C_menuN = CLAN_GO_MAKE;
 				}
-#else
-				if(50 < CLAN_MAKELEVEL)
-				{
-					C_menuN = CLAN_NOLEVEL;
-					menuInit(C_menuN);
-				}
-				else
-				{					
-					C_menuN = CLAN_GO_MAKE;				
-				}
-#endif
 				
 				
 				C_menuN2=1;
@@ -990,18 +938,11 @@ void CLANEntity::Main()
 				//if((fp>0)&&(fp2>0))
 				if((fp!=NULL)&&(fp2!=NULL))
 				{
-					#ifdef  USE_PROSTONTALE
 					if(cldata.hClanMark == NULL)					
 						cldata.hClanMark = LoadUiImage(szFile);
 					if(cldata.hClanMark16 == NULL)					
 						cldata.hClanMark16 = LoadUiImage(szFile2);
 					
-					#else
-					hMark = (HBITMAP)LoadImage(NULL,szFile,
-								IMAGE_BITMAP,
-								0,0,
-								LR_LOADFROMFILE);
-					#endif					
 					Priston::Text::Copy(cldata.szClanMarkName,szFile);
 					C_menuN = CLAN_USER_FLAG;
 				
@@ -1077,21 +1018,10 @@ void CLANEntity::Main()
 				//if((fp>0)&&(fp2>0))
 				if((fp!=NULL)&&(fp2!=NULL))
 				{
-					#ifdef  USE_PROSTONTALE
 					if(cldata.hClanMark == NULL)					
 						cldata.hClanMark = LoadUiImage(szFile);
 					if(cldata.hClanMark16 == NULL)					
 						cldata.hClanMark16 = LoadUiImage(szFile2);
-					#else
-					cldata.hClanMark = (HBITMAP)LoadImage(NULL,szFile,
-							IMAGE_BITMAP,
-							0,0,
-							LR_LOADFROMFILE);
-					cldata.hClanMark16 = (HBITMAP)LoadImage(NULL,szFile2,
-							IMAGE_BITMAP,
-							0,0,
-							LR_LOADFROMFILE);
-					#endif
 
 					C_menuN2=0;
 					C_menuN=CLAN_CHIP_ReadDATA;
@@ -1190,18 +1120,11 @@ void CLANEntity::Main()
 				//if((fp>0)&&(fp2>0))
 				if((fp!=NULL)&&(fp2!=NULL))
 				{
-					#ifdef  USE_PROSTONTALE
 					if(cldata.hClanMark == NULL)					
 						cldata.hClanMark = LoadUiImage(szFile);
 					if(cldata.hClanMark16 == NULL)					
 						cldata.hClanMark16 = LoadUiImage(szFile2);
 					
-					#else
-					hMark = (HBITMAP)LoadImage(NULL,szFile,
-								IMAGE_BITMAP,
-								0,0,
-								LR_LOADFROMFILE);
-					#endif					
 					Priston::Text::Copy(cldata.szClanMarkName,szFile);
 					C_menuN = CLAN_USER_FLAG;
 				
@@ -1362,17 +1285,14 @@ void CLANEntity::RenderMain()
 
 void CLANEntity::Load2()
 {
-	#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	hScl_icon_tj = CreateTextureMaterial( "image\\Sinimage\\Help\\scl_icon.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 	hLine = CreateTextureMaterial( "image\\Sinimage\\Help\\Box_Line.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA );
 	hScl_Bar_tj= CreateTextureMaterial( "image\\Sinimage\\Help\\scl_bar.tga", 0, 0, 0,0, SMMAT_BLEND_ALPHA );
-	#endif
 
 }
 
 void CLANEntity::Load()
 {
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 
 	/*
 	MatPartyBackGround =
@@ -1480,337 +1400,6 @@ void CLANEntity::Load()
 	hSubChip = LoadUiImage("image\\party\\party_man_jang.bmp");
 
 
-#else
-	hSubChip = (HBITMAP)LoadImage(
-					NULL, 
-					"image\\party\\party_man_jang.bmp",
-					IMAGE_BITMAP,
-					0,0,
-					LR_LOADFROMFILE);
-	
-
-	MatPartyBackGround = (HBITMAP)LoadImage(
-					NULL, 
-					"image\\Sinimage\\Help\\box-test-title2.bmp",
-					IMAGE_BITMAP,
-					0,0,
-					LR_LOADFROMFILE);
-
-	//box===========================================================================start
-
-	hBox1= (HBITMAP)LoadImage(NULL,"image\\clanimage\\MessageBox\\box1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hBox2= (HBITMAP)LoadImage(NULL,"image\\clanimage\\MessageBox\\box2.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hBox3= (HBITMAP)LoadImage(NULL,"image\\clanimage\\MessageBox\\box3.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hBox4= (HBITMAP)LoadImage(NULL,"image\\clanimage\\MessageBox\\box4.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hBox6= (HBITMAP)LoadImage(NULL,"image\\clanimage\\MessageBox\\box6.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hBox7= (HBITMAP)LoadImage(NULL,"image\\clanimage\\MessageBox\\box7.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hBox8= (HBITMAP)LoadImage(NULL,"image\\clanimage\\MessageBox\\box8.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hBox9= (HBITMAP)LoadImage(NULL,"image\\clanimage\\MessageBox\\box9.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	
-	
-	//box===========================================================================end
-
-	hMark_box= (HBITMAP)LoadImage(NULL,"image\\clanimage\\chipbutton\\mark-box.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hBt_Help= (HBITMAP)LoadImage(NULL,"image\\clanimage\\chipbutton\\bt_help.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	
-	hOk_Gray= (HBITMAP)LoadImage(NULL,"image\\Sinimage\\MessageBox\\Button_Ok_Glay.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);	
-
-	hOk_Yellow = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\MessageBox\\Button_Ok_Yellow.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-
-	if(hOk_Yellow == NULL)
-	{
-		char temp[50];
-		std::snprintf(temp, Priston::Text::Capacity(temp),"Num : %d",GetLastError());
-	}
-
-	hCancel_Gray = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\MessageBox\\Button_Cancel_Glay.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hCancel_Yellow = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\MessageBox\\Button_Cancel_Yellow.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hYes_Gray = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\MessageBox\\Button_Yes_Glay.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hYes_Yellow = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\MessageBox\\Button_Yes_Yellow.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hNo_Gray = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\MessageBox\\Button_No_Glay.bmp",
-						IMAGE_BITMAP,	
-						0,0,
-						LR_LOADFROMFILE);
-
-	hNo_Yellow =  (HBITMAP)LoadImage(NULL,"image\\Sinimage\\MessageBox\\Button_No_Yellow.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-
-
-
-	//CLAN CHIP
-	//hMark = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\chipbutton\\Mark.bmp",
-	//					IMAGE_BITMAP,
-	//					0,0,
-	//					LR_LOADFROMFILE);
-	hClanName = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\Help\\box-test-title.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hWareHouse[0]= (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\whc.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hWareHouse[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\whc1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hWHRight[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\whr.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hWHRight[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\whr1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hClanMark[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\m.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hClanMark[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\m1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hRemove[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\r.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hRemove[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\r1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hClanRelease[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\cr.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hClanRelease[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\cr1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hHelp[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\h.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hHelp[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\h1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hOut[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\MessageBox\\o.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hOut[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\MessageBox\\o1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	//클랜 구성원
-	hSecession[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\s.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hSecession[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\s1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-//추방,창고 권한
-	hIcon = (HBITMAP)LoadImage(NULL,"image\\party\\party_man_0.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hIcon_Click = (HBITMAP)LoadImage(NULL,"image\\party\\party_man_1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-//추방메뉴안에서 추방 버튼
-	hRemoveToMenu[0]= (HBITMAP)LoadImage(NULL,"image\\clanImage\\MessageBox\\Button_deport_Glay.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hRemoveToMenu[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\MessageBox\\Button_deport_Yellow.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hClose[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\MessageBox\\c.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hClose[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\MessageBox\\c1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	//헬프
-	hHelp1 = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\chipbutton\\help1.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hButton_Box = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\Help\\box-test-title2.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hClanTitle = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\title.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hScl_Bar = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\scl_bar.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hScl_icon = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\help\\scl_icon.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	//====클랜 버턴설명 부분
-	hTxt_Remove[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_r_.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hTxt_Remove[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_r.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hTxt_Release[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_cr_.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hTxt_Release[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_cr.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hTxt_Mark[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_m_.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hTxt_Mark[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_m.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hTxt_Help[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_h_.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hTxt_Help[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_h.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hTxt_Secession[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_out_.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hTxt_Secession[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_out.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hTxt_LeaveClan[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_lc_.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hTxt_LeaveClan[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_lc.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hTxt_SubChip[0] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_sub_.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hTxt_SubChip[1] = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\txt_sub.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	hClanNameInput = (HBITMAP)LoadImage(NULL,"image\\clanImage\\chipbutton\\clan_name.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-	hLine = (HBITMAP)LoadImage(NULL,"image\\Sinimage\\Help\\Box_Line.bmp",
-						IMAGE_BITMAP,
-						0,0,
-						LR_LOADFROMFILE);
-
-	
-
-
-	//클랜 이름 넣는 에디트
-	m_hClanName = CreateWindowEx(WS_EX_TOPMOST,"Edit",NULL,WS_VISIBLE | WS_CHILD | WS_BORDER | ES_AUTOHSCROLL,
-			70,150,130,25,g_hwnd,NULL,g_hInst,NULL);
-	
-	ShowWindow(m_hClanName,SW_HIDE);
-	UpdateWindow(m_hClanName);
-
-#endif
 }
 
 
@@ -1819,7 +1408,6 @@ void CLANEntity::Load()
 
 void CLANEntity::Close()
 {
-	#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 
 
 
@@ -1901,60 +1489,6 @@ void CLANEntity::Close()
 	
 
 
-	#else
-
-	//bitmap없앨것.
-	DeleteObject( MatPartyBackGround );
-//	DeleteObject(hBoxCorner);
-//	DeleteObject(hBoxLine);
-//	DeleteObject(hBoxLine1);
-	DeleteObject(hOk_Gray);
-	DeleteObject(hOk_Yellow);
-	DeleteObject(hCancel_Gray);
-	DeleteObject(hCancel_Yellow);
-	DeleteObject(hYes_Yellow);
-	DeleteObject(hYes_Gray);
-	DeleteObject(hNo_Gray);
-	DeleteObject(hNo_Yellow);
-	DeleteObject(hMark);
-	DeleteObject(hClanName);
-	DeleteObject(hScl_Bar);
-	DeleteObject(hScl_icon);
-	DeleteObject(hSubChip);
-
-
-	for(int i=0 ; i <2; i++)
-	{
-		DeleteObject(hWHRight[i]);
-		DeleteObject(hWareHouse[i]);
-		DeleteObject(hClanMark[i]);
-		DeleteObject(hRemove[i]);
-		DeleteObject(hClanRelease[i]);
-		DeleteObject(hHelp[i]);
-		DeleteObject(hOut[i]);
-		DeleteObject(hClose[i]);
-		DeleteObject(hSecession[i]);
-		DeleteObject(hTxt_Remove[i]);
-		DeleteObject(hTxt_Release[i]);
-		DeleteObject(hTxt_Mark[i]);
-		DeleteObject(hTxt_Help[i]);
-		DeleteObject(hTxt_Secession[i]);
-		DeleteObject(hTxt_LeaveClan[i]);
-		DeleteObject(hTxt_SubChip[i]);
-		
-	}
-	
-
-
-	DeleteObject(hIcon);
-	DeleteObject(hHelp1);
-
-	if(m_hClanName)
-	{
-		DestroyWindow(m_hClanName);
-	}
-
-	#endif
 }
 
 
@@ -1968,11 +1502,9 @@ void CLANEntity::Close()
 
 void CLANEntity::copy_LoadResource2(CLANEntity *copyDest)
 {
-	#ifdef USE_PROSTONTALE
 	copyDest->hScl_Bar_tj = this->hScl_Bar_tj;
 	copyDest->hScl_icon_tj = this->hScl_icon_tj;
 	copyDest->hClanNameInput = this->hClanNameInput;	
-	#endif
 	copyDest->hLine = this->hLine;
 
 }
@@ -1980,12 +1512,10 @@ void CLANEntity::copy_LoadResource2(CLANEntity *copyDest)
 
 void CLANEntity::copy_LoadResource(CLANEntity *copyDest)
 {
-	#ifdef USE_PROSTONTALE
 	//copyDest->hScl_Bar_tj = this->hScl_Bar_tj;
 	copyDest->hScl_icon_tj = this->hScl_icon_tj;
 	copyDest->hClanNameInput = this->hClanNameInput;
 	
-	#endif
 	copyDest->hLine = this->hLine;
 	//copyDest->MatPartyBackGround = this->MatPartyBackGround;
 	//copyDest->hBoxCorner = this->hBoxCorner;
@@ -2014,12 +1544,7 @@ void CLANEntity::copy_LoadResource(CLANEntity *copyDest)
 	copyDest->hSubChip= this->hSubChip;
 	
 
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 
-#else
-
-	copyDest->m_hClanName = this->m_hClanName;
-#endif
 	
 	for(int i = 0; i< 2; i++)
 	{
@@ -2175,7 +1700,6 @@ void ParsingData(char* cmd, char* data, char* save)
 
 
 
-#if 1//ktj
 
 //auth.cpp에서 사용중
 void ParsingIsClanMember(char* data,int myposition)
@@ -2274,7 +1798,6 @@ void ParsingIsClanMember(char* data,int myposition)
 		break;
 	}
 }
-#endif
 
 
 void CLANEntity::ParsingMakeClanMoney(char* data,int* money)
@@ -2760,21 +2283,10 @@ void CLANEntity::LoadHelpImage()
 	int i;	
 	for(i=0; i < g_nClanIconNum; i++)
 	{		
-		#ifdef  USE_PROSTONTALE
 		hClanHelpIcon[i][0] = LoadUiImage(ClanHelpIcon[i].ImagePath);
 		hClanHelpIcon[i][1] = LoadUiImage(ClanHelpIcon[i].ImagePath2);
 		hClanHelpIcon[i][2] = LoadUiImage(ClanHelpIcon[i].ImagePath3);
 		//hClanHelpIcon[i][3] = LoadUiImage(ClanHelpIcon[i].ImagePath4);
-		#else
-		hClanHelpIcon[i][0]
-		= (HBITMAP)LoadImage(NULL,ClanHelpIcon[i].ImagePath,IMAGE_BITMAP,0,0,LR_LOADFROMFILE);
-		hClanHelpIcon[i][1]
-		= (HBITMAP)LoadImage(NULL,ClanHelpIcon[i].ImagePath2,IMAGE_BITMAP,0,0,LR_LOADFROMFILE);		
-		hClanHelpIcon[i][2]
-		= (HBITMAP)LoadImage(NULL,ClanHelpIcon[i].ImagePath3,IMAGE_BITMAP,0,0,LR_LOADFROMFILE);		
-		//hClanHelpIcon[i][3]
-		//= (HBITMAP)LoadImage(NULL,ClanHelpIcon[i].ImagePath4,IMAGE_BITMAP,0,0,LR_LOADFROMFILE);		
-		#endif
 	}
 }
 
@@ -2785,19 +2297,11 @@ void CLANEntity::DestroyClanHelpIcon()
 	for(i=0; i < g_nClanIconNum; i++)
 	{		
 		
-		#ifdef  USE_PROSTONTALE
 		if(	hClanHelpIcon[i][0] ) {   hClanHelpIcon[i][0]->Release();  hClanHelpIcon[i][0] = NULL;}
 		if(	hClanHelpIcon[i][1] ) {   hClanHelpIcon[i][1]->Release();  hClanHelpIcon[i][1] = NULL;}
 		if(	hClanHelpIcon[i][2] ) {   hClanHelpIcon[i][2]->Release();  hClanHelpIcon[i][2] = NULL;}
 		//if(	hClanHelpIcon[i][3] ) {   hClanHelpIcon[i][3]->Release();  hClanHelpIcon[i][3] = NULL;}
 		
-		#else
-		if(hClanHelpIcon[i][0]) DeleteObject(hClanHelpIcon[i][0]);		
-		if(hClanHelpIcon[i][1]) DeleteObject(hClanHelpIcon[i][1]);		
-		if(hClanHelpIcon[i][2]) DeleteObject(hClanHelpIcon[i][2]);		
-		//if(hClanHelpIcon[i][3]) DeleteObject(hClanHelpIcon[i][3]);		
-		
-		#endif
 		
 		
 	}	
@@ -2953,7 +2457,6 @@ void CLANEntity::ReMoveClanWon(char *src)
 
 void CLANEntity::Draw()
 {
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	switch(C_menuN){
 		case CLAN_NOLEVEL:
 			DrawSprite(menuPos[2].left,menuPos[2].top, hButton_Box,  0, 0, 48, 23, 1);		
@@ -2983,147 +2486,6 @@ void CLANEntity::Draw()
 		break;
 	
 	}
-#else
-	HDC hdc;
-	HDC sorDC;
-	BITMAP bit;
-	int bx,by;	
-
-	switch(C_menuN){
-		HDC destdc;	
-		case CLAN_NOLEVEL:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);		
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off스크린설정.
-			
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-			if(menuMouseOver[0] > 0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}		
-			
-			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanNoLevel.szMsg);
-
-			SelectObject(sorDC, hButton_Box);
-			
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-		case CLAN_READ_CLANMARK:
-		case CLAN_NPC_START:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);
-
-			destdc  = CreateCompatibleDC(hdc);
-			SelectObject(destdc, Dback.hb );		//off스크린설정.				
-			
-			
-			//dsTextLineOut(hdc,menuPos[1].left,menuPos[1].left,szMsg6,lstrlen(szMsg6));
-			//Draw_Text(menuPos[1].left,menuPos[1].top,szMsg6);
-			Text_Out(destdc,menuPos[0].left,menuPos[0].top,clanLoading.szMsg);
-
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-		case CLAN_REAMMAKR_ERROR:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);		
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off스크린설정.
-			
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-			if(menuMouseOver[0] > 0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}		
-			
-			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			Text_Out(destdc,menuPos[1].left,menuPos[1].top,szErrorMsg);
-
-			SelectObject(sorDC, hButton_Box);
-			
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-		case CLANSERVER_INSPECT:
-			hdc = GetDC(g_hwnd);
-			sorDC  = CreateCompatibleDC(hdc);		
-			destdc=CreateCompatibleDC(hdc);
-
-			SelectObject(destdc, Dback.hb );		//off스크린설정.
-			
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;	
-			BitBlt(destdc,menuPos[2].left,menuPos[2].top,menuPos[2].right,menuPos[2].bottom,sorDC,0,0,SRCCOPY);
-
-			if(menuMouseOver[0] > 0)
-			{
-				SelectObject(sorDC, hOk_Yellow);
-				GetObject(hOk_Yellow,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}
-			else
-			{
-				SelectObject(sorDC, hOk_Gray);
-				GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-				bx = bit.bmWidth;
-				by = bit.bmHeight;	
-				BitBlt(destdc,menuPos[0].left,menuPos[0].top,menuPos[0].right,menuPos[0].bottom,sorDC,0,0,SRCCOPY);
-			}		
-			
-			//Draw_Text(menuPos[1].left,menuPos[1].top,szReport);
-			Text_Out(destdc,menuPos[1].left,menuPos[1].top,clanClanServerInspect.szMsg);
-
-			SelectObject(sorDC, hButton_Box);
-			
-			DeleteDC(sorDC);
-			DeleteDC(destdc);
-			ReleaseDC(g_hwnd, hdc );
-			break;
-	}
-#endif
 }
 
 /*///////////////////////////////////////////////////////////////////////////
@@ -3134,21 +2496,12 @@ void CLANEntity::Draw()
 void CLANEntity::menuInit(int num)
 {
 	int bx =0, by = 0;
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
-#else
-	BITMAP	bit;
-#endif
 	switch(num){	
 		case CLAN_NOLEVEL:
 			menuSu = 3;
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 32;
 			by = 16;
 			
-			#else
-			bx = 32;
-			by = 16;
-			#endif
 			menuPos[0].left = BackStartPos.x + BUTTON1_X;		//확인
 			menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -3158,14 +2511,8 @@ void CLANEntity::menuInit(int num)
 			menuPos[1].left = BackStartPos.x + clanNoLevel.pos.x;
 			menuPos[1].top = BackStartPos.y + clanNoLevel.pos.y;
 
-					#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			#endif
 			menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인
 			menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
@@ -3174,14 +2521,8 @@ void CLANEntity::menuInit(int num)
 			break;
 		case CLANSERVER_INSPECT:
 			menuSu = 3;
-			#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-			#else
-			GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-			#endif
 			menuPos[0].left = BackStartPos.x + BUTTON3_X;		//확인
 			menuPos[0].top = BackStartPos.y + BUTTON3_Y;
 			menuPos[0].right = menuPos[0].left + bx;
@@ -3191,14 +2532,8 @@ void CLANEntity::menuInit(int num)
 			menuPos[1].left = BackStartPos.x + clanClanServerInspect.pos.x;
 			menuPos[1].top = BackStartPos.y + 90;
 
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 			bx = 64;
 			by = 16;
-#else
-			GetObject(hButton_Box,sizeof(BITMAP),&bit);
-			bx = bit.bmWidth;
-			by = bit.bmHeight;
-#endif
 			menuPos[2].left = BackStartPos.x + BUTTON3_BOX_X;		//확인
 			menuPos[2].top = BackStartPos.y + BUTTON3_BOX_Y;
 			menuPos[2].right = menuPos[2].left + bx;
@@ -3221,14 +2556,8 @@ void CLANEntity::menuInit(int num)
 			break;
 	case CLAN_REAMMAKR_ERROR: //클랜 구성원
 		menuSu = 3;
-		#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 		bx = 64;
 		by = 16;
-		#else
-		GetObject(hOk_Gray,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;
-		#endif
 		menuPos[0].left = BackStartPos.x + BUTTON1_X;		//확인
 		menuPos[0].top = BackStartPos.y + BUTTON1_Y;
 		menuPos[0].right = menuPos[0].left + bx;
@@ -3238,14 +2567,8 @@ void CLANEntity::menuInit(int num)
 		menuPos[1].left = BackStartPos.x + 25;
 		menuPos[1].top = BackStartPos.y + 70;
 
-				#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 		bx = 64;
 		by = 16;
-		#else
-		GetObject(hButton_Box,sizeof(BITMAP),&bit);
-		bx = bit.bmWidth;
-		by = bit.bmHeight;
-		#endif
 		menuPos[2].left = BackStartPos.x + BUTTON1_BOX_X;		//확인
 		menuPos[2].top = BackStartPos.y + BUTTON1_BOX_Y;
 		menuPos[2].right = menuPos[2].left + bx;
@@ -3313,7 +2636,6 @@ void CLANEntity::main()
 //sw==0 : 일반 sw==1: 키입력을 받는경우 sw==2: 클랜이름을 타이틀에 쓸경우사용(그림자처리)
 void CLANEntity::Draw_C_Text(char *str, int x, int y, int sw)
 {
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	char strbuf[1024];
 
 	HDC hdc;
@@ -3396,15 +2718,11 @@ jmp1:
 	if(oldFont)
 		SelectObject( hdc, oldFont);
 	renderDevice.ReleaseUiTextDC(hdc);
-#else
-
-#endif
 }
 
 
 void CLANEntity::Draw_C_Text2(char *str, int x, int y, int sw)
 {
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	char strbuf[1024];
 
 	HDC hdc;
@@ -3487,15 +2805,11 @@ jmp1:
 	if(oldFont)
 		SelectObject( hdc, oldFont);
 	renderDevice.ReleaseUiTextDC(hdc);
-#else
-
-#endif
 }
 
 
 void CLANEntity::Draw_C_Text3(char *str, int x, int y, int sw)
 {
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	char strbuf[1024];
 
 	HDC hdc;
@@ -3578,9 +2892,6 @@ jmp1:
 	if(oldFont)
 		SelectObject( hdc, oldFont);
 	renderDevice.ReleaseUiTextDC(hdc);
-#else
-
-#endif
 }
 
 
@@ -3627,7 +2938,6 @@ int CLANEntity::CheckMark(BOOL bFlag)
 		{
 			std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE );
 			std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE);
-			#ifdef  USE_PROSTONTALE						
 
 			for(int i= 0; i < 5; i++)
 			{
@@ -3657,41 +2967,6 @@ int CLANEntity::CheckMark(BOOL bFlag)
 				cldata.hClanMark = NULL;
 			}*/
 			
-			#else
-			std::snprintf(szFile, Priston::Text::Capacity(szFile),"%s\\%s\\%c_%s.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE );
-			std::snprintf(szFile2, Priston::Text::Capacity(szFile2),"%s\\%s\\%c_%s_16.%s",SAVE_DIR,szConnServerName,GServer,szNum,SAVE_EXE);
-			
-			if(cldata.hClanMark16) {
-
-				DeleteObject(cldata.hClanMark16);
-				
-			}
-
-			if(cldata.hClanMark){
-				DeleteObject(cldata.hClanMark);				
-			}
-
-			cldata.hClanMark16= (HBITMAP)LoadImage(NULL,szFile2,
-							IMAGE_BITMAP,
-							0,0,
-							LR_LOADFROMFILE);
-			cldata.hClanMark= (HBITMAP)LoadImage(NULL,szFile,
-							IMAGE_BITMAP,
-							0,0,
-							LR_LOADFROMFILE);
-
-			for(int i= 0; i < 5; i++)
-			{
-				if(chacldata[i].name[0]==0)
-				{
-					memcpy(&chacldata[i],&cldata,sizeof(CLANDATA));	
-					 ++nStatusCount;					
-					bFlag = FALSE;
-					break;
-				}
-			}
-
-			#endif
 
 		}
 	}
@@ -3747,7 +3022,6 @@ void CLANEntity::CheckClanExp(char* byte) //클랜 설명 버퍼 조절
 //sw==0 : 일반 sw==1: 키입력을 받는경우 sw==2: 클랜이름을 타이틀에 쓸경우사용(그림자처리)
 void CLANEntity::Draw_C_TextPark(char *str, int x, int y, int RedColor, int GreenColor, int BlueColor, int sw)
 {
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	char strbuf[1024];
 
 	HDC hdc;
@@ -3818,7 +3092,4 @@ jmp1:
 	if(oldFont)
 		SelectObject( hdc, oldFont);
 	renderDevice.ReleaseUiTextDC(hdc);
-#else
-
-#endif
 }

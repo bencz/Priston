@@ -12,7 +12,6 @@
 
 
 
-#ifdef USE_PROSTONTALE		//=========================================================
 
 #define CHATING_DISPLAY_MAX       8
 
@@ -31,21 +30,6 @@
 #define CHATLIST_SBAR_Y           193//(45 + MOVE_Y)
 #define CHATLIST_MENU                     150
 
-#else						//=========================================================
-
-#define CHATING_DISPLAY_MAX       8
-#define CHATING_CLANWON_LIST_X    620
-#define CHATING_CLANWON_LIST_Y    130
-#define CHATING_CLANWON_LIST_CAP   23
-
-#define CHATICON_X               640//( 90 + MOVE_X)  //채팅아이콘 표시 top          
-#define CHATCLOSE_X              730//(200 + MOVE_X)
-#define CHATICON_Y               325//(230 + MOVE_Y)
-#define CHATLIST_SBAR_X	         770//(225 + MOVE_X)
-#define CHATLIST_SBAR_Y           140//(45 + MOVE_Y)
-#define CHATLIST_MENU                     105
-
-#endif						//=========================================================
 
 //====================================================================
 #define CHATLIST_CLANCHIP                 1
@@ -127,7 +111,6 @@ public:
 	void SetOpenChatList(BOOL bFlag){bIsClose = bFlag;}
 	void DisplayInfo();
 public:
-#ifdef USE_PROSTONTALE		//=========== 포리스턴소스인경우
 	int	hChatListBoxLine;	//배경
 
 	int	hChatListBoxTitle2;
@@ -155,29 +138,6 @@ public:
 	UiImageHandle	hClanChatToolTip;
 	UiImageHandle	hBtnCloseToolTip;
 
-#else
-	HBITMAP  hChatListBoxLine;
-	HBITMAP  hChatListBoxTitle;
-	HBITMAP  hChatIcon[2];
-	HBITMAP  hButtonClose[2];
-	HBITMAP  hClanWon[2];
-	HBITMAP hChatListParty;
-	HBITMAP hChatListFriend;
-	HBITMAP hChatClanWon;
-	//박철호
-#ifdef PARKMENU
-	HBITMAP	hMicOption[2];
-	HBITMAP	hMicOptTitle;	// 마이크옵션 타이틀 이미지
-	HBITMAP	hMicSortLine;	// 마이크옵션 가로줄
-	HBITMAP	hMicONBack;	// 마이크on,off백그라운드
-	HBITMAP	hMicONChk;	// 마이크 on체크이미
-	HBITMAP	hMicVolBar;	// 마이크옵션 볼륨바
-	HBITMAP	hMicVOLUPDOWN[2];	// 마이크 볼륨 up,down활성화
-	HBITMAP	hMicOptToolTip;
-#endif
-	HBITMAP	hClanChatToolTip;
-	HBITMAP	hBtnCloseToolTip;
-#endif
 	
 	int nScl_Bar;           //스크롤바
 	RECT scrIconPos;		//스크롤바의 움직이는아이콘위치설정

@@ -1110,10 +1110,6 @@ int rsRecvUserID_MainServer( rsPLAYINFO *lpPlayInfo , smTRANS_CHAR_COMMAND2 *lpT
 //해킹용 함정
 int rsRecvHackTrap(rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCharCommand );
 
-#ifdef _CHECK_MESH
-//아이템메쉬 조작검사 결과값 수신
-int rsRecvCheckItemMesh( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand );
-#endif
 
 //클라이언트에 강제 저장후 종료 요구
 int	rsSendCloseClient( rsPLAYINFO *lpPlayInfo );
@@ -4169,11 +4165,7 @@ int	rsSOD_Tax = 5;		//세율(기본 5%)
 char rsSOD_Text[256] = { 0, };		//SOD 몬스터 배치 설명서
 
 
-#ifdef _BELLATRA_OLD_VERSION
-int	rsSOD_ScoreDiv = 35;			//SOD 점수 경험치를 나누는 값 (기본 18 - 숫자가 작을수로 점수 높음)
-#else
 int	rsSOD_ScoreDiv = 30;			//SOD 점수 경험치를 나누는 값 (기본 18 - 숫자가 작을수로 점수 높음)
-#endif
 
 
 //char	szHardCoreEvent_Course
@@ -4807,9 +4799,6 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 								//SOD 결과를 데이타 서버로 보냄/탈락
 								rsSend_ResultSOD( &rsPlayInfo[cnt] , -rsPlayInfo[cnt].EventScore , rsPlayInfo[cnt].EventCount , 0 , 0, rsHardCoreEvent_TotalUser , rsSoD_StartCode );
 
-#ifdef _BELLATRA_OLD_VERSION_NOMOEY
-								money = 0;
-#else
 								money = rsPlayInfo[cnt].EventScore-((rsPlayInfo[cnt].EventScore*rsSOD_Tax)/100);		//세금떼고 상금
 
 								//지역서버 경우
@@ -4820,7 +4809,6 @@ int rsHardCoreEvent_OpenMonster( STG_AREA *lpStgArea , STG_CHAR_INFO *lpStgCharI
 									//돈을 유저에게 직접 보낸다
 									rsSendMoneyToUser( &rsPlayInfo[cnt] , money );
 								}
-#endif
 								rsPlayInfo[cnt].EventMode=0;
 								rsPlayInfo[cnt].EventScore=0;
 								rsPlayInfo[cnt].EventCount=0;
@@ -14959,11 +14947,9 @@ int	rsCheckItemCode( rsPLAYINFO *lpPlayInfo , sITEMINFO *lpItem )
 		return TRUE;
 	}
 
-#ifndef	_NEW_ITEM_FORMCODE
 
 	return TRUE;
 
-#endif
 
 /*
 	case 0x100:
@@ -22172,16 +22158,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 
 			memcpy( &lpsItem->ItemInfo , &lpTransItemInfo->Item , sizeof(sITEMINFO) );
 
-#ifdef _SERVER_MODE_OLD
-
-				lpStgItem = lpStgArea->AddItem( lpsItem , 
-				lpTransItemInfo->x>>FLOATNS, lpTransItemInfo->y>>FLOATNS, lpTransItemInfo->z>>FLOATNS );
-
-				if ( lpTransItemInfo->Item.CODE==(sinGG1|sin01) ) {
-					lpPlayInfo->spMoney_In += lpTransItemInfo->Item.Money;				//입금 기록
-				}
-
-#else
 			if ( CheckItemForm( &lpsItem->ItemInfo  )==FALSE ) {
 				//오류 ( 로그에 기록 )
 				smTransCommand.code = smTRANSCODE_SET_BLACKLIST;
@@ -22204,7 +22180,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 				//아이템 임시 체크섬 확인
 				rsCheckItemTempCode( lpPlayInfo, &lpsItem->ItemInfo );
 			}
-#endif
 			delete lpsItem;
 
 			if ( lpStgItem ) {
@@ -22229,7 +22204,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		lpTransCommandEx = (smTRANS_COMMAND_EX *)SockInfo->Buff;
 
 
-#ifndef _SERVER_MODE_OLD
 		len = 0;
 
 		if ( lpPlayInfo ) {
@@ -22981,7 +22955,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			}
 */
 		}
-#endif
 		if ( lpPlayInfo && lpTransCommandEx->WParam!=(sinGG1|sin01) ) {
 			SaveThrowItem( lpPlayInfo , lpTransCommandEx->WParam , lpTransCommandEx->LParam , lpTransCommandEx->SParam );
 		}
@@ -23047,13 +23020,11 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		if ( lpPlayInfo->dwNoticeCount<rsNoticeMessage.Counter )
 			rsSendServerNoticeToUser( lpPlayInfo );
 
-#ifndef _SERVER_MODE_OLD
 		if ( (dwPlayServTime-lpPlayInfo->dwLastExpMoneyCheckTime)>60*1000*2 ) {
 			if ( !lpPlayInfo->dwHopeDisconnectTime )
 				lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+20*1000;
 			break;
 		}
-#endif
 
 		lpTransCommand->SParam = dwTime;
 		lpTransCommand->LParam = 0;
@@ -23080,14 +23051,12 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 		if ( lpPlayInfo->dwNoticeCount<rsNoticeMessage.Counter )
 			rsSendServerNoticeToUser( lpPlayInfo );
 
-#ifndef _SERVER_MODE_OLD			//구버전 호환용
 		//lpPlayInfo->TransInfoFlag = TRUE;
 		if ( (dwPlayServTime-lpPlayInfo->dwLastExpMoneyCheckTime)>60*1000*3 ) {	//3분동안 경험치돈에 대한 보고가 없는경우
 			if ( !lpPlayInfo->dwHopeDisconnectTime ) 
 				lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+20*1000;
 			break;
 		}
-#endif
 
 	case smTRANSCODE_CHECK_NETSTATE5:
 
@@ -24379,10 +24348,6 @@ int RecvMessage( smTHREADSOCK *SockInfo )
 			}
 		break;
 
-#ifdef _CHECK_MESH
-		case smTRANSCODE_CHECK_ITEMMESH:	////아이템메쉬 조작검사 결과값 수신
-			rsRecvCheckItemMesh( lpPlayInfo, (smTRANS_COMMAND *)SockInfo->Buff );
-#endif
 
 
 		case smTRANSCODE_MANUFACTURE_WEIGHT_PRICE:	// pluto 제작 아이템 가격, 무게 정보 가져 올려고
@@ -26211,14 +26176,12 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 		return FALSE;
 	}
 */
-#ifndef	_NEW_ITEM_FORMCODE
 
 	if ( lpTransCommand->WParam==6800 )
 	{
 		//로그 취소
 		return FALSE;
 	}
-#endif
 
 
 	GetLocalTime( &st );
@@ -27267,14 +27230,6 @@ int RecordHackLogFile( rsPLAYINFO *lpPlayInfo , void *lpBuff,
 			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
 	}
 	
-#ifdef _CHECK_MESH
-	if ( lpTransCommand->WParam==8910 ) {
-		//아이템메쉬 첵크오류
-		std::snprintf( szBuff, Priston::Text::Capacity(szBuff),msg8910, 
-			st.wHour, st.wMinute , st.wSecond , lpPlayInfo->szID , lpPlayInfo->szName , 
-			lpPlayInfo->lpsmSock->szIPAddr , lpTransCommand->LParam , lpTransCommand->SParam );
-	}
-#endif
 	
 
 
@@ -33792,31 +33747,6 @@ int rsRecvHackTrap(rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCharCommand 
 	return TRUE;
 }
 
-#ifdef _CHECK_MESH
-//아이템메쉬 조작검사 결과값 수신
-static DWORD	dwItemMeshCode = 0;
-int rsRecvCheckItemMesh( rsPLAYINFO *lpPlayInfo , smTRANS_COMMAND *lpTransCommand )
-{
-	smTRANS_COMMAND		smTransCommand;
-
-	if ( !dwItemMeshCode ) {
-		dwItemMeshCode = lpTransCommand->WParam;
-		return TRUE;
-	}
-
-	if ( dwItemMeshCode!=lpTransCommand->WParam ) {
-		//코드가 틀리면 로그에 기록후 1분후에 접속 끈어버린다 
-		smTransCommand.WParam = 8910;
-		smTransCommand.LParam = dwItemMeshCode;
-		smTransCommand.SParam = lpTransCommand->WParam;
-		RecordHackLogFile( lpPlayInfo , &smTransCommand );
-
-		lpPlayInfo->dwHopeDisconnectTime = dwPlayServTime+60*1000;
-	}
-
-	return TRUE;
-}
-#endif
 // pluto 제작 룬 검사
 DWORD ManufactureCheckRune( rsPLAYINFO *lpPlayInfo, DWORD RecipeCode, DWORD *pRuneCode ) // 장별 - 대장장이의 혼
 {
