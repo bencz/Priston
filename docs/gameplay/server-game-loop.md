@@ -505,6 +505,20 @@ Inside `STG_AREA::Main()`, when `FieldNightDay != dwServ_NightDay`:
 
 `cSerSection` wraps the entire `srPlayMain()` call, including all monster AI, area ticks, and player broadcasts.  Network receives (`RecvPlayData` in `netplay.cpp`) also enter `cSerSection` when dispatching to game-state handlers.  There is no finer-grained locking: the server is effectively single-threaded for game logic.  The SQL logging thread uses its own `cLogSqlSection`.
 
+### Why the simulation stays on one thread
+
+The game logic draws from the C runtime's `rand()`: about 105 calls in `OnSever.cpp` and others in 21 more server and
+game files (spawn choice and position, drops, damage and skill rolls, monster AI). What a tick produces depends on the
+order in which these calls take their draws, and that order is part of the frozen gameplay rules: `server-tick` hashes
+the next draws after its ticks. Spreading areas or monsters over threads would change which draw each one gets; and
+the MSVC runtime keeps `rand()`'s state per thread, seeded only on the thread that calls `srand` (the main one, at
+start), so a worker would draw from its own stream starting at the default seed every time it is created. Running the
+simulation in parallel would first need random streams of its own for each area, which changes the outcomes and is a
+gameplay decision, not an optimization. The cost does not ask for it either: in `server-tick`'s larger case (300
+players, 768 monsters) the AI pass is about 0.6 Mcycles a tick, a fraction of the 14 ms tick. Work that draws nothing
+and shares no game state runs off the main thread instead: the transport's workers, the login checks, the file and
+SQL writes.
+
 ### Occupied slots
 
 The full scans of the player and monster arrays visit only occupied slots, in slot order, through the bitmaps
