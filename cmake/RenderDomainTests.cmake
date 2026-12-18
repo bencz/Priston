@@ -175,6 +175,8 @@ add_test(NAME render-api-boundary COMMAND "${CMAKE_COMMAND}"
     "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" -P "${PROJECT_SOURCE_DIR}/tests/RenderApiBoundaryTests.cmake")
 add_test(NAME test-registration COMMAND "${CMAKE_COMMAND}"
     "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" -P "${PROJECT_SOURCE_DIR}/tests/TestRegistrationTests.cmake")
+add_test(NAME build-options COMMAND "${CMAKE_COMMAND}"
+    "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" -P "${PROJECT_SOURCE_DIR}/tests/BuildOptionsTests.cmake")
 
 add_executable(PristonActorAttachmentTests "${PROJECT_SOURCE_DIR}/tests/ActorAttachmentTests.cpp")
 target_link_libraries(PristonActorAttachmentTests PRIVATE PristonEngine)

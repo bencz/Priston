@@ -55,7 +55,7 @@ int main()
             for(int bone = 0; bone < 16; ++bone)
                 for(int axis = 0; axis < 3; ++axis)
                     palette[bone * 16 + 12 + axis] = coordinate(random) * 100;
-            if(pose == 0) std::fill(palette.begin(), palette.end(), 0);
+            if(pose == 0) std::fill(palette.begin(), palette.end(), 0.0f);
             const float origin[] = {13.25f, -178.5f, 37.125f};
             bounds.Update(palette, batches, origin);
             for(const auto& batch : batches)

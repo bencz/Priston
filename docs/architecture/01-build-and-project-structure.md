@@ -137,7 +137,11 @@ MSVC forces platform/windows/LegacyHeaders.h into game sources. Non-Windows
 game targets add platform/win32_compat and force-include windows.h. SDL_MAIN_HANDLED
 is set explicitly rather than delegating game entry points to SDL's main wrapper.
 
-MSVC builds at `/W3` with no warning left in the project's sources: lengths of C
+MSVC builds at `/W3 /WX`: a warning in the project's sources fails the build, and
+format strings (C4473-C4478), pointers cut to integers (C4311, C4312, C4302) and
+text the code page cannot hold (C4566, C4819, C4828) are errors by number as well
+(`build-options` checks the options are passed). The GCC equivalents wait for the
+Linux builds to resume. The warnings were removed first: lengths of C
 strings that go to an `int` use `lstrlen` (an `int`, zero for a null pointer),
 other sizes and pointer differences are cast where they are narrowed, the POSIX
 names (`stricmp`) are spelled `_stricmp`, and unused locals are gone. Every source

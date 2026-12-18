@@ -48,6 +48,11 @@ if(MSVC)
     # The sources are ASCII or CP949 (source-encoding test); their Korean literals are compared with CP949 data, so
     # they are read and compiled as CP949 whatever the build machine's code page. /utf-8 would re-encode them.
     add_compile_options(/source-charset:.949 /execution-charset:.949)
+    # The project's sources build without a warning: a new one fails the build. Format strings (C4473-C4478),
+    # pointers cut to integers (C4311, C4312, C4302) and text the code page cannot hold (C4566, C4819, C4828) are
+    # errors even where a target relaxes /WX.
+    add_compile_options(/WX /we4473 /we4474 /we4475 /we4476 /we4477 /we4478 /we4311 /we4312 /we4302
+        /we4566 /we4819 /we4828)
 else()
     # The original code predates current warning sets. Warnings remain visible
     # while the port replaces each platform-dependent boundary.
