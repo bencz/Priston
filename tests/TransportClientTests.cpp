@@ -4,6 +4,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -25,7 +26,8 @@ void Require(bool ok, const std::string &message)
 }
 
 constexpr int kConnections = 8;
-constexpr int kGamePackets = 300;
+// A burst stays under the 256 KB a socket queues (200 packets are 189-196 KB): beyond it Send refuses by design.
+constexpr int kGamePackets = 200;
 constexpr int kPeerPackets = 400;
 
 struct ClientState
@@ -103,7 +105,7 @@ void Peer(SOCKET connection, std::atomic<int> &failures, const std::atomic<bool>
 }
 } // namespace
 
-// The client's transport over loopback, its threads one pair a socket: 8 connections each send 300 packets through Send
+// The client's transport over loopback, its threads one pair a socket: 8 connections each send 200 packets through Send
 // in one burst, which the peer reads in order and whole, the bursts leaving in fewer sends than packets; the peer
 // answers each with 400 packets, which the game receives through the receive queue in each connection's order and
 // whole.
@@ -147,6 +149,25 @@ int RunTransportClientTests()
             peers.emplace_back(Peer, accepted, std::ref(failures), std::cref(finished));
         }
     });
+    // A failed check leaves through here too: the peers stop before the error is reported.
+    struct StopPeers
+    {
+        std::atomic<bool> &finished;
+        SOCKET &listener;
+        std::thread &acceptor;
+        std::vector<std::thread> &peers;
+        ~StopPeers()
+        {
+            finished = true;
+            if (listener != INVALID_SOCKET)
+                closesocket(listener);
+            listener = INVALID_SOCKET;
+            acceptor.join();
+            for (auto &peer : peers)
+                peer.join();
+        }
+    };
+    std::unique_ptr<StopPeers> stopPeers(new StopPeers{finished, listener, acceptor, peers});
     char loopback[] = "127.0.0.1";
     for (int connection = 0; connection < kConnections; ++connection)
     {
@@ -188,10 +209,7 @@ int RunTransportClientTests()
                 connection, state.replies[connection], waiting, socket->smRecvState.NewData, socket->smRecvState.Sleep,
                 socket->WaitReadMessage, socket->PostReadMessage);
         }
-    finished = true;
-    acceptor.join();
-    for (auto &peer : peers)
-        peer.join();
+    stopPeers.reset();
 
     int sends = 0;
     for (int connection = 0; connection < kConnections; ++connection)
@@ -199,7 +217,6 @@ int RunTransportClientTests()
         sends += state.sockets[connection]->SendPacketCount;
         state.sockets[connection]->CloseSocket();
     }
-    closesocket(listener);
     std::printf("%d connections: %d packets sent in %d sends, %d replies received in order\n", kConnections,
         kConnections * kGamePackets, sends, kConnections * kPeerPackets);
     DestroyWindow(hwnd);

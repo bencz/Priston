@@ -301,8 +301,9 @@ taken under the same lock as `Send`'s, so packets leave in the order they were a
 queue of 1,024 slots, shared by every connection and searched slot by slot, let a newer packet take the free buffer
 before an older queued one, and sent each packet alone.) A send thread with part of a buffer left, the socket buffer
 being full, keeps trying every millisecond instead of sleeping until another `Send` or the 800 ms check woke it.
-Success means accepted into the send buffer or queue, not received by the peer. In the transport tests 2,400 packets
-of 16 to 1,924 bytes leave the server in about 340 sends and the client in about 320.
+Success means accepted into the send buffer or queue, not received by the peer. In the transport tests the server's
+2,400 packets of 16 to 1,924 bytes leave in about 340 sends and the client's 1,600 in about 215; each burst stays under
+the 256 KB a socket queues, past which `Send` refuses by design.
 
 ### 5.5 Socket Buffers
 
