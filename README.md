@@ -23,6 +23,10 @@ visual parity and 64-bit conversion are still in progress. Known work includes
 NPC/HUD rendering, startup responsiveness, remaining legacy file layouts and a
 packet-by-packet network protocol migration.
 
+## Download client/server assets:
+
+https://drive.google.com/file/d/1E5dtRBwz3ahBFBz0zfIwyHiKJXwdElIX
+
 ## Code navigation
 
 Start with [AGENTS.md](AGENTS.md), the [current code map](docs/architecture/code-map.md) and the
